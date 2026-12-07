@@ -1,0 +1,160 @@
+<zk xmlns:n="native">
+    <div sclass="simrs-preview-wrap">
+        <!-- BAGIAN 1: MASTER GEDUNG -->
+        <n:section class="card">
+            <n:h3 class="section-title">Master Gedung</n:h3>
+
+            <n:div class="form-grid form-grid-3" style="margin-bottom:16px;">
+                <n:div class="field-group">
+                    <n:label class="field-label">Nama Gedung</n:label>
+                    <textbox value="@bind(vm.newBuildingName)" width="100%" placeholder="Gedung Bedah Terpadu" />
+                </n:div>
+                <n:div class="field-group">
+                    <n:label class="field-label">Jumlah Lantai</n:label>
+                    <intbox value="@bind(vm.newBuildingFloors)" width="100%" placeholder="4" />
+                </n:div>
+                <n:div class="field-group" style="justify-content:flex-end;">
+                    <button label="Tambah Gedung" onClick="@command('addAdminBuilding')" sclass="btn btn-primary btn-block" />
+                </n:div>
+            </n:div>
+
+            <!-- TAMPILAN MOBILE (< 768px): KARTU RINGKAS GEDUNG -->
+            <div sclass="mobile-only-cards">
+                <div visible="@load(empty vm.allBuildings)" sclass="sub-card text-muted" style="text-align:center;">
+                    Belum ada data gedung.
+                </div>
+                <div children="@load(vm.allBuildings)" sclass="card-stack">
+                    <template name="children" var="b">
+                        <n:div class="sub-card">
+                            <n:div class="row-between">
+                                <n:div style="min-width:0;">
+                                    <n:div style="font-size:14px; font-weight:700;">
+                                        <label value="@load(b.code)" /> · <label value="@load(b.name)" />
+                                    </n:div>
+                                    <n:div class="text-sub" style="margin-top:2px;">
+                                        <label value="@load(b.floorCount)" /> Lantai
+                                    </n:div>
+                                </n:div>
+                                <span sclass="@load(b.active ? 'badge badge-teal' : 'badge badge-neutral')">
+                                    <label value="@load(b.statusLabel)" />
+                                </span>
+                            </n:div>
+
+                            <n:div class="row-actions">
+                                <button label="@load(b.active ? 'Nonaktifkan' : 'Aktifkan')"
+                                        onClick="@command('toggleAdminBuilding', building=b)"
+                                        sclass="btn btn-outline btn-sm btn-block" />
+                            </n:div>
+                        </n:div>
+                    </template>
+                </div>
+            </div>
+
+            <!-- TAMPILAN DESKTOP (>= 768px): TABEL GEDUNG -->
+            <div sclass="desktop-only-table">
+                <listbox model="@load(vm.allBuildings)" sclass="simrs-table" emptyMessage="Belum ada data gedung.">
+                    <listhead sizable="true">
+                        <listheader label="Kode" width="95px" />
+                        <listheader label="Nama Gedung" />
+                        <listheader label="Jumlah Lantai" width="130px" align="center" />
+                        <listheader label="Status" width="115px" align="center" />
+                        <listheader label="Aksi" width="135px" align="center" />
+                    </listhead>
+                    <template name="model" var="b">
+                        <listitem>
+                            <listcell label="@load(b.code)" />
+                            <listcell label="@load(b.name)" />
+                            <listcell><label value="@load(b.floorCount)" /> Lantai</listcell>
+                            <listcell>
+                                <span sclass="@load(b.active ? 'badge badge-teal' : 'badge badge-neutral')">
+                                    <label value="@load(b.statusLabel)" />
+                                </span>
+                            </listcell>
+                            <listcell>
+                                <button label="@load(b.active ? 'Nonaktifkan' : 'Aktifkan')"
+                                        onClick="@command('toggleAdminBuilding', building=b)"
+                                        sclass="simrs-tool-btn" />
+                            </listcell>
+                        </listitem>
+                    </template>
+                </listbox>
+            </div>
+        </n:section>
+
+        <!-- BAGIAN 2: MASTER PENGGUNA -->
+        <n:section class="card">
+            <n:h3 class="section-title">Master Pengguna</n:h3>
+            <n:div class="text-sub" style="margin-bottom:16px;">Tentukan pengguna peminjam yang diberi peran Admin.</n:div>
+
+            <!-- TAMPILAN MOBILE (< 768px): KARTU RINGKAS PENGGUNA -->
+            <div sclass="mobile-only-cards">
+                <div visible="@load(empty vm.allUsers)" sclass="sub-card text-muted" style="text-align:center;">
+                    Belum ada data pengguna.
+                </div>
+                <div children="@load(vm.allUsers)" sclass="card-stack">
+                    <template name="children" var="u">
+                        <n:div class="sub-card">
+                            <n:div class="row-between">
+                                <n:div style="min-width:0;">
+                                    <n:div style="font-size:14px; font-weight:700;">
+                                        <label value="@load(u.fullName)" />
+                                    </n:div>
+                                    <n:div class="text-sub" style="margin-top:2px;">NIP <label value="@load(u.nip)" /></n:div>
+                                    <n:div class="text-muted" style="margin-top:2px;">
+                                        <label value="@load(u.unit)" />
+                                    </n:div>
+                                </n:div>
+                                <span sclass="@load(u.role eq 'ADMIN' ? 'badge badge-teal' : 'badge badge-neutral')">
+                                    <label value="@load(u.roleLabel)" />
+                                </span>
+                            </n:div>
+
+                            <n:div class="row-actions">
+                                <button visible="@load(u.role eq 'PEMINJAM')" label="Izinkan Jadi Admin"
+                                        onClick="@command('setUserRole', user=u, role='ADMIN')"
+                                        sclass="btn btn-outline btn-sm btn-block" />
+                                <button visible="@load(u.role eq 'ADMIN')" label="Jadikan Peminjam"
+                                        onClick="@command('setUserRole', user=u, role='PEMINJAM')"
+                                        sclass="btn btn-outline btn-sm btn-block" />
+                            </n:div>
+                        </n:div>
+                    </template>
+                </div>
+            </div>
+
+            <!-- TAMPILAN DESKTOP (>= 768px): TABEL PENGGUNA -->
+            <div sclass="desktop-only-table">
+                <listbox model="@load(vm.allUsers)" sclass="simrs-table" mold="paging" pageSize="15"
+                         emptyMessage="Belum ada data pengguna.">
+                    <listhead sizable="true">
+                        <listheader label="NIP" width="145px" />
+                        <listheader label="Nama Lengkap" width="210px" />
+                        <listheader label="Unit / Instalasi" />
+                        <listheader label="Peran" width="150px" />
+                        <listheader label="Aksi" width="135px" align="center" />
+                    </listhead>
+                    <template name="model" var="u">
+                        <listitem>
+                            <listcell label="@load(u.nip)" />
+                            <listcell label="@load(u.fullName)" />
+                            <listcell label="@load(u.unit)" />
+                            <listcell>
+                                <span sclass="@load(u.role eq 'ADMIN' ? 'badge badge-teal' : 'badge badge-neutral')">
+                                    <label value="@load(u.roleLabel)" />
+                                </span>
+                            </listcell>
+                            <listcell>
+                                <button visible="@load(u.role eq 'PEMINJAM')" label="Izinkan Jadi Admin"
+                                        onClick="@command('setUserRole', user=u, role='ADMIN')"
+                                        sclass="simrs-tool-btn simrs-tool-btn-primary" />
+                                <button visible="@load(u.role eq 'ADMIN')" label="Jadikan Peminjam"
+                                        onClick="@command('setUserRole', user=u, role='PEMINJAM')"
+                                        sclass="simrs-tool-btn" />
+                            </listcell>
+                        </listitem>
+                    </template>
+                </listbox>
+            </div>
+        </n:section>
+    </div>
+</zk>

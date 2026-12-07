@@ -1,0 +1,63 @@
+<zk xmlns:n="native">
+    <div sclass="simrs-preview-wrap">
+        <n:div class="simrs-form-box">
+            <n:div class="simrs-form-grid">
+                <n:span class="simrs-form-label">Ruangan <n:span class="required-mark">*</n:span></n:span>
+                <n:div>
+                    <combobox model="@load(vm.bookableRooms)" selectedItem="@bind(vm.selectedFormRoom)"
+                              onSelect="@command('clearFormError', field='room')" readonly="true" width="100%"
+                              placeholder="Pilih ruangan...">
+                        <template name="model" var="r">
+                            <comboitem label="@load(r.name)"
+                                       description="@load(r.building.concat(' · ').concat(r.floor).concat(' (Kapasitas ').concat(r.capacity.toString()).concat(' org)'))" />
+                        </template>
+                    </combobox>
+                    <n:div class="form-field-error" style="@load(vm.roomFieldError ? 'display:block' : 'display:none')"><label value="@load(vm.formErrorMessage)" /></n:div>
+                </n:div>
+
+                <n:span class="simrs-form-label">Tanggal <n:span class="required-mark">*</n:span></n:span>
+                <n:div>
+                    <datebox value="@bind(vm.formDate)" format="dd/MM/yyyy" width="100%" placeholder="Pilih tanggal"
+                             onChange="@command('clearFormError', field='date')" />
+                    <n:div class="form-field-error" style="@load(vm.dateFieldError ? 'display:block' : 'display:none')"><label value="@load(vm.formErrorMessage)" /></n:div>
+                </n:div>
+
+                <n:span class="simrs-form-label">Jam Mulai - Selesai <n:span class="required-mark">*</n:span></n:span>
+                <n:div>
+                    <n:div class="time-range-grid">
+                        <n:div class="field-group">
+                            <n:label class="time-sub-label">Jam Mulai</n:label>
+                            <timebox value="@bind(vm.formStartTime)" format="HH:mm" width="100%"
+                                     onChange="@command('clearFormError', field='start')" />
+                        </n:div>
+                        <n:span class="text-sub time-range-sep">s/d</n:span>
+                        <n:div class="field-group">
+                            <n:label class="time-sub-label">Jam Selesai</n:label>
+                            <timebox value="@bind(vm.formEndTime)" format="HH:mm" width="100%"
+                                     onChange="@command('clearFormError', field='end')" />
+                        </n:div>
+                    </n:div>
+                    <n:div class="form-field-error" style="@load(vm.timeFieldError ? 'display:block' : 'display:none')"><label value="@load(vm.formErrorMessage)" /></n:div>
+                </n:div>
+
+                <n:span class="simrs-form-label">Nama Kegiatan <n:span class="required-mark">*</n:span></n:span>
+                <n:div>
+                    <textbox value="@bind(vm.formTitle)" width="100%" placeholder="Contoh: Rapat Koordinasi Unit"
+                             onChange="@command('clearFormError', field='title')" />
+                    <n:div class="form-field-error" style="@load(vm.titleFieldError ? 'display:block' : 'display:none')"><label value="@load(vm.formErrorMessage)" /></n:div>
+                </n:div>
+
+                <n:span class="simrs-form-label" style="align-self:start; padding-top:6px;">Keterangan / Keperluan <n:span class="required-mark">*</n:span></n:span>
+                <n:div>
+                    <textbox rows="3" value="@bind(vm.formNote)" width="100%"
+                             placeholder="Jelaskan keperluan peminjaman sebagai bahan pertimbangan Admin"
+                             onChange="@command('clearFormError', field='note')" />
+                    <n:div class="form-field-error" style="@load(vm.noteFieldError ? 'display:block' : 'display:none')"><label value="@load(vm.formErrorMessage)" /></n:div>
+                </n:div>
+            </n:div>
+            <n:div style="margin-top:16px;">
+                <button label="Kirim Pengajuan" onClick="@command('submitBooking')" sclass="btn btn-primary btn-block" />
+            </n:div>
+        </n:div>
+    </div>
+</zk>

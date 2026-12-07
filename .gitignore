@@ -1,0 +1,21 @@
+# Maven build output
+/target/
+
+# Compiled Java files
+*.class
+
+# NetBeans private and generated files
+/nbproject/private/
+/nbbuild/
+/dist/
+/nbdist/
+
+# Local environment and secrets
+.env
+.env.*
+!.env.example
+
+# Logs and operating system files
+*.log
+Thumbs.db
+.DS_Store

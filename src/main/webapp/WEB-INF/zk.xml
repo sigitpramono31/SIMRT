@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<zk>
+    <device-config>
+        <device-type>ajax</device-type>
+        <embed><![CDATA[
+            <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+            <meta name="theme-color" content="#0F766E" />
+            <meta name="apple-mobile-web-app-capable" content="yes" />
+            <link rel="manifest" href="manifest.json" />
+            <script src="https://cdn.tailwindcss.com"></script>
+            <style>
+                /* Sembunyikan ikon mata bawaan Edge/IE agar hanya ikon mata kustom yang tampil */
+                input::-ms-reveal,
+                input::-ms-clear {
+                    display: none;
+                }
+                /* Reset background biru bawaan tombol ZKoss */
+                .z-button.btn-clean {
+                    background-image: none !important;
+                    text-shadow: none !important;
+                    box-shadow: none !important;
+                }
+            </style>
+            <script>
+                if ('serviceWorker' in navigator) {
+                    window.addEventListener('load', function() {
+                        navigator.serviceWorker.register('sw.js')
+                            .then(function(reg) { console.log('PWA ServiceWorker aktif:', reg.scope); })
+                            .catch(function(err) { console.warn('PWA ServiceWorker gagal:', err); });
+                    });
+                }
+            </script>
+        ]]></embed>
+    </device-config>
+</zk>

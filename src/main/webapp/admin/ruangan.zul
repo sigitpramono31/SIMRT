@@ -1,0 +1,90 @@
+<zk xmlns:n="native">
+    <div sclass="simrs-preview-wrap">
+        <n:div class="simrs-toolbar" style="border-top:none;">
+            <button label="+ Tambah Ruangan Baru" onClick="@command('openAddRoomModal')" sclass="simrs-tool-btn simrs-tool-btn-primary" />
+        </n:div>
+
+        <!-- TAMPILAN MOBILE (< 768px): KARTU RUANGAN -->
+        <div sclass="mobile-only-cards">
+            <div visible="@load(empty vm.allRooms)" sclass="card text-muted" style="text-align:center;">
+                Belum ada master ruangan. Klik Tambah Ruangan Baru.
+            </div>
+            <div children="@load(vm.allRooms)" sclass="card-stack">
+                <template name="children" var="r">
+                    <n:div class="card">
+                        <n:div class="row-between">
+                            <n:div style="min-width:0;">
+                                <n:div class="card-title">
+                                    <label value="@load(r.name)" />
+                                </n:div>
+                                <n:div class="text-sub" style="margin-top:2px;">
+                                    <label value="@load(r.building)" /> · <label value="@load(r.floor)" />
+                                </n:div>
+                            </n:div>
+                            <span sclass="badge badge-teal">
+                                <label value="@load(r.capacity)" /> org
+                            </span>
+                        </n:div>
+
+                        <n:div class="text-muted" style="margin-top:6px;">
+                            <span sclass="@load(r.maintenanceMode ? 'badge badge-red' : 'badge badge-teal')">
+                                <label value="@load(r.maintenanceMode ? 'Ditutup sementara' : 'Aktif')" />
+                            </span>
+                            <span visible="@load(r.maintenanceMode)"> · <label value="@load(r.maintenanceReason)" /></span>
+                        </n:div>
+
+                        <n:div class="action-row-equal">
+                            <button label="Ubah" onClick="@command('openEditRoomModal', room=r)"
+                                    sclass="btn btn-secondary" />
+                            <button label="Tutup sementara" onClick="@command('openMaintenanceModal', room=r)"
+                                    visible="@load(not r.maintenanceMode)" sclass="btn btn-secondary" />
+                            <button label="Buka kembali" onClick="@command('clearRoomMaintenance', room=r)"
+                                    visible="@load(r.maintenanceMode)" sclass="btn btn-secondary" />
+                            <button label="Hapus" onClick="@command('deleteAdminRoom', room=r)"
+                                    sclass="btn btn-danger-soft" />
+                        </n:div>
+                    </n:div>
+                </template>
+            </div>
+        </div>
+
+        <!-- TABEL MASTER RUANGAN -->
+        <div sclass="desktop-only-table">
+            <listbox model="@load(vm.allRooms)" sclass="simrs-table room-data-table room-admin-table" width="100%" mold="paging" pageSize="15"
+                     emptyMessage="Belum ada master ruangan. Klik Tambah Ruangan Baru.">
+                <listhead>
+                    <listheader label="Kode" width="9%" />
+                    <listheader label="Nama Ruangan" width="19%" />
+                    <listheader label="Gedung" width="16%" />
+                    <listheader label="Lantai" width="9%" align="center" />
+                    <listheader label="Kapasitas" width="10%" align="center" />
+                    <listheader label="Status" width="18%" />
+                    <listheader label="Aksi" width="19%" align="center" />
+                </listhead>
+                <template name="model" var="r">
+                    <listitem>
+                        <listcell label="@load(r.id)" />
+                        <listcell label="@load(r.name)" />
+                        <listcell label="@load(r.building)" />
+                        <listcell label="@load(r.floor)" />
+                        <listcell sclass="room-data-cell-center"><label value="@load(r.capacity)" /> org</listcell>
+                        <listcell>
+                            <span sclass="@load(r.maintenanceMode ? 'badge badge-red' : 'badge badge-teal')">
+                                <label value="@load(r.maintenanceMode ? 'Ditutup sementara' : 'Aktif')" />
+                            </span>
+                            <div visible="@load(r.maintenanceMode)" sclass="text-muted"><label value="@load(r.maintenanceReason)" /></div>
+                        </listcell>
+                        <listcell sclass="room-data-cell-center">
+                            <n:div class="room-data-actions room-admin-actions">
+                                <button label="Ubah" onClick="@command('openEditRoomModal', room=r)" sclass="simrs-tool-btn" />
+                                <button label="Tutup" onClick="@command('openMaintenanceModal', room=r)" visible="@load(not r.maintenanceMode)" sclass="simrs-tool-btn" />
+                                <button label="Buka" onClick="@command('clearRoomMaintenance', room=r)" visible="@load(r.maintenanceMode)" sclass="simrs-tool-btn" />
+                                <button label="Hapus" onClick="@command('deleteAdminRoom', room=r)" sclass="simrs-tool-btn simrs-tool-btn-danger" />
+                            </n:div>
+                        </listcell>
+                    </listitem>
+                </template>
+            </listbox>
+        </div>
+    </div>
+</zk>

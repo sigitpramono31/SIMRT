@@ -1,0 +1,210 @@
+<zk xmlns:n="native">
+    <timer id="adminDashboardRefreshTimer" delay="30000" repeats="true" onTimer="@command('refreshAdminDashboard')" />
+    <div sclass="simrs-preview-wrap">
+        <n:div class="grid-kpi grid-kpi-4">
+            <n:div class="card kpi-card">
+                <n:span class="kpi-label">Menunggu</n:span>
+                <n:div class="kpi-value kpi-value-amber">
+                    <label value="@load(vm.adminDashboardPendingCount)" />
+                    <n:span class="kpi-unit">pengajuan</n:span>
+                </n:div>
+                <button label="Buka antrean" onClick="@command('switchMenu', menu='persetujuan')"
+                        sclass="btn btn-secondary btn-block" style="margin-top:8px;" />
+            </n:div>
+
+            <n:div class="card kpi-card">
+                <n:span class="kpi-label">Total Ruangan</n:span>
+                <n:div class="kpi-value kpi-value-teal">
+                    <label value="@load(vm.totalRoomCount)" />
+                    <n:span class="kpi-unit">ruangan</n:span>
+                </n:div>
+            </n:div>
+
+            <n:div class="card kpi-card">
+                <n:span class="kpi-label">Jadwal Hari Ini</n:span>
+                <n:div class="kpi-value">
+                    <label value="@load(vm.adminTodayScheduleCount)" />
+                    <n:span class="kpi-unit">terkonfirmasi</n:span>
+                </n:div>
+            </n:div>
+
+            <n:div class="card kpi-card">
+                <n:span class="kpi-label">Selesai Hari Ini</n:span>
+                <n:div class="kpi-value kpi-value-teal">
+                    <label value="@load(vm.completedTodayCount)" />
+                    <n:span class="kpi-unit">peminjaman</n:span>
+                </n:div>
+            </n:div>
+        </n:div>
+
+        <n:div class="admin-dashboard-panel-grid">
+            <n:div class="card">
+                <n:h3 class="section-title" style="margin:0 0 12px;">Jadwal Hari Ini</n:h3>
+                <n:div class="admin-agenda-row">
+                    <n:div>
+                        <n:div class="kpi-label">Sedang Berlangsung</n:div>
+                        <div visible="@load(empty vm.adminCurrentBookings)" sclass="text-muted" style="margin-top:6px;">Tidak ada peminjaman yang sedang berlangsung.</div>
+                        <div children="@load(vm.adminCurrentBookings)" sclass="card-stack" style="margin-top:6px; gap:8px;">
+                            <template name="children" var="current">
+                                <n:div class="admin-agenda-item">
+                                    <n:div class="card-title"><label value="@load(current.roomName)" /></n:div>
+                                    <n:div class="text-sub"><label value="@load(current.title)" /> · <label value="@load(current.borrowerName)" /></n:div>
+                                    <n:div class="text-sub" style="margin-top:4px;">Selesai pukul <label value="@load(current.endTime)" /> WIB</n:div>
+                                </n:div>
+                            </template>
+                        </div>
+                    </n:div>
+                    <n:div>
+                        <n:div class="kpi-label">Berikutnya</n:div>
+                        <div visible="@load(vm.adminNextBooking ne null)" style="margin-top:6px;">
+                            <n:div class="card-title"><label value="@load(vm.adminNextBooking.roomName)" /></n:div>
+                            <n:div class="text-sub"><label value="@load(vm.adminNextBooking.title)" /> · <label value="@load(vm.adminNextBooking.borrowerName)" /></n:div>
+                            <n:div class="text-sub" style="margin-top:4px;">Mulai <label value="@load(vm.adminNextBooking.startTime)" /> WIB · selesai <label value="@load(vm.adminNextBooking.endTime)" /></n:div>
+                        </div>
+                        <div visible="@load(vm.adminNextBooking eq null)" sclass="text-muted" style="margin-top:6px;">Tidak ada jadwal terkonfirmasi berikutnya hari ini.</div>
+                    </n:div>
+                </n:div>
+                <n:div class="row-between" style="margin-top:12px;">
+                    <span sclass="badge badge-teal"><label value="@load(vm.currentDashboardTimeLabel)" /></span>
+                    <button label="Buka Jadwal" onClick="@command('switchMenu', menu='jadwal')" sclass="btn btn-secondary" />
+                </n:div>
+            </n:div>
+
+            <n:div class="card">
+                <n:div class="row-between" style="align-items:center;">
+                    <n:h3 class="section-title" style="margin:0;">Status Ruangan</n:h3>
+                    <button label="+ Ruangan" onClick="@command('openAddRoomModal')" sclass="btn btn-secondary" />
+                </n:div>
+                <div visible="@load(empty vm.adminDashboardRooms)" sclass="text-muted" style="margin-top:12px;">Belum ada data ruangan.</div>
+                <div children="@load(vm.adminDashboardRooms)" sclass="card-stack" style="margin-top:12px;">
+                    <template name="children" var="r">
+                        <n:div class="admin-room-row">
+                            <n:div style="min-width:0;">
+                                <n:div class="card-title"><label value="@load(r.name)" /></n:div>
+                                <n:div class="text-sub"><label value="@load(r.building)" /> · <label value="@load(r.floor)" /></n:div>
+                                <n:div class="text-muted" style="margin-top:3px;"><label value="@load(r.statusDetail)" /></n:div>
+                            </n:div>
+                            <span sclass="@load(r.statusCode eq 'RUSAK' ? 'badge badge-red' : (r.statusCode eq 'TERISI' or r.statusCode eq 'SUDAH_DIPINJAM' ? 'badge badge-neutral' : (r.statusCode eq 'ANTREAN' ? 'badge badge-amber' : 'badge badge-teal')))">
+                                <label value="@load(r.statusLabel)" />
+                            </span>
+                        </n:div>
+                    </template>
+                </div>
+                <button label="Lihat Semua Ruangan" onClick="@command('switchMenu', menu='ruangan')" sclass="btn btn-secondary btn-block" style="margin-top:12px;" />
+            </n:div>
+        </n:div>
+
+        <n:h3 class="section-title" style="margin:4px 0 0;">Antrean Persetujuan</n:h3>
+
+        <!-- TAMPILAN MOBILE (< 768px): KARTU ANTREAN VERTIKAL -->
+        <div sclass="mobile-only-cards">
+            <div visible="@load(empty vm.adminDashboardPendingBookings)" sclass="card text-muted" style="text-align:center;">
+                Tidak ada pengajuan yang menunggu persetujuan saat ini.
+            </div>
+            <div children="@load(vm.adminDashboardPendingBookings)" sclass="card-stack">
+                <template name="children" var="b">
+                    <n:div class="card">
+                        <n:div class="row-between">
+                            <n:div style="min-width:0;">
+                                <n:div class="card-title">
+                                    <label value="@load(b.roomName)" />
+                                </n:div>
+                                <n:div class="text-sub" style="margin-top:2px; font-weight:600; color:var(--text-primary);">
+                                    <label value="@load(b.title)" />
+                                </n:div>
+                            </n:div>
+                            <span sclass="badge badge-amber">
+                                <label value="@load(b.status)" />
+                            </span>
+                        </n:div>
+
+                        <n:div class="text-sub" style="margin-top:8px;">
+                            Pemohon: <n:strong><label value="@load(b.borrowerName)" /></n:strong>
+                        </n:div>
+                        <n:div class="text-sub" style="margin-top:4px;">
+                            <label value="@load(b.date)" /> · <label value="@load(b.startTime)" /> – <label value="@load(b.endTime)" /> WIB
+                        </n:div>
+                        <n:div class="text-muted" style="margin-top:6px;">
+                            Keterangan: <label value="@load(empty b.note ? '—' : b.note)" />
+                        </n:div>
+
+                        <div visible="@load(b.status eq 'MENUNGGU')" sclass="action-row-equal">
+                            <button label="Setujui" onClick="@command('approveBooking', booking=b)"
+                                    sclass="btn btn-primary" />
+                            <button label="Tolak" onClick="@command('rejectBooking', booking=b)"
+                                    sclass="btn btn-danger-soft" />
+                        </div>
+                    </n:div>
+                </template>
+            </div>
+        </div>
+
+        <!-- TAMPILAN DESKTOP (>= 768px): TABEL LENGKAP -->
+        <div sclass="desktop-only-table">
+            <listbox model="@load(vm.adminDashboardPendingBookings)" sclass="simrs-table" mold="paging" pageSize="12"
+                     emptyMessage="Tidak ada pengajuan yang menunggu persetujuan saat ini.">
+                <listhead sizable="true">
+                    <listheader label="ID" width="95px" />
+                    <listheader label="Ruangan" width="160px" />
+                    <listheader label="Nama Kegiatan" width="180px" />
+                    <listheader label="Keterangan / Keperluan" />
+                    <listheader label="Pemohon" width="150px" />
+                    <listheader label="Tanggal" width="100px" align="center" />
+                    <listheader label="Waktu" width="110px" align="center" />
+                    <listheader label="Aksi" width="155px" align="center" />
+                </listhead>
+                <template name="model" var="b">
+                    <listitem>
+                        <listcell label="@load(b.id)" />
+                        <listcell label="@load(b.roomName)" />
+                        <listcell label="@load(b.title)" />
+                        <listcell label="@load(empty b.note ? '—' : b.note)" />
+                        <listcell label="@load(b.borrowerName)" />
+                        <listcell label="@load(b.date)" />
+                        <listcell><label value="@load(b.startTime)" /> - <label value="@load(b.endTime)" /></listcell>
+                        <listcell>
+                            <div visible="@load(b.status eq 'MENUNGGU')" style="display:inline-flex; gap:4px; justify-content:center;">
+                                <button label="Setujui" onClick="@command('approveBooking', booking=b)"
+                                        sclass="simrs-tool-btn simrs-tool-btn-primary" />
+                                <button label="Tolak" onClick="@command('rejectBooking', booking=b)"
+                                        sclass="simrs-tool-btn" />
+                            </div>
+                            <span visible="@load(b.status ne 'MENUNGGU')" sclass="text-muted">—</span>
+                        </listcell>
+                    </listitem>
+                </template>
+            </listbox>
+        </div>
+
+        <n:div class="admin-dashboard-panel-grid">
+            <n:div class="card">
+                <n:h3 class="section-title" style="margin:0 0 4px;">Jadwal Terkonfirmasi · 7 Hari</n:h3>
+                <div children="@load(vm.weeklyBookingTrend)" sclass="card-stack" style="gap:8px;">
+                    <template name="children" var="stat">
+                        <n:div class="admin-trend-row">
+                            <n:span class="text-sub"><label value="@load(stat.label)" /></n:span>
+                            <n:div class="admin-trend-track">
+                                <n:div class="admin-trend-fill" style="@load(stat.barStyle)" />
+                            </n:div>
+                            <n:span class="text-sub" style="text-align:right;"><label value="@load(stat.count)" /></n:span>
+                        </n:div>
+                    </template>
+                </div>
+            </n:div>
+
+            <n:div class="card">
+                <n:h3 class="section-title" style="margin:0 0 4px;">Ruangan dengan Jadwal Terbanyak Bulan Ini</n:h3>
+                <div visible="@load(vm.mostUsedRoomCountThisMonth gt 0)" style="margin-top:12px;">
+                    <n:div class="card-title" style="font-size:18px;"><label value="@load(vm.mostUsedRoomNameThisMonth)" /></n:div>
+                    <n:div class="text-sub" style="margin-top:4px;">
+                        <label value="@load(vm.mostUsedRoomCountThisMonth)" /> jadwal terkonfirmasi bulan ini
+                    </n:div>
+                </div>
+                <div visible="@load(vm.mostUsedRoomCountThisMonth eq 0)" sclass="text-muted" style="margin-top:12px;">
+                    Belum ada jadwal terkonfirmasi bulan ini.
+                </div>
+                <button label="Lihat Jadwal" onClick="@command('switchMenu', menu='jadwal')" sclass="btn btn-secondary btn-block" style="margin-top:14px;" />
+            </n:div>
+        </n:div>
+    </div>
+</zk>

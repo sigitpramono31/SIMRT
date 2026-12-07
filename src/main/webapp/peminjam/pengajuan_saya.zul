@@ -1,0 +1,88 @@
+<zk xmlns:n="native">
+    <div sclass="simrs-preview-wrap">
+        <n:div class="text-sub">Daftar ini hanya menampilkan pengajuan yang Anda buat, termasuk status dan riwayatnya.</n:div>
+        <!-- Tab Filter Status Pengajuan -->
+        <n:div class="tab-bar">
+            <button label="Semua" onClick="@command('setHistoryStatusFilter', filter='SEMUA')"
+                    sclass="@load(vm.historyStatusFilter eq 'SEMUA' ? 'btn btn-tab btn-tab-active' : 'btn btn-tab')" />
+            <button label="Aktif / Menunggu" onClick="@command('setHistoryStatusFilter', filter='AKTIF')"
+                    sclass="@load(vm.historyStatusFilter eq 'AKTIF' ? 'btn btn-tab btn-tab-active' : 'btn btn-tab')" />
+            <button label="Selesai / Ditolak" onClick="@command('setHistoryStatusFilter', filter='SELESAI')"
+                    sclass="@load(vm.historyStatusFilter eq 'SELESAI' ? 'btn btn-tab btn-tab-active' : 'btn btn-tab')" />
+        </n:div>
+
+        <!-- TAMPILAN MOBILE (< 768px): KARTU VERTIKAL -->
+        <div sclass="mobile-only-cards">
+            <div visible="@load(empty vm.filteredMyBookings)" sclass="card text-muted" style="text-align:center;">
+                Tidak ada pengajuan peminjaman pada filter ini.
+            </div>
+            <div children="@load(vm.filteredMyBookings)" sclass="card-stack">
+                <template name="children" var="b">
+                    <n:div class="card">
+                        <n:div class="row-between">
+                            <n:div style="min-width:0;">
+                                <n:div class="card-title"><label value="@load(b.roomName)" /></n:div>
+                                <n:div class="text-sub" style="margin-top:2px; font-weight:600; color:var(--text-primary);"><label value="@load(b.title)" /></n:div>
+                            </n:div>
+                            <span sclass="@load(b.status eq 'DISETUJUI' or b.status eq 'BERLANGSUNG' ? 'badge badge-teal' : (b.status eq 'DITOLAK' or b.status eq 'DIBATALKAN' ? 'badge badge-red' : (b.status eq 'SELESAI' ? 'badge badge-neutral' : 'badge badge-amber')))">
+                                <label value="@load(b.status)" />
+                            </span>
+                        </n:div>
+                        <n:div class="text-sub" style="margin-top:8px;">
+                            <label value="@load(b.date)" /> · <label value="@load(b.startTime)" /> – <label value="@load(b.endTime)" /> WIB
+                        </n:div>
+                        <n:div class="text-muted" style="margin-top:4px;">
+                            Keterangan: <label value="@load(empty b.note ? '—' : b.note)" />
+                        </n:div>
+                        <button label="Riwayat Status" onClick="@command('openBookingHistory', booking=b)" sclass="btn btn-outline btn-block" />
+                        <div visible="@load(b.status ne 'DIBATALKAN' and b.status ne 'DITOLAK' and b.status ne 'SELESAI')" sclass="action-row-equal">
+                            <button label="Ubah Jadwal" onClick="@command('openReschedule', booking=b)" sclass="btn btn-secondary" />
+                            <button label="Batalkan" onClick="@command('cancelBooking', booking=b)" sclass="btn btn-danger-soft" />
+                        </div>
+                    </n:div>
+                </template>
+            </div>
+        </div>
+
+        <!-- TAMPILAN DESKTOP (>= 768px): TABEL -->
+        <div sclass="desktop-only-table">
+            <listbox model="@load(vm.filteredMyBookings)" sclass="simrs-table" mold="paging" pageSize="15"
+                     emptyMessage="Tidak ada pengajuan peminjaman pada filter ini.">
+                <listhead sizable="true">
+                    <listheader label="ID" width="95px" />
+                    <listheader label="Ruangan" width="170px" />
+                    <listheader label="Nama Kegiatan" width="200px" />
+                    <listheader label="Tanggal" width="100px" align="center" />
+                    <listheader label="Waktu" width="110px" align="center" />
+                    <listheader label="Keterangan / Keperluan" />
+                    <listheader label="Status" width="125px" align="center" />
+                    <listheader label="Aksi" width="245px" align="center" />
+                </listhead>
+                <template name="model" var="b">
+                    <listitem>
+                        <listcell label="@load(b.id)" />
+                        <listcell label="@load(b.roomName)" />
+                        <listcell label="@load(b.title)" />
+                        <listcell label="@load(b.date)" />
+                        <listcell><label value="@load(b.startTime)" /> - <label value="@load(b.endTime)" /></listcell>
+                        <listcell label="@load(empty b.note ? '—' : b.note)" />
+                        <listcell>
+                            <span sclass="@load(b.status eq 'DISETUJUI' or b.status eq 'BERLANGSUNG' ? 'badge badge-teal' : (b.status eq 'DITOLAK' or b.status eq 'DIBATALKAN' ? 'badge badge-red' : (b.status eq 'SELESAI' ? 'badge badge-neutral' : 'badge badge-amber')))">
+                                <label value="@load(b.status)" />
+                            </span>
+                        </listcell>
+                        <listcell>
+                            <div style="display:inline-flex; gap:4px; justify-content:center;">
+                                <button label="Riwayat" onClick="@command('openBookingHistory', booking=b)" sclass="simrs-tool-btn" />
+                                <button label="Ubah" onClick="@command('openReschedule', booking=b)"
+                                        visible="@load(b.status ne 'DIBATALKAN' and b.status ne 'DITOLAK' and b.status ne 'SELESAI')" sclass="simrs-tool-btn" />
+                                <button label="Batal" onClick="@command('cancelBooking', booking=b)"
+                                        visible="@load(b.status ne 'DIBATALKAN' and b.status ne 'DITOLAK' and b.status ne 'SELESAI')" sclass="simrs-tool-btn simrs-tool-btn-danger" />
+                            </div>
+                        </listcell>
+                    </listitem>
+                </template>
+            </listbox>
+        </div>
+    </div>
+</zk>

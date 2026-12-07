@@ -1,0 +1,68 @@
+<zk xmlns:n="native">
+    <div sclass="simrs-preview-wrap">
+        <!-- TAMPILAN MOBILE (< 768px): KARTU MONITORING -->
+        <div sclass="mobile-only-cards">
+            <div visible="@load(empty vm.allSystemBookings)" sclass="card text-muted" style="text-align:center;">
+                Belum ada aktivitas peminjaman ruangan.
+            </div>
+            <div children="@load(vm.allSystemBookings)" sclass="card-stack">
+                <template name="children" var="b">
+                    <n:div class="card">
+                        <n:div class="row-between">
+                            <n:div style="min-width:0;">
+                                <n:div class="card-title">
+                                    <label value="@load(b.title)" />
+                                </n:div>
+                                <n:div class="text-sub" style="margin-top:2px;">
+                                    <label value="@load(b.roomName)" /> · <label value="@load(b.date)" /> · <label value="@load(b.startTime)" />–<label value="@load(b.endTime)" />
+                                </n:div>
+                            </n:div>
+                            <span sclass="@load((b.status eq 'DISETUJUI' or b.status eq 'BERLANGSUNG') ? 'badge badge-teal' : (b.status eq 'MENUNGGU' ? 'badge badge-amber' : ((b.status eq 'DITOLAK' or b.status eq 'DIBATALKAN') ? 'badge badge-red' : 'badge badge-neutral')))">
+                                <label value="@load(b.status)" />
+                            </span>
+                        </n:div>
+                        <n:div class="text-sub" style="margin-top:6px;">
+                            Keterangan: <label value="@load(empty b.note ? '—' : b.note)" />
+                        </n:div>
+                        <n:div class="text-muted" style="margin-top:4px;">
+                            Peminjam: <label value="@load(b.borrowerName)" /> · <label value="@load(b.id)" />
+                        </n:div>
+                    </n:div>
+                </template>
+            </div>
+        </div>
+
+        <!-- TAMPILAN DESKTOP (>= 768px): TABEL MONITORING -->
+        <div sclass="desktop-only-table">
+            <listbox model="@load(vm.allSystemBookings)" sclass="simrs-table" mold="paging" pageSize="15"
+                     emptyMessage="Belum ada aktivitas peminjaman ruangan.">
+                <listhead sizable="true">
+                    <listheader label="ID" width="95px" />
+                    <listheader label="Ruangan" width="160px" />
+                    <listheader label="Nama Kegiatan" width="185px" />
+                    <listheader label="Peminjam" width="145px" />
+                    <listheader label="Tanggal" width="100px" align="center" />
+                    <listheader label="Waktu" width="110px" align="center" />
+                    <listheader label="Keterangan" />
+                    <listheader label="Status" width="125px" align="center" />
+                </listhead>
+                <template name="model" var="b">
+                    <listitem>
+                        <listcell label="@load(b.id)" />
+                        <listcell label="@load(b.roomName)" />
+                        <listcell label="@load(b.title)" />
+                        <listcell label="@load(b.borrowerName)" />
+                        <listcell label="@load(b.date)" />
+                        <listcell><label value="@load(b.startTime)" /> - <label value="@load(b.endTime)" /></listcell>
+                        <listcell label="@load(empty b.note ? '—' : b.note)" />
+                        <listcell>
+                            <span sclass="@load((b.status eq 'DISETUJUI' or b.status eq 'BERLANGSUNG') ? 'badge badge-teal' : (b.status eq 'MENUNGGU' ? 'badge badge-amber' : ((b.status eq 'DITOLAK' or b.status eq 'DIBATALKAN') ? 'badge badge-red' : 'badge badge-neutral')))">
+                                <label value="@load(b.status)" />
+                            </span>
+                        </listcell>
+                    </listitem>
+                </template>
+            </listbox>
+        </div>
+    </div>
+</zk>

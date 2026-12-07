@@ -1,0 +1,99 @@
+<zk xmlns:n="native">
+    <div sclass="simrs-preview-wrap">
+        <!-- Mode Harian / Mingguan Tanpa Judul Ganda -->
+        <n:div class="tab-bar">
+            <button label="Harian" onClick="@command('setScheduleMode', mode='HARIAN')"
+                    sclass="@load(vm.scheduleViewMode eq 'HARIAN' ? 'btn btn-tab btn-tab-active' : 'btn btn-tab')" />
+            <button label="Mingguan" onClick="@command('setScheduleMode', mode='MINGGUAN')"
+                    sclass="@load(vm.scheduleViewMode eq 'MINGGUAN' ? 'btn btn-tab btn-tab-active' : 'btn btn-tab')" />
+        </n:div>
+
+        <n:div class="text-sub">Semua ruangan · Semua peminjam</n:div>
+
+        <n:div class="card">
+            <n:div class="form-grid form-grid-2">
+                <n:div class="field-group">
+                    <n:label class="field-label">Mulai Tanggal</n:label>
+                    <datebox value="@bind(vm.scheduleStartDate)" format="dd/MM/yyyy" width="100%"
+                             onChange="@command('refreshScheduleCards')" placeholder="Pilih tanggal" />
+                </n:div>
+                <n:div class="field-group">
+                    <n:label class="field-label">Filter Ruangan</n:label>
+                    <listbox mold="select" selectedItem="@bind(vm.scheduleRoomFilter)" onSelect="@command('refreshScheduleCards')" width="100%">
+                        <listitem label="Semua Ruangan" value="ALL" />
+                        <listitem forEach="${vm.allRooms}" label="${each.name}" value="${each.id}" />
+                    </listbox>
+                </n:div>
+            </n:div>
+        </n:div>
+
+        <!-- TAMPILAN MOBILE (< 768px): KARTU JADWAL VERTIKAL -->
+        <div sclass="mobile-only-cards">
+            <div children="@load(vm.scheduleCards)" sclass="card-stack">
+                <template name="children" var="card">
+                    <n:div class="card">
+                        <n:div style="font-size:14px; font-weight:700; margin-bottom:10px; color:var(--text-primary);">
+                            <label value="@load(card.date)" />
+                        </n:div>
+                        <div children="@load(card.items)" sclass="card-stack" style="gap:8px;">
+                            <template name="children" var="item">
+                                <n:div class="sub-card">
+                                    <n:div class="schedule-card-heading">
+                                        <n:div class="schedule-card-room"><label value="@load(item.roomName)" /></n:div>
+                                        <span sclass="@load(item.status eq 'DISETUJUI' or item.status eq 'BERLANGSUNG' ? 'badge badge-teal' : 'badge badge-amber')">
+                                            <label value="@load(item.status)" />
+                                        </span>
+                                    </n:div>
+                                    <n:div class="schedule-card-time"><label value="@load(item.startTime)" /> – <label value="@load(item.endTime)" /></n:div>
+                                    <n:div class="text-sub schedule-card-description">
+                                        <span><label value="@load(item.title)" /></span>
+                                        <span><label value="@load(item.borrowerName)" /></span>
+                                    </n:div>
+                                </n:div>
+                            </template>
+                        </div>
+                        <div visible="@load(empty card.items)" sclass="text-muted">
+                            Tidak ada jadwal peminjaman.
+                        </div>
+                    </n:div>
+                </template>
+            </div>
+        </div>
+
+        <!-- TAMPILAN DESKTOP (>= 768px): TABEL JADWAL PER TANGGAL -->
+        <div sclass="desktop-only-table">
+            <div children="@load(vm.scheduleCards)" sclass="card-stack">
+                <template name="children" var="card">
+                    <n:div class="card">
+                        <n:div style="font-size:14px; font-weight:700; margin-bottom:10px; color:var(--text-primary);">
+                            <label value="@load(card.date)" />
+                        </n:div>
+                        <listbox model="@load(card.items)" sclass="simrs-table"
+                                 emptyMessage="Tidak ada jadwal peminjaman.">
+                            <listhead sizable="true">
+                                <listheader label="Waktu" width="130px" align="center" />
+                                <listheader label="Ruangan" width="180px" />
+                                <listheader label="Nama Kegiatan" />
+                                <listheader label="Peminjam" width="170px" />
+                                <listheader label="Status" width="130px" align="center" />
+                            </listhead>
+                            <template name="model" var="item">
+                                <listitem>
+                                    <listcell><label value="@load(item.startTime)" /> – <label value="@load(item.endTime)" /></listcell>
+                                    <listcell label="@load(item.roomName)" />
+                                    <listcell label="@load(item.title)" />
+                                    <listcell label="@load(item.borrowerName)" />
+                                    <listcell>
+                                        <span sclass="@load(item.status eq 'DISETUJUI' or item.status eq 'BERLANGSUNG' ? 'badge badge-teal' : 'badge badge-amber')">
+                                            <label value="@load(item.status)" />
+                                        </span>
+                                    </listcell>
+                                </listitem>
+                            </template>
+                        </listbox>
+                    </n:div>
+                </template>
+            </div>
+        </div>
+    </div>
+</zk>

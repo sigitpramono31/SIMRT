@@ -1,0 +1,112 @@
+<zk xmlns:n="native">
+    <div sclass="simrs-preview-wrap">
+        <!-- Filter Waktu & Kapasitas (1 Kolom Penuh di Mobile) -->
+        <n:div class="simrs-form-box">
+            <n:div class="simrs-form-grid">
+                <n:span class="simrs-form-label">Tanggal</n:span>
+                <datebox value="@bind(vm.filterDate)" format="dd/MM/yyyy" width="100%" placeholder="Pilih tanggal" />
+
+                <n:span class="simrs-form-label">Jam Mulai - Selesai</n:span>
+                <n:div class="time-range-grid">
+                    <n:div class="field-group">
+                        <n:label class="time-sub-label">Jam Mulai</n:label>
+                        <timebox value="@bind(vm.filterStartTime)" format="HH:mm" width="100%" />
+                    </n:div>
+                    <n:span class="text-sub time-range-sep">s/d</n:span>
+                    <n:div class="field-group">
+                        <n:label class="time-sub-label">Jam Selesai</n:label>
+                        <timebox value="@bind(vm.filterEndTime)" format="HH:mm" width="100%" />
+                    </n:div>
+                </n:div>
+
+                <n:span class="simrs-form-label">Gedung</n:span>
+                <listbox mold="select" selectedItem="@bind(vm.filterBuilding)" width="100%">
+                    <listitem label="Semua Gedung" value="ALL" />
+                    <listitem forEach="${vm.activeBuildingNames}" label="${each}" value="${each}" />
+                </listbox>
+
+                <n:span class="simrs-form-label">Kapasitas Min.</n:span>
+                <intbox value="@bind(vm.filterMinCapacity)" width="100%" />
+            </n:div>
+
+            <n:div style="margin-top:14px;">
+                <button label="Cek Ketersediaan" onClick="@command('applyRoomFilter')" sclass="btn btn-primary btn-block" />
+            </n:div>
+        </n:div>
+
+        <!-- TAMPILAN MOBILE (< 768px): KARTU VERTIKAL RUANGAN -->
+        <div sclass="mobile-only-cards">
+            <div visible="@load(empty vm.filteredRooms)" sclass="card text-muted" style="text-align:center;">
+                Tidak ada ruangan yang sesuai filter untuk jam tersebut.
+            </div>
+            <div children="@load(vm.filteredRooms)" sclass="card-stack">
+                <template name="children" var="r">
+                    <n:div class="card">
+                        <n:div class="row-between">
+                            <n:div style="min-width:0;">
+                                <n:div class="card-title">
+                                    <label value="@load(r.name)" />
+                                </n:div>
+                                <n:div class="text-sub" style="margin-top:2px;">
+                                    <label value="@load(r.building)" /> · <label value="@load(r.floor)" /> · Kapasitas <label value="@load(r.capacity)" /> org
+                                </n:div>
+                            </n:div>
+
+                            <n:div style="flex-shrink:0;">
+                                <span sclass="@load(r.maintenanceMode ? 'badge badge-red' : (r.statusCode eq 'ANTREAN' ? 'badge badge-amber' : 'badge badge-teal'))">
+                                    <label value="@load(r.statusLabel)" />
+                                </span>
+                            </n:div>
+                        </n:div>
+
+                        <n:div class="text-sub" style="margin-top:8px; font-weight:500;">
+                            <label value="@load(r.statusDetail)" />
+                        </n:div>
+
+                        <n:div class="action-row-equal">
+                            <button label="Cek Jadwal Sesi" onClick="@command('openRoomUsageModal', room=r)" sclass="btn btn-secondary" />
+                            <button label="Ajukan Peminjaman" onClick="@command('openQuickBook', roomId=r.id)" visible="@load(not r.maintenanceMode)" sclass="btn btn-primary" />
+                        </n:div>
+                    </n:div>
+                </template>
+            </div>
+        </div>
+
+        <!-- TABEL DAFTAR RUANGAN -->
+        <div sclass="desktop-only-table">
+            <listbox model="@load(vm.filteredRooms)" sclass="simrs-table room-data-table room-borrower-table" width="100%" mold="paging" pageSize="15"
+                     emptyMessage="Tidak ada ruangan yang sesuai filter untuk jam tersebut.">
+                <listhead>
+                    <listheader label="Kode" width="9%" />
+                    <listheader label="Nama Ruangan" width="20%" />
+                    <listheader label="Gedung &amp; Lantai" width="20%" />
+                    <listheader label="Kapasitas" width="10%" align="center" />
+                    <listheader label="Status &amp; Antrean" width="24%" />
+                    <listheader label="Aksi" width="17%" align="center" />
+                </listhead>
+                <template name="model" var="r">
+                    <listitem>
+                        <listcell label="@load(r.id)" />
+                        <listcell label="@load(r.name)" />
+                        <listcell><label value="@load(r.building)" /> · <label value="@load(r.floor)" /></listcell>
+                        <listcell sclass="room-data-cell-center"><label value="@load(r.capacity)" /> org</listcell>
+                        <listcell sclass="room-data-status-cell">
+                            <div style="display:flex; flex-direction:column; gap:4px; align-items:flex-start;">
+                                <span sclass="@load(r.maintenanceMode ? 'badge badge-red' : (r.statusCode eq 'ANTREAN' ? 'badge badge-amber' : 'badge badge-teal'))">
+                                    <label value="@load(r.statusLabel)" />
+                                </span>
+                                <n:span class="text-muted"><label value="@load(r.statusDetail)" /></n:span>
+                            </div>
+                        </listcell>
+                        <listcell sclass="room-data-cell-center">
+                            <n:div class="room-data-actions">
+                                <button label="Sesi" onClick="@command('openRoomUsageModal', room=r)" sclass="simrs-tool-btn" />
+                                <button label="Ajukan" onClick="@command('openQuickBook', roomId=r.id)" visible="@load(not r.maintenanceMode)" sclass="simrs-tool-btn simrs-tool-btn-primary" />
+                            </n:div>
+                        </listcell>
+                    </listitem>
+                </template>
+            </listbox>
+        </div>
+    </div>
+</zk>
