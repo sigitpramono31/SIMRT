@@ -1,6 +1,13 @@
+import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:simrt_mobile/core/app_theme.dart';
 import 'package:simrt_mobile/main.dart';
+import 'package:simrt_mobile/models/booking_model.dart';
+import 'package:simrt_mobile/models/room_model.dart';
+import 'package:simrt_mobile/models/user_model.dart';
+import 'package:simrt_mobile/screens/peminjam/peminjam_shell.dart';
+import 'package:simrt_mobile/state/app_state.dart';
 
 void main() {
   testWidgets('SIMRT Mobile menampilkan layar login awal', (tester) async {
@@ -10,5 +17,82 @@ void main() {
 
     expect(find.text('SIMRT Mobile'), findsOneWidget);
     expect(find.text('Masuk'), findsOneWidget);
+  });
+
+  testWidgets('PeminjamShell navigasi tab, quick-book, dan validasi form bekerja',
+      (tester) async {
+    SharedPreferences.setMockInitialValues({});
+    final state = AppState()
+      ..initialized = true
+      ..currentUser = const UserModel(
+        nip: 'peminjam',
+        fullName: 'Staf Peminjam',
+        unit: 'Unit Pelayanan',
+        role: 'PEMINJAM',
+        active: true,
+      )
+      ..rooms = const [
+        RoomModel(
+          id: 'R-01',
+          name: 'Ruangan OK',
+          building: 'Siti Bariyah',
+          floor: 'Lantai 4',
+          capacity: 10,
+          statusCode: 'TERSEDIA',
+          statusLabel: 'Tersedia',
+          statusDetail: 'Belum ada peminjam',
+          maintenanceMode: false,
+          maintenanceReason: '',
+          managers: ['Pengelola Fasilitas'],
+        ),
+      ]
+      ..bookings = const [
+        BookingModel(
+          id: 'BK-100',
+          roomId: 'R-01',
+          roomName: 'Ruangan OK',
+          borrowerName: 'Staf Peminjam',
+          title: 'Rapat Evaluasi',
+          date: '2026-12-10',
+          startTime: '09:00',
+          endTime: '11:00',
+          urgency: 'RUTIN',
+          status: 'MENUNGGU',
+          note: 'Koordinasi unit',
+        ),
+      ];
+
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.lightTheme,
+        home: PeminjamShell(appState: state),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    // Dashboard menampilkan nama user dan ruangan tersedia
+    expect(find.text('Selamat datang, Staf Peminjam'), findsOneWidget);
+    await tester.scrollUntilVisible(
+      find.text('Ruangan OK'),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
+    expect(find.text('Ruangan OK'), findsOneWidget);
+
+    // Pindah ke tab Ajukan dan tes validasi form kosong
+    await tester.tap(find.text('Ajukan').last);
+    await tester.pumpAndSettle();
+    await tester.drag(find.byType(ListView), const Offset(0, -400));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Kirim Pengajuan'));
+    await tester.pumpAndSettle();
+    expect(find.text('Nama kegiatan wajib diisi.'), findsOneWidget);
+
+    // Pindah ke tab Pengajuan Saya dan pastikan booking tampil
+    await tester.tap(find.text('Pengajuan'));
+    await tester.pumpAndSettle();
+    expect(find.text('Rapat Evaluasi'), findsOneWidget);
+    expect(find.text('Riwayat'), findsOneWidget);
+    expect(find.text('Reschedule'), findsOneWidget);
   });
 }
