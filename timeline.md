@@ -20,7 +20,7 @@
 ### Setup Bersama & Lingkungan
 - [x] **[Selesai]** Import database [db_simrt.sql](file:///d:/Magang/db_simrt.sql) ke MySQL (`db_simrt`) via SQLyog
 - [x] **[Selesai]** Jalankan Web SIMRT di NetBeans + Apache Tomcat 9 (`http://localhost:8080/SIMRT`)
-- [x] **[Anggota 2]** Cek kesiapan Flutter & Android SDK (`flutter doctor`) *(CPMK-4 — Flutter 3.47.9 & Chrome siap; Android SDK 36.1.0 butuh tambah `cmdline-tools` + `--android-licenses` sebelum build APK)*
+- [x] **[Anggota 2]** Cek kesiapan Flutter & Android SDK (`flutter doctor` — Flutter `3.47.9`, Android toolchain SDK `36.1.0`, & Chrome semuanya `[√]` hijau) *(CPMK-4)*
 - [x] **[Bersama]** Sepakati & buat dokumen **Kontrak REST API** di [docs/api-contract.md](file:///d:/Magang/SIMRT/docs/api-contract.md) *(CPMK-2)*
 - [x] **[Anggota 2]** Buat proyek Flutter `simrt_mobile/` + struktur folder modular (`core/`, `models/`, `services/`, `state/`, `screens/peminjam/`, `screens/admin/`, `widgets/`) *(CPMK-2)*
 - [x] **[Anggota 2]** Buat **User Flow & Wireframe** layar mobile ([docs/user-flow-wireframe.md](file:///d:/Magang/SIMRT/docs/user-flow-wireframe.md)) *(CPMK-3)*
@@ -72,7 +72,8 @@
 - [ ] **[Anggota 2]** Lakukan **Uji Pengguna** (3–5 responden) & catat min. 2–3 temuan perbaikan UX *(CPMK-3)*
 - [ ] **[Bersama]** Implementasikan **revisi hasil uji** + dokumentasikan *Temuan → Revisi → Hasil* (screenshot sebelum & sesudah + commit `fix:`) *(CPMK-3)*
 - [x] **[Anggota 2]** Buat draft panduan install, perintah, & build di [simrt_mobile/README.md](file:///d:/Magang/SIMRT/simrt_mobile/README.md) *(di-update berkala hingga Fase 4)* *(CPMK-4)*
-- [ ] **[Anggota 2]** Build **`app-release.apk`** (`flutter build apk --release`) & finalisasi panduan build di `simrt_mobile/README.md` *(CPMK-4)*
+- [x] **[Anggota 2]** Tes build **`app-debug.apk`** berhasil (`simrt_mobile/build/app/outputs/flutter-apk/app-debug.apk`) + optimasi `android/gradle.properties` *(CPMK-4)*
+- [ ] **[Anggota 2]** Build **`app-release.apk`** final (`flutter build apk --release`) setelah integrasi & revisi selesai *(CPMK-4)*
 - [ ] **[Anggota 1]** Tulis panduan setup backend & **alasan serta batas alat** di `README.md` *(CPMK-4)*
 - [ ] **[Bersama]** Finalisasi laporan BAB I–IV & simulasi demo presentasi *(CPMK-1 s.d. 4)*
 

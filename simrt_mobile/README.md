@@ -179,7 +179,8 @@ git pull origin main
 
 | Masalah | Penyebab | Solusi |
 | :--- | :--- | :--- |
-| `Out of memory` saat `flutter pub get` / build | RAM laptop sedang penuh (NetBeans, SQLyog, browser, dll. aktif bersamaan) | Tutup sementara aplikasi berat/tab yang tidak terpakai, lalu jalankan ulang `flutter pub get`. |
+| `this and base files have different roots` (`C:` vs `D:`) saat build Kotlin | Proyek berada di drive `D:` sedangkan `Pub\Cache` berada di drive `C:` | Sudah diatasi dengan `kotlin.incremental=false` di `android/gradle.properties`. |
+| `Out of memory` / `paging file too small (1455)` saat build Gradle | Bawaan template Flutter meminta `-Xmx8G` atau aplikasi berat (Android Studio/NetBeans) aktif bersamaan | Sudah diturunkan ke `-Xmx1536m` & `org.gradle.workers.max=2` di `android/gradle.properties`; tutup Android Studio saat build lewat terminal. |
 | `cmdline-tools component is missing` di `flutter doctor` | Paket Command-line Tools belum terpasang di Android SDK | Buka Android Studio → SDK Manager → SDK Tools → install **Android SDK Command-line Tools (latest)**, lalu jalankan `flutter doctor --android-licenses`. |
 | HP fisik tidak bisa mengakses `http://<IP>:8080/SIMRT/api` | Firewall Windows memblokir port `8080` atau HP beda jaringan Wi-Fi | Pastikan HP & laptop di 1 Wi-Fi yang sama, dan izinkan port `8080` di Windows Defender Firewall. |
 | Gagal koneksi HTTP di Android 9+ | Android memblokir HTTP non-HTTPS secara default | Sudah diatasi dengan `android:usesCleartextTraffic="true"` di `android/app/src/main/AndroidManifest.xml`. |
@@ -192,3 +193,4 @@ git pull origin main
 - **2026-12-08:** Pembuatan awal `README.md`, inisialisasi kerangka modular `simrt_mobile/` + Android Lifecycle (`WidgetsBindingObserver`) + kontrak API; verifikasi `flutter pub get`, `flutter analyze` (`No issues found!`), dan `flutter test` (`All tests passed!`) lulus.
 - **2026-12-08 (Update 2):** Modul Peminjam selesai penuh (`Dashboard`, `Daftar & Filter Ruangan`, `Form Ajukan Peminjaman`, `Pengajuan Saya` dengan `Reschedule`/`Batalkan`/`Riwayat Status`, `Pusat Notifikasi` dengan badge, serta penanganan tombol Back Android `PopScope`); `flutter analyze` (`No issues found!`) dan `flutter test` (`2/2 All tests passed!`).
 - **2026-12-09 (Update 3):** PR #1 & PR #2 di-merge ke `main`; ditambahkan dokumentasi bukti laporan `docs/arsitektur-dan-lifecycle.md` (CPMK-1) dan `docs/uji-pengguna.md` (CPMK-3 & 4).
+- **2026-12-09 (Update 4):** Android SDK `cmdline-tools` & lisensi aktif (`flutter doctor` hijau untuk Android SDK `36.1.0`); optimasi `android/gradle.properties` (`-Xmx1536m`, `workers.max=2`, `kotlin.incremental=false`); build `app-debug.apk` pertama berhasil (`build/app/outputs/flutter-apk/app-debug.apk`).
