@@ -67,7 +67,8 @@
 
 ## Fase 4 — Uji Pengguna, Revisi, Build APK, & Demo *(Minggu 4 / Hari 12–14)*
 
-- [ ] **[Anggota 1]** Susun tabel **Skenario & Hasil Uji Fungsi** (min. 10 kasus uji) *(CPMK-4)*
+- [x] **[Anggota 2]** Siapkan template **Skenario Uji Fungsi (12 kasus)**, protokol **Uji Pengguna**, & matriks revisi di [docs/uji-pengguna.md](file:///d:/Magang/SIMRT/docs/uji-pengguna.md) *(CPMK-3, CPMK-4)*
+- [ ] **[Anggota 1]** Jalankan & lengkapi hasil **Skenario Uji Fungsi** bersama saat REST API aktif *(CPMK-4)*
 - [ ] **[Anggota 2]** Lakukan **Uji Pengguna** (3–5 responden) & catat min. 2–3 temuan perbaikan UX *(CPMK-3)*
 - [ ] **[Bersama]** Implementasikan **revisi hasil uji** + dokumentasikan *Temuan → Revisi → Hasil* (screenshot sebelum & sesudah + commit `fix:`) *(CPMK-3)*
 - [x] **[Anggota 2]** Buat draft panduan install, perintah, & build di [simrt_mobile/README.md](file:///d:/Magang/SIMRT/simrt_mobile/README.md) *(di-update berkala hingga Fase 4)* *(CPMK-4)*
@@ -79,7 +80,7 @@
 
 ## Checklist Bukti Laporan TIO5023
 
-- [ ] **CPMK-1 (BAB II & III):** Diagram arsitektur, diagram siklus hidup Android, uraian konsep, & rujukan kode nyata
+- [x] **CPMK-1 (BAB II & III):** Diagram arsitektur, diagram siklus hidup Android, uraian konsep, & rujukan kode nyata ([docs/arsitektur-dan-lifecycle.md](file:///d:/Magang/SIMRT/docs/arsitektur-dan-lifecycle.md))
 - [ ] **CPMK-2 (BAB III):** Rancangan modul, alur data, struktur kode, kontrak REST API, strategi multiplatform, & bukti pemisahan repositori/Git 2 orang
 - [ ] **CPMK-3 (BAB I, III, & IV):** Pengguna, kebutuhan fungsional, user flow/wireframe, catatan uji pengguna, & bukti revisi + hasilnya
 - [ ] **CPMK-4 (BAB III & IV):** APK siap dijalankan, kode sumber, petunjuk build, alasan & batas alat, skenario & hasil uji fungsi, & kesiapan demonstrasi
