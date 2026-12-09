@@ -7,6 +7,8 @@ Aplikasi multiplatform **Flutter (Android APK & Web)** untuk **SIMRT (Sistem Inf
 > - Timeline & Checklist 2 Orang: [`../timeline.md`](../timeline.md)
 > - Kontrak REST API: [`../docs/api-contract.md`](../docs/api-contract.md)
 > - User Flow & Wireframe: [`../docs/user-flow-wireframe.md`](../docs/user-flow-wireframe.md)
+> - Arsitektur & Siklus Hidup Android (CPMK-1): [`../docs/arsitektur-dan-lifecycle.md`](../docs/arsitektur-dan-lifecycle.md)
+> - Skenario Uji Fungsi & Uji Pengguna (CPMK-3 & 4): [`../docs/uji-pengguna.md`](../docs/uji-pengguna.md)
 
 ---
 
@@ -189,3 +191,4 @@ git pull origin main
 
 - **2026-12-08:** Pembuatan awal `README.md`, inisialisasi kerangka modular `simrt_mobile/` + Android Lifecycle (`WidgetsBindingObserver`) + kontrak API; verifikasi `flutter pub get`, `flutter analyze` (`No issues found!`), dan `flutter test` (`All tests passed!`) lulus.
 - **2026-12-08 (Update 2):** Modul Peminjam selesai penuh (`Dashboard`, `Daftar & Filter Ruangan`, `Form Ajukan Peminjaman`, `Pengajuan Saya` dengan `Reschedule`/`Batalkan`/`Riwayat Status`, `Pusat Notifikasi` dengan badge, serta penanganan tombol Back Android `PopScope`); `flutter analyze` (`No issues found!`) dan `flutter test` (`2/2 All tests passed!`).
+- **2026-12-09 (Update 3):** PR #1 & PR #2 di-merge ke `main`; ditambahkan dokumentasi bukti laporan `docs/arsitektur-dan-lifecycle.md` (CPMK-1) dan `docs/uji-pengguna.md` (CPMK-3 & 4).
