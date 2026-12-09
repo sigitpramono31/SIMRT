@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:http/http.dart' as http;
 import '../models/booking_history_model.dart';
 import '../models/booking_model.dart';
+import '../models/building_model.dart';
 import '../models/notification_model.dart';
 import '../models/room_model.dart';
 import '../models/user_model.dart';
@@ -63,7 +64,7 @@ class ApiService {
       throw ApiException(
         'Koneksi ke server SIMRT timeout. Periksa server Tomcat 9 dan jaringan Wi-Fi.',
       );
-    } catch (e) {
+    } catch (_) {
       throw ApiException(
         'Tidak dapat terhubung ke server ($baseUrl). Pastikan Tomcat 9 berjalan & endpoint /api aktif.',
       );
@@ -81,6 +82,17 @@ class ApiService {
           .timeout(timeout);
       final env = _decodeEnvelope(res);
       return UserModel.fromJson(env['data'] as Map<String, dynamic>);
+    });
+  }
+
+  Future<List<BuildingModel>> fetchBuildings() {
+    return _safeCall(() async {
+      final res = await http.get(_uri('/buildings')).timeout(timeout);
+      final env = _decodeEnvelope(res);
+      final list = (env['data'] as List<dynamic>? ?? const []);
+      return list
+          .map((e) => BuildingModel.fromJson(e as Map<String, dynamic>))
+          .toList();
     });
   }
 

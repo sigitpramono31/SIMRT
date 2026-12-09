@@ -41,9 +41,9 @@
 - [x] Buat layer `models/` (User, Room, Booking, BookingHistory, Notification) & `services/api_service.dart` *(CPMK-2)*
 - [x] Bangun layar **Login** (`simrt_mobile/lib/screens/login_screen.dart` + pengaturan alamat server lokal `10.0.2.2:8080/SIMRT` / IP Wi-Fi) *(CPMK-3)*
 - [x] Jalankan `flutter pub get`, `flutter analyze` (`No issues found!`), & `flutter test` (`All tests passed!`) di `simrt_mobile/` *(CPMK-4)*
-- [ ] Lengkapi layar **Dashboard Peminjam** & **Daftar + Filter Ruangan** *(CPMK-3)*
-- [ ] Bangun layar **Form Ajukan Peminjaman** (validasi jam & jadwal bentrok) *(CPMK-3)*
-- [ ] Bangun layar **Pengajuan Saya** (Reschedule, Batalkan, Riwayat Status) & **Notifikasi** *(CPMK-3)*
+- [x] Lengkapi layar **Dashboard Peminjam** & **Daftar + Filter Ruangan** (`peminjam_dashboard_tab.dart`, `peminjam_rooms_tab.dart`) *(CPMK-3)*
+- [x] Bangun layar **Form Ajukan Peminjaman** (`peminjam_booking_form_tab.dart`, validasi jam & jadwal terlewat/bentrok) *(CPMK-3)*
+- [x] Bangun layar **Pengajuan Saya** (`peminjam_my_bookings_tab.dart`: Reschedule, Batalkan, Riwayat Status) & **Notifikasi** (`notification_sheet.dart`) *(CPMK-3)*
 
 ---
 
@@ -55,8 +55,8 @@
 - [ ] Bangun layar **Status & Maintenance Ruangan** (tutup/buka sementara ruangan) *(CPMK-3)*
 
 ### Tugas Anggota 2 (Ketahanan & UX Mobile)
-- [ ] Tangani kondisi error/offline (server mati, timeout, loading state, pesan validasi) *(CPMK-1, CPMK-3)*
-- [ ] Tangani tombol Back Android, pull-to-refresh, & badge notifikasi belum dibaca *(CPMK-1)*
+- [x] Tangani kondisi error/offline (server mati, timeout, loading state, pesan validasi, tombol Coba Lagi) *(CPMK-1, CPMK-3)*
+- [x] Tangani tombol Back Android (`PopScope`), pull-to-refresh, & badge notifikasi belum dibaca *(CPMK-1)*
 
 ### Integrasi Bersama
 - [ ] Merge seluruh branch (`feat/*`) ke `main` dengan riwayat commit 2 orang yang rapi *(CPMK-2)*

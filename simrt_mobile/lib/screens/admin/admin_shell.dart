@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../state/app_state.dart';
+import '../../widgets/notification_sheet.dart';
 import '../../widgets/status_badge.dart';
 
 /// Modul Admin (area kerja Anggota 1 pada branch `feat/mobile-admin`)
@@ -23,6 +24,15 @@ class _AdminShellState extends State<AdminShell> {
       appBar: AppBar(
         title: Text(titles[_index]),
         actions: [
+          IconButton(
+            tooltip: 'Notifikasi',
+            onPressed: () => showNotificationSheet(context, widget.appState),
+            icon: Badge(
+              isLabelVisible: widget.appState.unreadNotificationCount > 0,
+              label: Text('${widget.appState.unreadNotificationCount}'),
+              child: const Icon(Icons.notifications_outlined),
+            ),
+          ),
           IconButton(
             tooltip: 'Muat ulang',
             onPressed: () => widget.appState.refreshAllData(),

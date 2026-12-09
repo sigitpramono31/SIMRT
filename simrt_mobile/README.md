@@ -188,3 +188,4 @@ git pull origin main
 ## 9. Catatan Update Berkala (Changelog)
 
 - **2026-12-08:** Pembuatan awal `README.md`, inisialisasi kerangka modular `simrt_mobile/` + Android Lifecycle (`WidgetsBindingObserver`) + kontrak API; verifikasi `flutter pub get`, `flutter analyze` (`No issues found!`), dan `flutter test` (`All tests passed!`) lulus.
+- **2026-12-08 (Update 2):** Modul Peminjam selesai penuh (`Dashboard`, `Daftar & Filter Ruangan`, `Form Ajukan Peminjaman`, `Pengajuan Saya` dengan `Reschedule`/`Batalkan`/`Riwayat Status`, `Pusat Notifikasi` dengan badge, serta penanganan tombol Back Android `PopScope`); `flutter analyze` (`No issues found!`) dan `flutter test` (`2/2 All tests passed!`).
