@@ -16,6 +16,7 @@ class AppState extends ChangeNotifier {
   bool initialized = false;
   bool loading = false;
   bool submitting = false;
+  bool isDemoMode = false;
   String? errorMessage;
   String lastLifecycleEvent = 'init';
 
@@ -25,6 +26,7 @@ class AppState extends ChangeNotifier {
   List<RoomModel> filteredRooms = [];
   List<BookingModel> bookings = [];
   List<NotificationModel> notifications = [];
+  final Map<String, List<BookingHistoryModel>> _demoHistories = {};
 
   int get unreadNotificationCount =>
       notifications.where((n) => !n.read).length;
@@ -92,6 +94,167 @@ class AppState extends ChangeNotifier {
     }
   }
 
+  /// Mode Preview Demo sementara (offline) sebelum REST API backend aktif
+  void enterDemoMode({bool asAdmin = false}) {
+    isDemoMode = true;
+    loading = false;
+    submitting = false;
+    errorMessage = null;
+
+    currentUser = asAdmin
+        ? const UserModel(
+            nip: 'admin',
+            fullName: 'Administrator Sistem',
+            unit: 'Instalasi SIMRS & IT',
+            role: 'ADMIN',
+            active: true,
+          )
+        : const UserModel(
+            nip: 'peminjam',
+            fullName: 'Staf Peminjam',
+            unit: 'Unit Pelayanan',
+            role: 'PEMINJAM',
+            active: true,
+          );
+
+    buildings = const [
+      BuildingModel(code: 'GD-01', name: 'Siti Bariyah', floorCount: 4, active: true),
+      BuildingModel(code: 'GD-02', name: 'Baja', floorCount: 5, active: true),
+      BuildingModel(code: 'GD-03', name: 'Gedung Siti Moendjijah', floorCount: 9, active: true),
+    ];
+
+    rooms = const [
+      RoomModel(
+        id: 'R-01',
+        name: 'Ruangan OK',
+        building: 'Siti Bariyah',
+        floor: 'Lantai 4',
+        capacity: 10,
+        statusCode: 'TERSEDIA',
+        statusLabel: 'Tersedia (0 Peminjam)',
+        statusDetail: 'Belum ada peminjam pada jam ini',
+        maintenanceMode: false,
+        maintenanceReason: '',
+        managers: ['Pengelola Fasilitas'],
+      ),
+      RoomModel(
+        id: 'R-02',
+        name: 'masjid',
+        building: 'Baja',
+        floor: 'Lantai 4',
+        capacity: 80,
+        statusCode: 'ANTREAN',
+        statusLabel: 'Menunggu (1 Peminjam)',
+        statusDetail: '1 pengajuan menunggu persetujuan; masih dapat diajukan',
+        maintenanceMode: false,
+        maintenanceReason: '',
+        managers: ['Muh. Sigit'],
+      ),
+      RoomModel(
+        id: 'R-03',
+        name: '4.4.12',
+        building: 'Gedung Siti Moendjijah',
+        floor: 'Lantai 4',
+        capacity: 20,
+        statusCode: 'TERSEDIA',
+        statusLabel: 'Tersedia (0 Peminjam)',
+        statusDetail: 'Siap digunakan untuk rapat atau diskusi unit',
+        maintenanceMode: false,
+        maintenanceReason: '',
+        managers: ['Muh. Sigit'],
+      ),
+    ];
+    filteredRooms = List<RoomModel>.from(rooms);
+
+    bookings = [
+      const BookingModel(
+        id: 'BK-DEMO-01',
+        roomId: 'R-02',
+        roomName: 'masjid',
+        borrowerName: 'Staf Peminjam',
+        title: 'Rapat Koordinasi Unit',
+        date: '2026-12-10',
+        startTime: '09:00',
+        endTime: '11:00',
+        urgency: 'RUTIN',
+        status: 'MENUNGGU',
+        note: 'Evaluasi layanan mingguan (Mode Demo)',
+      ),
+      const BookingModel(
+        id: 'BK-DEMO-02',
+        roomId: 'R-01',
+        roomName: 'Ruangan OK',
+        borrowerName: 'Staf Peminjam',
+        title: 'Penerimaan Mahasiswa Magang',
+        date: '2026-12-08',
+        startTime: '10:00',
+        endTime: '12:00',
+        urgency: 'RUTIN',
+        status: 'SELESAI',
+        note: 'Orientasi peserta magang',
+      ),
+    ];
+
+    _demoHistories
+      ..clear()
+      ..['BK-DEMO-01'] = const [
+        BookingHistoryModel(
+          eventType: 'STATUS',
+          fromStatus: '',
+          toStatus: 'MENUNGGU',
+          description: 'Pengajuan dibuat (Mode Demo).',
+          actorName: 'Staf Peminjam',
+          actorRole: 'PEMINJAM',
+          changedAt: '09/12/2026 09:00',
+        ),
+      ]
+      ..['BK-DEMO-02'] = const [
+        BookingHistoryModel(
+          eventType: 'STATUS',
+          fromStatus: 'BERLANGSUNG',
+          toStatus: 'SELESAI',
+          description: 'Jadwal peminjaman telah berakhir.',
+          actorName: 'SISTEM',
+          actorRole: 'SISTEM',
+          changedAt: '08/12/2026 12:00',
+        ),
+        BookingHistoryModel(
+          eventType: 'STATUS',
+          fromStatus: 'MENUNGGU',
+          toStatus: 'DISETUJUI',
+          description: 'Pengajuan disetujui Admin.',
+          actorName: 'Administrator Sistem',
+          actorRole: 'ADMIN',
+          changedAt: '08/12/2026 08:30',
+        ),
+      ];
+
+    notifications = [
+      NotificationModel(
+        id: 'NT-DEMO-1',
+        targetRole: currentUser!.role,
+        title: 'Mode Preview Demo Aktif',
+        message:
+            'Anda sedang mencoba tampilan SIMRT Mobile secara lokal. Hubungkan ke REST API Tomcat 9 untuk data MySQL real-time.',
+        timeLabel: 'Baru saja',
+        category: 'INFO',
+        read: false,
+      ),
+      NotificationModel(
+        id: 'NT-DEMO-2',
+        targetRole: currentUser!.role,
+        title: 'Pengajuan Menunggu',
+        message:
+            'Kegiatan "Rapat Koordinasi Unit" di masjid (2026-12-10 09:00–11:00) menunggu persetujuan Admin.',
+        timeLabel: 'Hari ini, 09:00',
+        category: 'WARNING',
+        read: false,
+      ),
+    ];
+
+    notifyListeners();
+  }
+
   Future<void> updateServerUrl(String rawUrl) async {
     final normalized = AppConfig.normalizeBaseUrl(rawUrl);
     api.baseUrl = normalized;
@@ -101,6 +264,7 @@ class AppState extends ChangeNotifier {
   }
 
   Future<bool> login(String username, String password) async {
+    isDemoMode = false;
     loading = true;
     errorMessage = null;
     notifyListeners();
@@ -123,12 +287,14 @@ class AppState extends ChangeNotifier {
   }
 
   Future<void> logout() async {
+    isDemoMode = false;
     currentUser = null;
     buildings = [];
     rooms = [];
     filteredRooms = [];
     bookings = [];
     notifications = [];
+    _demoHistories.clear();
     errorMessage = null;
     final prefs = await SharedPreferences.getInstance();
     await prefs.remove(AppConfig.prefUserJson);
@@ -138,7 +304,7 @@ class AppState extends ChangeNotifier {
   /// Dipanggil saat aplikasi kembali aktif (AppLifecycleState.resumed)
   Future<void> handleLifecycleChange(String stateLabel) async {
     lastLifecycleEvent = stateLabel;
-    if (stateLabel == 'resumed' && currentUser != null) {
+    if (stateLabel == 'resumed' && currentUser != null && !isDemoMode) {
       await refreshAllData(silent: true);
     } else {
       notifyListeners();
@@ -148,6 +314,11 @@ class AppState extends ChangeNotifier {
   Future<void> refreshAllData({bool silent = false}) async {
     final user = currentUser;
     if (user == null) return;
+    if (isDemoMode) {
+      filteredRooms = List<RoomModel>.from(rooms);
+      notifyListeners();
+      return;
+    }
 
     if (!silent) {
       loading = true;
@@ -192,6 +363,16 @@ class AppState extends ChangeNotifier {
     required int minCapacity,
     required String building,
   }) async {
+    if (isDemoMode) {
+      filteredRooms = rooms.where((r) {
+        if (r.capacity < minCapacity) return false;
+        if (building != 'ALL' && r.building != building) return false;
+        return true;
+      }).toList();
+      notifyListeners();
+      return null;
+    }
+
     loading = true;
     errorMessage = null;
     notifyListeners();
@@ -226,6 +407,54 @@ class AppState extends ChangeNotifier {
     final user = currentUser;
     if (user == null) return 'Sesi login berakhir. Silakan login kembali.';
 
+    if (isDemoMode) {
+      final room = rooms.firstWhere(
+        (r) => r.id == roomId,
+        orElse: () => rooms.first,
+      );
+      final id = 'BK-DEMO-${DateTime.now().millisecondsSinceEpoch % 10000}';
+      final created = BookingModel(
+        id: id,
+        roomId: room.id,
+        roomName: room.name,
+        borrowerName: user.fullName,
+        title: title.trim(),
+        date: date,
+        startTime: startTime,
+        endTime: endTime,
+        urgency: urgency,
+        status: 'MENUNGGU',
+        note: note.trim(),
+      );
+      bookings = [created, ...bookings];
+      _demoHistories[id] = [
+        BookingHistoryModel(
+          eventType: 'STATUS',
+          fromStatus: '',
+          toStatus: 'MENUNGGU',
+          description: 'Pengajuan dibuat melalui SIMRT Mobile (Mode Demo).',
+          actorName: user.fullName,
+          actorRole: user.role,
+          changedAt: 'Baru saja',
+        ),
+      ];
+      notifications = [
+        NotificationModel(
+          id: 'NT-DEMO-${DateTime.now().millisecondsSinceEpoch}',
+          targetRole: user.role,
+          title: 'Pengajuan Tersimpan (Demo)',
+          message:
+              'Kegiatan "${created.title}" di ${created.roomName} ($date $startTime–$endTime) menunggu persetujuan.',
+          timeLabel: 'Baru saja',
+          category: 'INFO',
+          read: false,
+        ),
+        ...notifications,
+      ];
+      notifyListeners();
+      return null;
+    }
+
     submitting = true;
     notifyListeners();
     try {
@@ -259,6 +488,40 @@ class AppState extends ChangeNotifier {
     final user = currentUser;
     if (user == null) return 'Sesi login berakhir.';
 
+    if (isDemoMode) {
+      bookings = bookings.map((b) {
+        if (b.id != bookingId) return b;
+        return BookingModel(
+          id: b.id,
+          roomId: b.roomId,
+          roomName: b.roomName,
+          borrowerName: b.borrowerName,
+          title: b.title,
+          date: date,
+          startTime: startTime,
+          endTime: endTime,
+          urgency: b.urgency,
+          status: 'MENUNGGU',
+          note: b.note,
+        );
+      }).toList();
+      _demoHistories[bookingId] = [
+        BookingHistoryModel(
+          eventType: 'JADWAL',
+          fromStatus: 'MENUNGGU',
+          toStatus: 'MENUNGGU',
+          description:
+              'Jadwal diubah menjadi $date $startTime–$endTime (Mode Demo).',
+          actorName: user.fullName,
+          actorRole: user.role,
+          changedAt: 'Baru saja',
+        ),
+        ...?_demoHistories[bookingId],
+      ];
+      notifyListeners();
+      return null;
+    }
+
     submitting = true;
     notifyListeners();
     try {
@@ -285,6 +548,39 @@ class AppState extends ChangeNotifier {
     final user = currentUser;
     if (user == null) return 'Sesi login berakhir.';
 
+    if (isDemoMode) {
+      bookings = bookings.map((b) {
+        if (b.id != bookingId) return b;
+        return BookingModel(
+          id: b.id,
+          roomId: b.roomId,
+          roomName: b.roomName,
+          borrowerName: b.borrowerName,
+          title: b.title,
+          date: b.date,
+          startTime: b.startTime,
+          endTime: b.endTime,
+          urgency: b.urgency,
+          status: 'DIBATALKAN',
+          note: b.note,
+        );
+      }).toList();
+      _demoHistories[bookingId] = [
+        BookingHistoryModel(
+          eventType: 'STATUS',
+          fromStatus: 'MENUNGGU',
+          toStatus: 'DIBATALKAN',
+          description: 'Pengajuan dibatalkan oleh peminjam (Mode Demo).',
+          actorName: user.fullName,
+          actorRole: user.role,
+          changedAt: 'Baru saja',
+        ),
+        ...?_demoHistories[bookingId],
+      ];
+      notifyListeners();
+      return null;
+    }
+
     submitting = true;
     notifyListeners();
     try {
@@ -306,12 +602,32 @@ class AppState extends ChangeNotifier {
   }
 
   Future<List<BookingHistoryModel>> fetchBookingHistory(String bookingId) {
+    if (isDemoMode) {
+      return Future.value(_demoHistories[bookingId] ?? const []);
+    }
     return api.fetchBookingHistory(bookingId);
   }
 
   Future<String?> markAllNotificationsRead() async {
     final user = currentUser;
     if (user == null) return null;
+
+    if (isDemoMode) {
+      notifications = notifications
+          .map((n) => NotificationModel(
+                id: n.id,
+                targetRole: n.targetRole,
+                title: n.title,
+                message: n.message,
+                timeLabel: n.timeLabel,
+                category: n.category,
+                read: true,
+              ))
+          .toList();
+      notifyListeners();
+      return null;
+    }
+
     try {
       await api.markAllNotificationsRead(user.role);
       await refreshAllData(silent: true);

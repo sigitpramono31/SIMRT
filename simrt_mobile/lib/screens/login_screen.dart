@@ -204,6 +204,31 @@ class _LoginScreenState extends State<LoginScreen> {
                         icon: const Icon(Icons.settings_ethernet, size: 16),
                         label: const Text('Atur Alamat Server'),
                       ),
+                      const SizedBox(height: 8),
+                      OutlinedButton.icon(
+                        onPressed: widget.appState.loading
+                            ? null
+                            : () => widget.appState.enterDemoMode(asAdmin: false),
+                        icon: const Icon(Icons.preview_outlined, size: 18),
+                        label: const Text('Preview Mode Demo (Peminjam)'),
+                      ),
+                      TextButton(
+                        onPressed: widget.appState.loading
+                            ? null
+                            : () => widget.appState.enterDemoMode(asAdmin: true),
+                        child: const Text(
+                          'Preview Mode Demo (Admin)',
+                          style: TextStyle(fontSize: 12),
+                        ),
+                      ),
+                      const Text(
+                        'Mode demo memakai data lokal sementara sebelum REST API backend aktif.',
+                        textAlign: TextAlign.center,
+                        style: TextStyle(
+                          fontSize: 11,
+                          color: Color(0xFF94A3B8),
+                        ),
+                      ),
                     ],
                   ),
                 ),
