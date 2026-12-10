@@ -1,0 +1,14 @@
+{
+	"version": "2.0.0",
+	"tasks": [
+		{
+			"label": "Build SIMRT WAR",
+			"type": "shell",
+			"command": "& 'C:\\Program Files\\NetBeans-25\\netbeans\\java\\maven\\bin\\mvn.cmd' -q clean package",
+			"isBackground": false,
+			"problemMatcher": [
+				"$msCompile"
+			]
+		}
+	]
+}
