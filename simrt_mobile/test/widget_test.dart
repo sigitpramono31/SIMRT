@@ -51,13 +51,14 @@ void main() {
           id: 'BK-100',
           roomId: 'R-01',
           roomName: 'Ruangan OK',
+          borrowerNip: 'peminjam',
           borrowerName: 'Staf Peminjam',
           title: 'Rapat Evaluasi',
           date: '2026-12-10',
           startTime: '09:00',
           endTime: '11:00',
           urgency: 'RUTIN',
-          status: 'MENUNGGU',
+          status: 'DISETUJUI',
           note: 'Koordinasi unit',
         ),
       ];
@@ -92,7 +93,8 @@ void main() {
     await tester.tap(find.text('Pengajuan'));
     await tester.pumpAndSettle();
     expect(find.text('Rapat Evaluasi'), findsOneWidget);
+    expect(find.text('Terjadwal'), findsOneWidget);
     expect(find.text('Riwayat'), findsOneWidget);
-    expect(find.text('Reschedule'), findsOneWidget);
+    expect(find.text('Batalkan'), findsOneWidget);
   });
 }

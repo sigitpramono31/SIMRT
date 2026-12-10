@@ -1,7 +1,7 @@
-# Kontrak REST API — SIMRT Multiplatform (`v1`)
+# Kontrak REST API — SIMRT Multiplatform (`v2` — Selaras Commit `c3ee24e`)
 
 Dokumen ini menjadi **antarmuka integrasi (CPMK-TIO5023-2)** antara:
-- **Backend Java (Anggota 1):** Apache Tomcat 9 (`http://<host>:8080/SIMRT/api/*`) menggunakan [SimrtRoomStore.java](../src/main/java/com/rs/simrt/service/SimrtRoomStore.java) & MySQL `db_simrt`.
+- **Backend Java (Anggota 1):** Apache Tomcat 9 (`http://<host>:8080/SIMRT/api/*`) menggunakan [`SimrtRoomStore.java`](../src/main/java/com/rs/simrt/service/SimrtRoomStore.java) & MySQL `db_simrt` (sudah termasuk migrasi `V20261210__personalize_bookings_and_notifications.sql`).
 - **Mobile Flutter (Anggota 2 & Anggota 1):** `simrt_mobile/` melalui HTTP JSON.
 
 ---
@@ -25,7 +25,7 @@ Dokumen ini menjadi **antarmuka integrasi (CPMK-TIO5023-2)** antara:
     "data": {}
   }
   ```
-- **Respons Error (400 / 401 / 404 / 409 / 500):**
+- **Respons Error (`400` / `401` / `404` / `409` / `500`):**
   ```json
   {
     "success": false,
@@ -92,7 +92,7 @@ Memanggil `SimrtRoomStore.getRoomsWithEvaluatedStatus(...)` (jika query filter d
         "floor": "Lantai 4",
         "capacity": 10,
         "statusCode": "TERSEDIA",
-        "statusLabel": "Tersedia (0 Peminjam)",
+        "statusLabel": "Tersedia",
         "statusDetail": "Belum ada peminjam pada 09:00–11:00 WIB",
         "maintenanceMode": false,
         "maintenanceReason": "",
@@ -115,13 +115,11 @@ Memanggil `setRoomMaintenance(roomId, reason)` atau `clearRoomMaintenance(roomId
 
 ---
 
-### C. Peminjaman (Bookings)
+### C. Peminjaman (Bookings — Auto-Konfirmasi `"Terjadwal"` & Berbasis NIP)
 #### `GET /api/bookings`
-Memanggil `SimrtRoomStore.getAllBookings()` (otomatis menjalankan `syncExpiredBookings()`).
-- **Query Params (opsional):**
-  - `borrowerName` — filter pengajuan milik peminjam tertentu
-  - `roomId` — filter berdasarkan ruangan
-  - `status` — filter status (`MENUNGGU`, `DISETUJUI`, `BERLANGSUNG`, `SELESAI`, `DITOLAK`, `DIBATALKAN`)
+- Jika query `borrowerNip` dikirim → memanggil `SimrtRoomStore.getBookingsByBorrowerNip(borrowerNip)`.
+- Jika tanpa `borrowerNip` (Admin) → memanggil `SimrtRoomStore.getAllBookings()`.
+- **Query Params (opsional):** `borrowerNip`, `roomId`, `status`
 - **Response `200 OK`:**
   ```json
   {
@@ -132,25 +130,28 @@ Memanggil `SimrtRoomStore.getAllBookings()` (otomatis menjalankan `syncExpiredBo
         "id": "BK-594089",
         "roomId": "R-02",
         "roomName": "masjid",
+        "borrowerNip": "peminjam",
         "borrowerName": "Staf Peminjam",
         "title": "Rapat kecilan",
         "date": "2026-12-07",
         "startTime": "10:02",
         "endTime": "11:02",
         "urgency": "RUTIN",
-        "status": "SELESAI",
-        "note": "jwei"
+        "status": "DISETUJUI",
+        "note": "Koordinasi unit"
       }
     ]
   }
   ```
+  > **Catatan Status:** `DISETUJUI` ditampilkan sebagai **"Terjadwal"** (peminjaman baru otomatis terkonfirmasi jika slot tersedia dan ruangan tidak maintenance).
 
 #### `POST /api/bookings`
-Validasi ruangan tidak sedang maintenance (`isRoomUnderMaintenance`), validasi tidak bentrok dengan jadwal disetujui (`hasApprovedRoomConflict`), lalu memanggil `addBooking(...)` + `addNotification("ADMIN", ...)`.
+Memanggil `SimrtRoomStore.addBooking(item, borrowerNip, borrowerName, actorRole)` yang otomatis mengecek lock ruangan, status maintenance, bentrok jadwal, mencatat `booking_status_history`, dan mengirim notifikasi personal ke `borrowerNip`.
 - **Request:**
   ```json
   {
     "roomId": "R-01",
+    "borrowerNip": "peminjam",
     "borrowerName": "Staf Peminjam",
     "actorRole": "PEMINJAM",
     "title": "Rapat Evaluasi Pelayanan",
@@ -161,52 +162,41 @@ Validasi ruangan tidak sedang maintenance (`isRoomUnderMaintenance`), validasi t
     "note": "Koordinasi bulanan tim unit"
   }
   ```
-- **Response `201 Created`:** Mengembalikan objek booking yang baru dibuat.
-- **Error `409 Conflict`:** Ruangan bentrok jadwal yang sudah disetujui atau sedang maintenance.
+- **Response `201 Created`:** Mengembalikan objek booking dengan status `"DISETUJUI"` (`Terjadwal`).
+- **Error `409 Conflict`:** Ruangan sedang maintenance atau jadwal bentrok dengan jadwal lain.
 
 #### `PUT /api/bookings/action`
-Menangani aksi perubahan status/jadwal peminjaman:
-- `action`: `"APPROVE"` | `"REJECT"` | `"CANCEL"` | `"RESCHEDULE"`
-- **Contoh Request (`APPROVE` / `REJECT` / `CANCEL`):**
-  ```json
-  {
-    "bookingId": "BK-123456",
-    "action": "APPROVE",
-    "actorName": "Administrator Sistem",
-    "actorRole": "ADMIN",
-    "reason": "Pengajuan disetujui Admin."
-  }
-  ```
-- **Contoh Request (`RESCHEDULE`):**
-  ```json
-  {
-    "bookingId": "BK-123456",
-    "action": "RESCHEDULE",
-    "actorName": "Staf Peminjam",
-    "actorRole": "PEMINJAM",
-    "date": "2026-12-11",
-    "startTime": "13:00",
-    "endTime": "15:00"
-  }
-  ```
-- **Catatan `APPROVE`:** Memanggil `approveBookingWithCompetition(...)` yang otomatis menolak pengajuan `MENUNGGU` lain yang bentrok, lalu mengembalikan `rejectedCompetitors` di `data`.
-
-#### `GET /api/bookings/history?bookingId=BK-594089`
-Memanggil `SimrtRoomStore.getBookingHistory(bookingId)`.
-- **Response `200 OK`:** Array `[{ "eventType", "fromStatus", "toStatus", "fromStatusLabel", "toStatusLabel", "description", "actorName", "actorRole", "changedAt" }]`.
-
----
-
-### D. Notifikasi
-#### `GET /api/notifications?role=PEMINJAM`
-Memanggil `SimrtRoomStore.getNotificationsForRole(role)`.
-- **Response `200 OK`:** Array `[{ "id", "targetRole", "title", "message", "timeLabel", "category", "read" }]`.
-
-#### `POST /api/notifications/read`
-Memanggil `SimrtRoomStore.markAllNotificationsRead(role)`.
+Menangani pembatalan jadwal oleh peminjam pemilik jadwal (`DISETUJUI` atau `BERLANGSUNG`):
+- Memanggil `SimrtRoomStore.cancelBookingForUser(bookingId, borrowerNip, actorName, actorRole, reason)`.
 - **Request:**
   ```json
   {
-    "role": "PEMINJAM"
+    "bookingId": "BK-123456",
+    "action": "CANCEL",
+    "borrowerNip": "peminjam",
+    "actorName": "Staf Peminjam",
+    "actorRole": "PEMINJAM",
+    "reason": "Pengajuan dibatalkan oleh peminjam melalui SIMRT Mobile."
+  }
+  ```
+
+#### `GET /api/bookings/history?bookingId=BK-594089&borrowerNip=peminjam`
+- Jika `borrowerNip` dikirim (Peminjam) → memanggil `SimrtRoomStore.getBookingHistoryForBorrower(bookingId, borrowerNip)`.
+- Jika tanpa `borrowerNip` (Admin) → memanggil `SimrtRoomStore.getBookingHistory(bookingId)`.
+- **Response `200 OK`:** Array `[{ "eventType", "fromStatus", "toStatus", "description", "actorName", "actorNip", "actorRole", "changedAt" }]`.
+
+---
+
+### D. Notifikasi Personal (Berbasis `recipient_nip`)
+#### `GET /api/notifications?nip=peminjam`
+Memanggil `SimrtRoomStore.getNotificationsForUser(nip)`.
+- **Response `200 OK`:** Array `[{ "id", "targetRole", "title", "message", "timeLabel", "category", "read" }]`.
+
+#### `POST /api/notifications/read`
+Memanggil `SimrtRoomStore.markAllNotificationsRead(nip)`.
+- **Request:**
+  ```json
+  {
+    "nip": "peminjam"
   }
   ```

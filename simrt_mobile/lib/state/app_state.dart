@@ -44,20 +44,16 @@ class AppState extends ChangeNotifier {
       rooms.where((r) => !r.maintenanceMode).toList();
 
   List<RoomModel> get availableRoomsNow => rooms
-      .where((r) =>
-          !r.maintenanceMode &&
-          (r.statusCode == 'TERSEDIA' || r.statusCode == 'ANTREAN'))
+      .where((r) => !r.maintenanceMode && r.statusCode == 'TERSEDIA')
       .toList();
 
-  int get pendingBookingsCount =>
-      bookings.where((b) => b.status == 'MENUNGGU').length;
+  int get activeBookingsCount => bookings
+      .where((b) => b.status == 'DISETUJUI' || b.status == 'BERLANGSUNG')
+      .length;
 
   BookingModel? get nextActiveBooking {
     final active = bookings
-        .where((b) =>
-            b.status == 'BERLANGSUNG' ||
-            b.status == 'DISETUJUI' ||
-            b.status == 'MENUNGGU')
+        .where((b) => b.status == 'BERLANGSUNG' || b.status == 'DISETUJUI')
         .toList()
       ..sort((a, b) {
         if (a.status == 'BERLANGSUNG' && b.status != 'BERLANGSUNG') return -1;
@@ -131,7 +127,7 @@ class AppState extends ChangeNotifier {
         floor: 'Lantai 4',
         capacity: 10,
         statusCode: 'TERSEDIA',
-        statusLabel: 'Tersedia (0 Peminjam)',
+        statusLabel: 'Tersedia',
         statusDetail: 'Belum ada peminjam pada jam ini',
         maintenanceMode: false,
         maintenanceReason: '',
@@ -143,9 +139,9 @@ class AppState extends ChangeNotifier {
         building: 'Baja',
         floor: 'Lantai 4',
         capacity: 80,
-        statusCode: 'ANTREAN',
-        statusLabel: 'Menunggu (1 Peminjam)',
-        statusDetail: '1 pengajuan menunggu persetujuan; masih dapat diajukan',
+        statusCode: 'TERSEDIA',
+        statusLabel: 'Tersedia',
+        statusDetail: 'Siap digunakan untuk kegiatan bersama',
         maintenanceMode: false,
         maintenanceReason: '',
         managers: ['Muh. Sigit'],
@@ -157,8 +153,138 @@ class AppState extends ChangeNotifier {
         floor: 'Lantai 4',
         capacity: 20,
         statusCode: 'TERSEDIA',
-        statusLabel: 'Tersedia (0 Peminjam)',
+        statusLabel: 'Tersedia',
         statusDetail: 'Siap digunakan untuk rapat atau diskusi unit',
+        maintenanceMode: false,
+        maintenanceReason: '',
+        managers: ['Muh. Sigit'],
+      ),
+      RoomModel(
+        id: 'R-04',
+        name: 'Ruang Rapat Utama',
+        building: 'Siti Bariyah',
+        floor: 'Lantai 1',
+        capacity: 30,
+        statusCode: 'TERSEDIA',
+        statusLabel: 'Tersedia',
+        statusDetail: 'Belum ada peminjam pada jam ini',
+        maintenanceMode: false,
+        maintenanceReason: '',
+        managers: ['Pengelola Fasilitas'],
+      ),
+      RoomModel(
+        id: 'R-05',
+        name: 'Ruang Diskusi Medis A',
+        building: 'Siti Bariyah',
+        floor: 'Lantai 1',
+        capacity: 15,
+        statusCode: 'TERSEDIA',
+        statusLabel: 'Tersedia',
+        statusDetail: 'Belum ada peminjam pada jam ini',
+        maintenanceMode: false,
+        maintenanceReason: '',
+        managers: ['Pengelola Fasilitas'],
+      ),
+      RoomModel(
+        id: 'R-06',
+        name: 'Ruang Koordinasi IGD',
+        building: 'Baja',
+        floor: 'Lantai 1',
+        capacity: 20,
+        statusCode: 'TERSEDIA',
+        statusLabel: 'Tersedia',
+        statusDetail: 'Belum ada peminjam pada jam ini',
+        maintenanceMode: false,
+        maintenanceReason: '',
+        managers: ['Muh. Sigit'],
+      ),
+      RoomModel(
+        id: 'R-07',
+        name: 'Aula Pertemuan 1',
+        building: 'Gedung Siti Moendjijah',
+        floor: 'Lantai 1',
+        capacity: 80,
+        statusCode: 'TERSEDIA',
+        statusLabel: 'Tersedia',
+        statusDetail: 'Siap digunakan untuk kegiatan skala besar',
+        maintenanceMode: false,
+        maintenanceReason: '',
+        managers: ['Muh. Sigit'],
+      ),
+      RoomModel(
+        id: 'R-08',
+        name: 'Ruang Konsultasi Tim',
+        building: 'Gedung Siti Moendjijah',
+        floor: 'Lantai 1',
+        capacity: 12,
+        statusCode: 'TERSEDIA',
+        statusLabel: 'Tersedia',
+        statusDetail: 'Belum ada peminjam pada jam ini',
+        maintenanceMode: false,
+        maintenanceReason: '',
+        managers: ['Pengelola Fasilitas'],
+      ),
+      RoomModel(
+        id: 'R-09',
+        name: 'Ruang Rapat Direksi',
+        building: 'Siti Bariyah',
+        floor: 'Lantai 2',
+        capacity: 25,
+        statusCode: 'TERSEDIA',
+        statusLabel: 'Tersedia',
+        statusDetail: 'Belum ada peminjam pada jam ini',
+        maintenanceMode: false,
+        maintenanceReason: '',
+        managers: ['Pengelola Fasilitas'],
+      ),
+      RoomModel(
+        id: 'R-10',
+        name: 'Ruang Diklat Keperawatan',
+        building: 'Siti Bariyah',
+        floor: 'Lantai 2',
+        capacity: 40,
+        statusCode: 'TERSEDIA',
+        statusLabel: 'Tersedia',
+        statusDetail: 'Siap digunakan untuk pelatihan & rapat unit',
+        maintenanceMode: false,
+        maintenanceReason: '',
+        managers: ['Muh. Sigit'],
+      ),
+      RoomModel(
+        id: 'R-11',
+        name: 'Ruang Presentasi Kasus',
+        building: 'Baja',
+        floor: 'Lantai 2',
+        capacity: 20,
+        statusCode: 'TERSEDIA',
+        statusLabel: 'Tersedia',
+        statusDetail: 'Belum ada peminjam pada jam ini',
+        maintenanceMode: false,
+        maintenanceReason: '',
+        managers: ['Muh. Sigit'],
+      ),
+      RoomModel(
+        id: 'R-12',
+        name: 'Ruang Rapat Komite Medik',
+        building: 'Baja',
+        floor: 'Lantai 2',
+        capacity: 18,
+        statusCode: 'TERSEDIA',
+        statusLabel: 'Tersedia',
+        statusDetail: 'Belum ada peminjam pada jam ini',
+        maintenanceMode: false,
+        maintenanceReason: '',
+        managers: ['Pengelola Fasilitas'],
+      ),
+      RoomModel(
+        id: 'R-13',
+        name: 'Ruang Seminar 2A',
+        building: 'Gedung Siti Moendjijah',
+        floor: 'Lantai 2',
+        capacity: 50,
+        statusCode: 'TERSEDIA',
+        statusLabel: 'Tersedia',
+        statusDetail: 'Siap digunakan untuk seminar & pertemuan',
         maintenanceMode: false,
         maintenanceReason: '',
         managers: ['Muh. Sigit'],
@@ -169,21 +295,23 @@ class AppState extends ChangeNotifier {
     bookings = [
       const BookingModel(
         id: 'BK-DEMO-01',
-        roomId: 'R-02',
-        roomName: 'masjid',
+        roomId: 'R-04',
+        roomName: 'Ruang Rapat Utama',
+        borrowerNip: 'peminjam',
         borrowerName: 'Staf Peminjam',
         title: 'Rapat Koordinasi Unit',
-        date: '2026-12-10',
+        date: '2026-12-11',
         startTime: '09:00',
         endTime: '11:00',
         urgency: 'RUTIN',
-        status: 'MENUNGGU',
+        status: 'DISETUJUI',
         note: 'Evaluasi layanan mingguan (Mode Demo)',
       ),
       const BookingModel(
         id: 'BK-DEMO-02',
         roomId: 'R-01',
         roomName: 'Ruangan OK',
+        borrowerNip: 'peminjam',
         borrowerName: 'Staf Peminjam',
         title: 'Penerimaan Mahasiswa Magang',
         date: '2026-12-08',
@@ -201,11 +329,12 @@ class AppState extends ChangeNotifier {
         BookingHistoryModel(
           eventType: 'STATUS',
           fromStatus: '',
-          toStatus: 'MENUNGGU',
-          description: 'Pengajuan dibuat (Mode Demo).',
+          toStatus: 'DISETUJUI',
+          description: 'Peminjaman otomatis dikonfirmasi saat jadwal dibuat.',
           actorName: 'Staf Peminjam',
+          actorNip: 'peminjam',
           actorRole: 'PEMINJAM',
-          changedAt: '09/12/2026 09:00',
+          changedAt: '10/12/2026 09:00',
         ),
       ]
       ..['BK-DEMO-02'] = const [
@@ -217,15 +346,6 @@ class AppState extends ChangeNotifier {
           actorName: 'SISTEM',
           actorRole: 'SISTEM',
           changedAt: '08/12/2026 12:00',
-        ),
-        BookingHistoryModel(
-          eventType: 'STATUS',
-          fromStatus: 'MENUNGGU',
-          toStatus: 'DISETUJUI',
-          description: 'Pengajuan disetujui Admin.',
-          actorName: 'Administrator Sistem',
-          actorRole: 'ADMIN',
-          changedAt: '08/12/2026 08:30',
         ),
       ];
 
@@ -243,11 +363,11 @@ class AppState extends ChangeNotifier {
       NotificationModel(
         id: 'NT-DEMO-2',
         targetRole: currentUser!.role,
-        title: 'Pengajuan Menunggu',
+        title: 'Peminjaman Terjadwal',
         message:
-            'Kegiatan "Rapat Koordinasi Unit" di masjid (2026-12-10 09:00–11:00) menunggu persetujuan Admin.',
+            'Kegiatan "Rapat Koordinasi Unit" di Ruang Rapat Utama (2026-12-11 09:00–11:00) berhasil dijadwalkan.',
         timeLabel: 'Hari ini, 09:00',
-        category: 'WARNING',
+        category: 'INFO',
         read: false,
       ),
     ];
@@ -329,9 +449,9 @@ class AppState extends ChangeNotifier {
     try {
       final fetchedRooms = await api.fetchRooms();
       final fetchedBookings = await api.fetchBookings(
-        borrowerName: user.isAdmin ? null : user.fullName,
+        borrowerNip: user.isAdmin ? null : user.nip,
       );
-      final fetchedNotifs = await api.fetchNotifications(user.role);
+      final fetchedNotifs = await api.fetchNotifications(user.nip);
 
       List<BuildingModel> fetchedBuildings = buildings;
       try {
@@ -417,13 +537,14 @@ class AppState extends ChangeNotifier {
         id: id,
         roomId: room.id,
         roomName: room.name,
+        borrowerNip: user.nip,
         borrowerName: user.fullName,
         title: title.trim(),
         date: date,
         startTime: startTime,
         endTime: endTime,
         urgency: urgency,
-        status: 'MENUNGGU',
+        status: 'DISETUJUI',
         note: note.trim(),
       );
       bookings = [created, ...bookings];
@@ -431,9 +552,10 @@ class AppState extends ChangeNotifier {
         BookingHistoryModel(
           eventType: 'STATUS',
           fromStatus: '',
-          toStatus: 'MENUNGGU',
-          description: 'Pengajuan dibuat melalui SIMRT Mobile (Mode Demo).',
+          toStatus: 'DISETUJUI',
+          description: 'Peminjaman otomatis dikonfirmasi saat jadwal dibuat.',
           actorName: user.fullName,
+          actorNip: user.nip,
           actorRole: user.role,
           changedAt: 'Baru saja',
         ),
@@ -442,9 +564,9 @@ class AppState extends ChangeNotifier {
         NotificationModel(
           id: 'NT-DEMO-${DateTime.now().millisecondsSinceEpoch}',
           targetRole: user.role,
-          title: 'Pengajuan Tersimpan (Demo)',
+          title: 'Peminjaman Terjadwal',
           message:
-              'Kegiatan "${created.title}" di ${created.roomName} ($date $startTime–$endTime) menunggu persetujuan.',
+              'Kegiatan "${created.title}" di ${created.roomName} ($date $startTime–$endTime) berhasil dijadwalkan.',
           timeLabel: 'Baru saja',
           category: 'INFO',
           read: false,
@@ -460,6 +582,7 @@ class AppState extends ChangeNotifier {
     try {
       await api.createBooking(
         roomId: roomId,
+        borrowerNip: user.nip,
         borrowerName: user.fullName,
         actorRole: user.role,
         title: title.trim(),
@@ -468,71 +591,6 @@ class AppState extends ChangeNotifier {
         endTime: endTime,
         note: note.trim(),
         urgency: urgency,
-      );
-      await refreshAllData(silent: true);
-      return null;
-    } catch (e) {
-      return e.toString();
-    } finally {
-      submitting = false;
-      notifyListeners();
-    }
-  }
-
-  Future<String?> rescheduleBooking({
-    required String bookingId,
-    required String date,
-    required String startTime,
-    required String endTime,
-  }) async {
-    final user = currentUser;
-    if (user == null) return 'Sesi login berakhir.';
-
-    if (isDemoMode) {
-      bookings = bookings.map((b) {
-        if (b.id != bookingId) return b;
-        return BookingModel(
-          id: b.id,
-          roomId: b.roomId,
-          roomName: b.roomName,
-          borrowerName: b.borrowerName,
-          title: b.title,
-          date: date,
-          startTime: startTime,
-          endTime: endTime,
-          urgency: b.urgency,
-          status: 'MENUNGGU',
-          note: b.note,
-        );
-      }).toList();
-      _demoHistories[bookingId] = [
-        BookingHistoryModel(
-          eventType: 'JADWAL',
-          fromStatus: 'MENUNGGU',
-          toStatus: 'MENUNGGU',
-          description:
-              'Jadwal diubah menjadi $date $startTime–$endTime (Mode Demo).',
-          actorName: user.fullName,
-          actorRole: user.role,
-          changedAt: 'Baru saja',
-        ),
-        ...?_demoHistories[bookingId],
-      ];
-      notifyListeners();
-      return null;
-    }
-
-    submitting = true;
-    notifyListeners();
-    try {
-      await api.performBookingAction(
-        bookingId: bookingId,
-        action: 'RESCHEDULE',
-        actorName: user.fullName,
-        actorRole: user.role,
-        date: date,
-        startTime: startTime,
-        endTime: endTime,
       );
       await refreshAllData(silent: true);
       return null;
@@ -555,6 +613,7 @@ class AppState extends ChangeNotifier {
           id: b.id,
           roomId: b.roomId,
           roomName: b.roomName,
+          borrowerNip: b.borrowerNip,
           borrowerName: b.borrowerName,
           title: b.title,
           date: b.date,
@@ -568,10 +627,11 @@ class AppState extends ChangeNotifier {
       _demoHistories[bookingId] = [
         BookingHistoryModel(
           eventType: 'STATUS',
-          fromStatus: 'MENUNGGU',
+          fromStatus: 'DISETUJUI',
           toStatus: 'DIBATALKAN',
-          description: 'Pengajuan dibatalkan oleh peminjam (Mode Demo).',
+          description: 'Peminjaman dibatalkan oleh peminjam (Mode Demo).',
           actorName: user.fullName,
+          actorNip: user.nip,
           actorRole: user.role,
           changedAt: 'Baru saja',
         ),
@@ -584,12 +644,12 @@ class AppState extends ChangeNotifier {
     submitting = true;
     notifyListeners();
     try {
-      await api.performBookingAction(
+      await api.cancelBooking(
         bookingId: bookingId,
-        action: 'CANCEL',
+        borrowerNip: user.nip,
         actorName: user.fullName,
         actorRole: user.role,
-        reason: 'Pengajuan dibatalkan oleh peminjam melalui SIMRT Mobile.',
+        reason: 'Peminjaman dibatalkan oleh peminjam melalui SIMRT Mobile.',
       );
       await refreshAllData(silent: true);
       return null;
@@ -602,10 +662,14 @@ class AppState extends ChangeNotifier {
   }
 
   Future<List<BookingHistoryModel>> fetchBookingHistory(String bookingId) {
+    final user = currentUser;
     if (isDemoMode) {
       return Future.value(_demoHistories[bookingId] ?? const []);
     }
-    return api.fetchBookingHistory(bookingId);
+    return api.fetchBookingHistory(
+      bookingId,
+      borrowerNip: (user != null && !user.isAdmin) ? user.nip : null,
+    );
   }
 
   Future<String?> markAllNotificationsRead() async {
@@ -629,7 +693,7 @@ class AppState extends ChangeNotifier {
     }
 
     try {
-      await api.markAllNotificationsRead(user.role);
+      await api.markAllNotificationsRead(user.nip);
       await refreshAllData(silent: true);
       return null;
     } catch (e) {

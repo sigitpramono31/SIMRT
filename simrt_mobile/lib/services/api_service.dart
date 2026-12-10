@@ -125,12 +125,12 @@ class ApiService {
   }
 
   Future<List<BookingModel>> fetchBookings({
-    String? borrowerName,
+    String? borrowerNip,
     String? roomId,
     String? status,
   }) {
     final query = <String, String>{};
-    if (borrowerName != null) query['borrowerName'] = borrowerName;
+    if (borrowerNip != null) query['borrowerNip'] = borrowerNip;
     if (roomId != null) query['roomId'] = roomId;
     if (status != null) query['status'] = status;
 
@@ -148,6 +148,7 @@ class ApiService {
 
   Future<BookingModel> createBooking({
     required String roomId,
+    required String borrowerNip,
     required String borrowerName,
     required String actorRole,
     required String title,
@@ -164,6 +165,7 @@ class ApiService {
             headers: {'Content-Type': 'application/json; charset=UTF-8'},
             body: jsonEncode({
               'roomId': roomId,
+              'borrowerNip': borrowerNip,
               'borrowerName': borrowerName,
               'actorRole': actorRole,
               'title': title,
@@ -180,43 +182,42 @@ class ApiService {
     });
   }
 
-  Future<void> performBookingAction({
+  Future<void> cancelBooking({
     required String bookingId,
-    required String action, // APPROVE | REJECT | CANCEL | RESCHEDULE
+    required String borrowerNip,
     required String actorName,
     required String actorRole,
-    String? reason,
-    String? date,
-    String? startTime,
-    String? endTime,
+    required String reason,
   }) {
     return _safeCall(() async {
-      final payload = <String, dynamic>{
-        'bookingId': bookingId,
-        'action': action,
-        'actorName': actorName,
-        'actorRole': actorRole,
-      };
-      if (reason != null) payload['reason'] = reason;
-      if (date != null) payload['date'] = date;
-      if (startTime != null) payload['startTime'] = startTime;
-      if (endTime != null) payload['endTime'] = endTime;
-
       final res = await http
           .put(
             _uri('/bookings/action'),
             headers: {'Content-Type': 'application/json; charset=UTF-8'},
-            body: jsonEncode(payload),
+            body: jsonEncode({
+              'bookingId': bookingId,
+              'action': 'CANCEL',
+              'borrowerNip': borrowerNip,
+              'actorName': actorName,
+              'actorRole': actorRole,
+              'reason': reason,
+            }),
           )
           .timeout(timeout);
       _decodeEnvelope(res);
     });
   }
 
-  Future<List<BookingHistoryModel>> fetchBookingHistory(String bookingId) {
+  Future<List<BookingHistoryModel>> fetchBookingHistory(
+    String bookingId, {
+    String? borrowerNip,
+  }) {
+    final query = <String, String>{'bookingId': bookingId};
+    if (borrowerNip != null) query['borrowerNip'] = borrowerNip;
+
     return _safeCall(() async {
       final res = await http
-          .get(_uri('/bookings/history', {'bookingId': bookingId}))
+          .get(_uri('/bookings/history', query))
           .timeout(timeout);
       final env = _decodeEnvelope(res);
       final list = (env['data'] as List<dynamic>? ?? const []);
@@ -226,10 +227,10 @@ class ApiService {
     });
   }
 
-  Future<List<NotificationModel>> fetchNotifications(String role) {
+  Future<List<NotificationModel>> fetchNotifications(String nip) {
     return _safeCall(() async {
       final res = await http
-          .get(_uri('/notifications', {'role': role}))
+          .get(_uri('/notifications', {'nip': nip}))
           .timeout(timeout);
       final env = _decodeEnvelope(res);
       final list = (env['data'] as List<dynamic>? ?? const []);
@@ -239,13 +240,13 @@ class ApiService {
     });
   }
 
-  Future<void> markAllNotificationsRead(String role) {
+  Future<void> markAllNotificationsRead(String nip) {
     return _safeCall(() async {
       final res = await http
           .post(
             _uri('/notifications/read'),
             headers: {'Content-Type': 'application/json; charset=UTF-8'},
-            body: jsonEncode({'role': role}),
+            body: jsonEncode({'nip': nip}),
           )
           .timeout(timeout);
       _decodeEnvelope(res);

@@ -4,6 +4,7 @@ class BookingHistoryModel {
   final String toStatus;
   final String description;
   final String actorName;
+  final String actorNip;
   final String actorRole;
   final String changedAt;
 
@@ -13,6 +14,7 @@ class BookingHistoryModel {
     required this.toStatus,
     required this.description,
     required this.actorName,
+    this.actorNip = '',
     required this.actorRole,
     required this.changedAt,
   });
@@ -24,6 +26,7 @@ class BookingHistoryModel {
       toStatus: (json['toStatus'] ?? '').toString(),
       description: (json['description'] ?? '').toString(),
       actorName: (json['actorName'] ?? 'SISTEM').toString(),
+      actorNip: (json['actorNip'] ?? json['actor_nip'] ?? '').toString(),
       actorRole: (json['actorRole'] ?? 'SISTEM').toString(),
       changedAt: (json['changedAt'] ?? '').toString(),
     );

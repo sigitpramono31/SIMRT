@@ -106,10 +106,10 @@ class PeminjamDashboardTab extends StatelessWidget {
           children: [
             Expanded(
               child: _KpiCard(
-                label: 'Menunggu Persetujuan',
-                value: '${appState.pendingBookingsCount}',
-                icon: Icons.hourglass_top,
-                color: const Color(0xFFD97706),
+                label: 'Jadwal Aktif',
+                value: '${appState.activeBookingsCount}',
+                icon: Icons.event_available,
+                color: const Color(0xFF0284C7),
                 onTap: onOpenMyBookingsTab,
               ),
             ),

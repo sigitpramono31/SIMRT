@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import '../../core/date_time_helper.dart';
 import '../../models/booking_history_model.dart';
 import '../../models/booking_model.dart';
 import '../../state/app_state.dart';
@@ -22,9 +21,9 @@ class _PeminjamMyBookingsTabState extends State<PeminjamMyBookingsTab> {
     if (_filter == 'AKTIF') {
       return all
           .where((b) =>
-              b.status == 'MENUNGGU' ||
               b.status == 'DISETUJUI' ||
-              b.status == 'BERLANGSUNG')
+              b.status == 'BERLANGSUNG' ||
+              b.status == 'MENUNGGU')
           .toList();
     }
     if (_filter == 'SELESAI') {
@@ -116,7 +115,7 @@ class _PeminjamMyBookingsTabState extends State<PeminjamMyBookingsTab> {
     if (items.isEmpty) {
       return const Center(
         child: Text(
-          'Belum ada catatan riwayat untuk pengajuan ini.',
+          'Belum ada catatan riwayat untuk peminjaman ini.',
           style: TextStyle(color: Color(0xFF64748B)),
         ),
       );
@@ -165,156 +164,6 @@ class _PeminjamMyBookingsTabState extends State<PeminjamMyBookingsTab> {
           ),
         );
       },
-    );
-  }
-
-  Future<void> _showRescheduleDialog(BookingModel booking) async {
-    DateTime pickedDate =
-        DateTimeHelper.parseIsoDate(booking.date) ?? DateTime.now();
-    TimeOfDay pickedStart = DateTimeHelper.parseTime24(booking.startTime) ??
-        const TimeOfDay(hour: 9, minute: 0);
-    TimeOfDay pickedEnd = DateTimeHelper.parseTime24(booking.endTime) ??
-        const TimeOfDay(hour: 11, minute: 0);
-    String? dialogErr;
-
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => StatefulBuilder(
-        builder: (ctx, setDialogState) => AlertDialog(
-          title: const Text('Ubah Jadwal (Reschedule)'),
-          content: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Text(
-                '${booking.title} · ${booking.roomName}',
-                style: const TextStyle(fontSize: 13, color: Color(0xFF475569)),
-              ),
-              const SizedBox(height: 12),
-              if (dialogErr != null) ...[
-                Text(
-                  dialogErr!,
-                  style: const TextStyle(
-                    color: Color(0xFF991B1B),
-                    fontSize: 12,
-                  ),
-                ),
-                const SizedBox(height: 8),
-              ],
-              OutlinedButton.icon(
-                onPressed: () async {
-                  final d = await showDatePicker(
-                    context: ctx,
-                    initialDate: pickedDate,
-                    firstDate: DateTime.now(),
-                    lastDate: DateTime.now().add(const Duration(days: 365)),
-                  );
-                  if (d != null) {
-                    setDialogState(() {
-                      pickedDate = d;
-                      dialogErr = null;
-                    });
-                  }
-                },
-                icon: const Icon(Icons.calendar_today, size: 16),
-                label: Text('Tanggal: ${DateTimeHelper.toDisplayDate(pickedDate)}'),
-              ),
-              const SizedBox(height: 8),
-              Row(
-                children: [
-                  Expanded(
-                    child: OutlinedButton(
-                      onPressed: () async {
-                        final t = await showTimePicker(
-                          context: ctx,
-                          initialTime: pickedStart,
-                          builder: (c, child) => MediaQuery(
-                            data: MediaQuery.of(c)
-                                .copyWith(alwaysUse24HourFormat: true),
-                            child: child ?? const SizedBox.shrink(),
-                          ),
-                        );
-                        if (t != null) {
-                          setDialogState(() {
-                            pickedStart = t;
-                            dialogErr = null;
-                          });
-                        }
-                      },
-                      child: Text('Mulai ${DateTimeHelper.toTime24(pickedStart)}'),
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: OutlinedButton(
-                      onPressed: () async {
-                        final t = await showTimePicker(
-                          context: ctx,
-                          initialTime: pickedEnd,
-                          builder: (c, child) => MediaQuery(
-                            data: MediaQuery.of(c)
-                                .copyWith(alwaysUse24HourFormat: true),
-                            child: child ?? const SizedBox.shrink(),
-                          ),
-                        );
-                        if (t != null) {
-                          setDialogState(() {
-                            pickedEnd = t;
-                            dialogErr = null;
-                          });
-                        }
-                      },
-                      child: Text('Selesai ${DateTimeHelper.toTime24(pickedEnd)}'),
-                    ),
-                  ),
-                ],
-              ),
-            ],
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(ctx, false),
-              child: const Text('Batal'),
-            ),
-            FilledButton(
-              onPressed: () {
-                if (!DateTimeHelper.isEndAfterStart(pickedStart, pickedEnd)) {
-                  setDialogState(
-                    () => dialogErr = 'Jam selesai harus lebih akhir dari jam mulai.',
-                  );
-                  return;
-                }
-                if (DateTimeHelper.isPastSchedule(pickedDate, pickedEnd)) {
-                  setDialogState(
-                    () => dialogErr = 'Jadwal baru tidak boleh di waktu yang terlewat.',
-                  );
-                  return;
-                }
-                Navigator.pop(ctx, true);
-              },
-              child: const Text('Simpan Jadwal'),
-            ),
-          ],
-        ),
-      ),
-    );
-
-    if (confirmed != true) return;
-
-    final err = await widget.appState.rescheduleBooking(
-      bookingId: booking.id,
-      date: DateTimeHelper.toIsoDate(pickedDate),
-      startTime: DateTimeHelper.toTime24(pickedStart),
-      endTime: DateTimeHelper.toTime24(pickedEnd),
-    );
-
-    if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(
-          err ?? 'Jadwal diperbarui dan diajukan ulang untuk persetujuan Admin.',
-        ),
-      ),
     );
   }
 
@@ -383,7 +232,7 @@ class _PeminjamMyBookingsTabState extends State<PeminjamMyBookingsTab> {
             child: Padding(
               padding: EdgeInsets.all(20),
               child: Text(
-                'Belum ada pengajuan pada kategori ini.',
+                'Belum ada peminjaman pada kategori ini.',
                 textAlign: TextAlign.center,
                 style: TextStyle(color: Color(0xFF64748B)),
               ),
@@ -396,7 +245,8 @@ class _PeminjamMyBookingsTabState extends State<PeminjamMyBookingsTab> {
   }
 
   Widget _buildBookingCard(BookingModel b) {
-    final canModify = b.status == 'MENUNGGU' || b.status == 'DISETUJUI';
+    // Sesuai SimrtRoomStore.updateBookingStatusDb: pembatalan berlaku untuk DISETUJUI & BERLANGSUNG
+    final canCancel = b.status == 'DISETUJUI' || b.status == 'BERLANGSUNG';
 
     return Padding(
       padding: const EdgeInsets.only(bottom: 10),
@@ -447,15 +297,7 @@ class _PeminjamMyBookingsTabState extends State<PeminjamMyBookingsTab> {
                     icon: const Icon(Icons.history, size: 16),
                     label: const Text('Riwayat'),
                   ),
-                  if (canModify)
-                    OutlinedButton.icon(
-                      onPressed: widget.appState.submitting
-                          ? null
-                          : () => _showRescheduleDialog(b),
-                      icon: const Icon(Icons.edit_calendar, size: 16),
-                      label: const Text('Reschedule'),
-                    ),
-                  if (canModify)
+                  if (canCancel)
                     TextButton.icon(
                       style: TextButton.styleFrom(
                         foregroundColor: const Color(0xFFDC2626),
