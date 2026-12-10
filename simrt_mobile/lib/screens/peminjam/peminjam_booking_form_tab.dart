@@ -160,7 +160,7 @@ class _PeminjamBookingFormTabState extends State<PeminjamBookingFormTab> {
     _noteCtrl.clear();
     ScaffoldMessenger.of(context).showSnackBar(
       const SnackBar(
-        content: Text('Pengajuan tersimpan dan menunggu persetujuan Admin.'),
+        content: Text('Peminjaman berhasil dijadwalkan (Terjadwal).'),
       ),
     );
     widget.onSubmitted();
@@ -188,7 +188,7 @@ class _PeminjamBookingFormTabState extends State<PeminjamBookingFormTab> {
                 ),
                 const SizedBox(height: 4),
                 const Text(
-                  'Pengajuan akan berstatus MENUNGGU sampai disetujui oleh Admin.',
+                  'Jadwal otomatis terkonfirmasi (Terjadwal) jika ruangan tersedia dan tidak bentrok.',
                   style: TextStyle(fontSize: 12, color: Color(0xFF64748B)),
                 ),
                 const SizedBox(height: 16),
