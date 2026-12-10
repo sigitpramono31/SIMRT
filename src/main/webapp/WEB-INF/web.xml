@@ -12,7 +12,7 @@
         <listener-class>org.zkoss.zk.ui.http.HttpSessionListener</listener-class>
     </listener>
     <listener>
-        <description>Hapus riwayat status pengajuan yang melewati masa simpan</description>
+        <description>Sinkronisasi jadwal peminjaman dan masa simpan riwayat</description>
         <listener-class>com.rs.simrt.config.BookingHistoryRetentionListener</listener-class>
     </listener>
 

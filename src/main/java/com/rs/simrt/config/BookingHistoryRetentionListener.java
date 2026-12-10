@@ -8,23 +8,33 @@ import javax.servlet.ServletContextEvent;
 import javax.servlet.ServletContextListener;
 
 public class BookingHistoryRetentionListener implements ServletContextListener {
-    private ScheduledExecutorService cleanupExecutor;
+    private ScheduledExecutorService backgroundExecutor;
 
     @Override
     public void contextInitialized(ServletContextEvent event) {
-        cleanupExecutor = Executors.newSingleThreadScheduledExecutor(task -> {
-            Thread thread = new Thread(task, "simrt-booking-history-retention");
+        backgroundExecutor = Executors.newScheduledThreadPool(2, task -> {
+            Thread thread = new Thread(task, "simrt-booking-background");
             thread.setDaemon(true);
             return thread;
         });
-        cleanupExecutor.scheduleWithFixedDelay(
+        backgroundExecutor.scheduleWithFixedDelay(
             () -> SimrtRoomStore.getInstance().purgeExpiredBookingHistory(),
             0, 24, TimeUnit.HOURS
+        );
+        backgroundExecutor.scheduleWithFixedDelay(
+            () -> {
+                try {
+                    SimrtRoomStore.getInstance().syncExpiredBookings();
+                } catch (Exception e) {
+                    e.printStackTrace();
+                }
+            },
+            0, 15, TimeUnit.SECONDS
         );
     }
 
     @Override
     public void contextDestroyed(ServletContextEvent event) {
-        if (cleanupExecutor != null) cleanupExecutor.shutdownNow();
+        if (backgroundExecutor != null) backgroundExecutor.shutdownNow();
     }
 }

@@ -55,8 +55,7 @@
                 <listhead>
                     <listheader label="Kode" width="9%" />
                     <listheader label="Nama Ruangan" width="19%" />
-                    <listheader label="Gedung" width="16%" />
-                    <listheader label="Lantai" width="9%" align="center" />
+                    <listheader label="Lokasi" width="25%" />
                     <listheader label="Kapasitas" width="10%" align="center" />
                     <listheader label="Status" width="18%" />
                     <listheader label="Aksi" width="19%" align="center" />
@@ -65,8 +64,7 @@
                     <listitem>
                         <listcell label="@load(r.id)" />
                         <listcell label="@load(r.name)" />
-                        <listcell label="@load(r.building)" />
-                        <listcell label="@load(r.floor)" />
+                        <listcell><label value="@load(r.building)" /> · <label value="@load(r.floor)" /></listcell>
                         <listcell sclass="room-data-cell-center"><label value="@load(r.capacity)" /> org</listcell>
                         <listcell>
                             <span sclass="@load(r.maintenanceMode ? 'badge badge-red' : 'badge badge-teal')">

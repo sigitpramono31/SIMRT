@@ -3,13 +3,9 @@
     <div sclass="simrs-preview-wrap">
         <n:div class="grid-kpi grid-kpi-4">
             <n:div class="card kpi-card">
-                <n:span class="kpi-label">Menunggu</n:span>
-                <n:div class="kpi-value kpi-value-amber">
-                    <label value="@load(vm.adminDashboardPendingCount)" />
-                    <n:span class="kpi-unit">pengajuan</n:span>
-                </n:div>
-                <button label="Buka antrean" onClick="@command('switchMenu', menu='persetujuan')"
-                        sclass="btn btn-secondary btn-block" style="margin-top:8px;" />
+                <n:span class="kpi-label">Peminjaman</n:span>
+                <n:div class="kpi-value kpi-value-teal" style="font-size:18px;">Otomatis</n:div>
+                <n:div class="text-muted" style="margin-top:8px;">Jadwal langsung tercatat tanpa persetujuan admin.</n:div>
             </n:div>
 
             <n:div class="card kpi-card">
@@ -94,87 +90,14 @@
             </n:div>
         </n:div>
 
-        <n:h3 class="section-title" style="margin:4px 0 0;">Antrean Persetujuan</n:h3>
-
-        <!-- TAMPILAN MOBILE (< 768px): KARTU ANTREAN VERTIKAL -->
-        <div sclass="mobile-only-cards">
-            <div visible="@load(empty vm.adminDashboardPendingBookings)" sclass="card text-muted" style="text-align:center;">
-                Tidak ada pengajuan yang menunggu persetujuan saat ini.
-            </div>
-            <div children="@load(vm.adminDashboardPendingBookings)" sclass="card-stack">
-                <template name="children" var="b">
-                    <n:div class="card">
-                        <n:div class="row-between">
-                            <n:div style="min-width:0;">
-                                <n:div class="card-title">
-                                    <label value="@load(b.roomName)" />
-                                </n:div>
-                                <n:div class="text-sub" style="margin-top:2px; font-weight:600; color:var(--text-primary);">
-                                    <label value="@load(b.title)" />
-                                </n:div>
-                            </n:div>
-                            <span sclass="badge badge-amber">
-                                <label value="@load(b.status)" />
-                            </span>
-                        </n:div>
-
-                        <n:div class="text-sub" style="margin-top:8px;">
-                            Pemohon: <n:strong><label value="@load(b.borrowerName)" /></n:strong>
-                        </n:div>
-                        <n:div class="text-sub" style="margin-top:4px;">
-                            <label value="@load(b.date)" /> · <label value="@load(b.startTime)" /> – <label value="@load(b.endTime)" /> WIB
-                        </n:div>
-                        <n:div class="text-muted" style="margin-top:6px;">
-                            Keterangan: <label value="@load(empty b.note ? '—' : b.note)" />
-                        </n:div>
-
-                        <div visible="@load(b.status eq 'MENUNGGU')" sclass="action-row-equal">
-                            <button label="Setujui" onClick="@command('approveBooking', booking=b)"
-                                    sclass="btn btn-primary" />
-                            <button label="Tolak" onClick="@command('rejectBooking', booking=b)"
-                                    sclass="btn btn-danger-soft" />
-                        </div>
-                    </n:div>
-                </template>
-            </div>
-        </div>
-
-        <!-- TAMPILAN DESKTOP (>= 768px): TABEL LENGKAP -->
-        <div sclass="desktop-only-table">
-            <listbox model="@load(vm.adminDashboardPendingBookings)" sclass="simrs-table" mold="paging" pageSize="12"
-                     emptyMessage="Tidak ada pengajuan yang menunggu persetujuan saat ini.">
-                <listhead sizable="true">
-                    <listheader label="ID" width="95px" />
-                    <listheader label="Ruangan" width="160px" />
-                    <listheader label="Nama Kegiatan" width="180px" />
-                    <listheader label="Keterangan / Keperluan" />
-                    <listheader label="Pemohon" width="150px" />
-                    <listheader label="Tanggal" width="100px" align="center" />
-                    <listheader label="Waktu" width="110px" align="center" />
-                    <listheader label="Aksi" width="155px" align="center" />
-                </listhead>
-                <template name="model" var="b">
-                    <listitem>
-                        <listcell label="@load(b.id)" />
-                        <listcell label="@load(b.roomName)" />
-                        <listcell label="@load(b.title)" />
-                        <listcell label="@load(empty b.note ? '—' : b.note)" />
-                        <listcell label="@load(b.borrowerName)" />
-                        <listcell label="@load(b.date)" />
-                        <listcell><label value="@load(b.startTime)" /> - <label value="@load(b.endTime)" /></listcell>
-                        <listcell>
-                            <div visible="@load(b.status eq 'MENUNGGU')" style="display:inline-flex; gap:4px; justify-content:center;">
-                                <button label="Setujui" onClick="@command('approveBooking', booking=b)"
-                                        sclass="simrs-tool-btn simrs-tool-btn-primary" />
-                                <button label="Tolak" onClick="@command('rejectBooking', booking=b)"
-                                        sclass="simrs-tool-btn" />
-                            </div>
-                            <span visible="@load(b.status ne 'MENUNGGU')" sclass="text-muted">—</span>
-                        </listcell>
-                    </listitem>
-                </template>
-            </listbox>
-        </div>
+        <n:div class="card">
+            <n:h3 class="section-title" style="margin:0 0 4px;">Pemantauan Jadwal</n:h3>
+            <n:div class="text-sub">Semua peminjaman terkonfirmasi otomatis saat dibuat. Pantau jadwal dan status penggunaan di menu Jadwal atau Monitoring.</n:div>
+            <n:div class="action-row-equal" style="margin-top:12px;">
+                <button label="Lihat Jadwal" onClick="@command('switchMenu', menu='jadwal')" sclass="btn btn-secondary" />
+                <button label="Monitoring" onClick="@command('switchMenu', menu='monitoring')" sclass="btn btn-primary" />
+            </n:div>
+        </n:div>
 
         <n:div class="admin-dashboard-panel-grid">
             <n:div class="card">

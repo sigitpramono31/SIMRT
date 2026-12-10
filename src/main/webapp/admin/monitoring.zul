@@ -18,7 +18,7 @@
                                 </n:div>
                             </n:div>
                             <span sclass="@load((b.status eq 'DISETUJUI' or b.status eq 'BERLANGSUNG') ? 'badge badge-teal' : (b.status eq 'MENUNGGU' ? 'badge badge-amber' : ((b.status eq 'DITOLAK' or b.status eq 'DIBATALKAN') ? 'badge badge-red' : 'badge badge-neutral')))">
-                                <label value="@load(b.status)" />
+                                <label value="@load(b.statusDisplay)" />
                             </span>
                         </n:div>
                         <n:div class="text-sub" style="margin-top:6px;">
@@ -57,7 +57,7 @@
                         <listcell label="@load(empty b.note ? '—' : b.note)" />
                         <listcell>
                             <span sclass="@load((b.status eq 'DISETUJUI' or b.status eq 'BERLANGSUNG') ? 'badge badge-teal' : (b.status eq 'MENUNGGU' ? 'badge badge-amber' : ((b.status eq 'DITOLAK' or b.status eq 'DIBATALKAN') ? 'badge badge-red' : 'badge badge-neutral')))">
-                                <label value="@load(b.status)" />
+                                    <label value="@load(b.statusDisplay)" />
                             </span>
                         </listcell>
                     </listitem>

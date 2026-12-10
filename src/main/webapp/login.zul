@@ -23,8 +23,8 @@
             <!-- Form Login -->
             <n:div class="card-stack login-form-stack">
                 <n:div class="field-group">
-                    <n:label class="field-label">NIP / Username</n:label>
-                    <textbox value="@bind(vm.username)" placeholder="Masukkan NIP atau Nama Pengguna"
+                    <n:label class="field-label">NIP</n:label>
+                    <textbox value="@bind(vm.username)" placeholder="Masukkan NIP karyawan"
                              onOK="@command('doLogin')" />
                 </n:div>
 

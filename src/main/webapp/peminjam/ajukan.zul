@@ -1,5 +1,5 @@
 <zk xmlns:n="native">
-    <div sclass="simrs-preview-wrap">
+    <div sclass="simrs-preview-wrap pull-refresh-disabled">
         <n:div class="simrs-form-box">
             <n:div class="simrs-form-grid">
                 <n:span class="simrs-form-label">Ruangan <n:span class="required-mark">*</n:span></n:span>
@@ -22,21 +22,15 @@
                     <n:div class="form-field-error" style="@load(vm.dateFieldError ? 'display:block' : 'display:none')"><label value="@load(vm.formErrorMessage)" /></n:div>
                 </n:div>
 
-                <n:span class="simrs-form-label">Jam Mulai - Selesai <n:span class="required-mark">*</n:span></n:span>
+                <n:span class="simrs-form-label">Pilih Sesi <n:span class="required-mark">*</n:span></n:span>
                 <n:div>
-                    <n:div class="time-range-grid">
-                        <n:div class="field-group">
-                            <n:label class="time-sub-label">Jam Mulai</n:label>
-                            <timebox value="@bind(vm.formStartTime)" format="HH:mm" width="100%"
-                                     onChange="@command('clearFormError', field='start')" />
-                        </n:div>
-                        <n:span class="text-sub time-range-sep">s/d</n:span>
-                        <n:div class="field-group">
-                            <n:label class="time-sub-label">Jam Selesai</n:label>
-                            <timebox value="@bind(vm.formEndTime)" format="HH:mm" width="100%"
-                                     onChange="@command('clearFormError', field='end')" />
-                        </n:div>
-                    </n:div>
+                    <combobox model="@load(vm.sessionOptions)" selectedItem="@bind(vm.selectedFormSession)"
+                              readonly="true" width="100%" placeholder="Pilih sesi satu jam..."
+                              onSelect="@command('clearFormError', field='start')">
+                        <template name="model" var="sessionOption">
+                            <comboitem label="@load(sessionOption)" value="@load(sessionOption)" />
+                        </template>
+                    </combobox>
                     <n:div class="form-field-error" style="@load(vm.timeFieldError ? 'display:block' : 'display:none')"><label value="@load(vm.formErrorMessage)" /></n:div>
                 </n:div>
 
@@ -50,13 +44,13 @@
                 <n:span class="simrs-form-label" style="align-self:start; padding-top:6px;">Keterangan / Keperluan <n:span class="required-mark">*</n:span></n:span>
                 <n:div>
                     <textbox rows="3" value="@bind(vm.formNote)" width="100%"
-                             placeholder="Jelaskan keperluan peminjaman sebagai bahan pertimbangan Admin"
+                             placeholder="Jelaskan keperluan peminjaman"
                              onChange="@command('clearFormError', field='note')" />
                     <n:div class="form-field-error" style="@load(vm.noteFieldError ? 'display:block' : 'display:none')"><label value="@load(vm.formErrorMessage)" /></n:div>
                 </n:div>
             </n:div>
             <n:div style="margin-top:16px;">
-                <button label="Kirim Pengajuan" onClick="@command('submitBooking')" sclass="btn btn-primary btn-block" />
+                <button label="Jadwalkan Peminjaman" onClick="@command('submitBooking')" sclass="btn btn-primary btn-block" />
             </n:div>
         </n:div>
     </div>

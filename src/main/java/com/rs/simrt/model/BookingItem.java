@@ -6,22 +6,30 @@ public class BookingItem implements Serializable {
     private String id;
     private String roomId;
     private String roomName;
+    private String borrowerNip;
     private String borrowerName;
     private String title;
     private String date;       // Format YYYY-MM-DD
     private String startTime;  // Format HH:mm
     private String endTime;    // Format HH:mm
     private String urgency;    // RUTIN atau DARURAT
-    private String status;     // BERLANGSUNG, DISETUJUI, MENUNGGU, SELESAI, DITOLAK, RESCHEDULE_REQUIRED
+    private String status;     // BERLANGSUNG, DISETUJUI, MENUNGGU (data lama), SELESAI, DITOLAK, DIBATALKAN
     private String note;
     private boolean damageReported;
 
     public BookingItem(String id, String roomId, String roomName, String borrowerName,
                        String title, String date, String startTime, String endTime,
                        String urgency, String status, String note) {
+        this(id, roomId, roomName, null, borrowerName, title, date, startTime, endTime, urgency, status, note);
+    }
+
+    public BookingItem(String id, String roomId, String roomName, String borrowerNip, String borrowerName,
+                       String title, String date, String startTime, String endTime,
+                       String urgency, String status, String note) {
         this.id = id;
         this.roomId = roomId;
         this.roomName = roomName;
+        this.borrowerNip = borrowerNip;
         this.borrowerName = borrowerName;
         this.title = title;
         this.date = date;
@@ -36,9 +44,11 @@ public class BookingItem implements Serializable {
     public String getStatusDisplay() {
         switch (status) {
             case "BERLANGSUNG": return "Sedang Berlangsung";
-            case "DISETUJUI": return "Disetujui";
-            case "MENUNGGU": return "Menunggu Persetujuan";
+            case "DISETUJUI": return "Terjadwal";
+            case "MENUNGGU": return "Menunggu (data lama)";
             case "SELESAI": return "Selesai";
+            case "DITOLAK": return "Ditolak";
+            case "DIBATALKAN": return "Dibatalkan";
             case "RESCHEDULE_REQUIRED": return "Perlu Reschedule";
             default: return status;
         }
@@ -48,8 +58,8 @@ public class BookingItem implements Serializable {
         if (status == null) return "-";
         switch (status) {
             case "BERLANGSUNG": return "Berlangsung";
-            case "DISETUJUI": return "Disetujui";
-            case "MENUNGGU": return "Menunggu";
+            case "DISETUJUI": return "Terjadwal";
+            case "MENUNGGU": return "Menunggu (data lama)";
             case "DITOLAK": return "Ditolak";
             case "DIBATALKAN": return "Dibatalkan";
             case "SELESAI": return "Selesai";
@@ -63,6 +73,7 @@ public class BookingItem implements Serializable {
     public void setRoomId(String roomId) { this.roomId = roomId; }
     public String getRoomName() { return roomName; }
     public void setRoomName(String roomName) { this.roomName = roomName; }
+    public String getBorrowerNip() { return borrowerNip; }
     public String getBorrowerName() { return borrowerName; }
     public String getTitle() { return title; }
     public String getDate() { return date; }

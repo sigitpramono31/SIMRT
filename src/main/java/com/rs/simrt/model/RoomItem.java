@@ -14,6 +14,8 @@ public class RoomItem implements Serializable {
     private String statusCode;      // TERSEDIA, TERISI, SUDAH_DIPINJAM, RUSAK
     private String statusLabel;     // Tersedia, Terisi, Sudah Dipinjam, Ditutup sementara
     private String statusDetail;    // Info jam peminjaman atau kerusakan
+    private String nextSessionStart;
+    private String nextSessionEnd;
     private boolean maintenanceMode;
     private String maintenanceReason;
     private List<String> managers = new ArrayList<>();
@@ -46,6 +48,10 @@ public class RoomItem implements Serializable {
     public void setStatusLabel(String statusLabel) { this.statusLabel = statusLabel; }
     public String getStatusDetail() { return statusDetail; }
     public void setStatusDetail(String statusDetail) { this.statusDetail = statusDetail; }
+    public String getNextSessionStart() { return nextSessionStart; }
+    public void setNextSessionStart(String nextSessionStart) { this.nextSessionStart = nextSessionStart; }
+    public String getNextSessionEnd() { return nextSessionEnd; }
+    public void setNextSessionEnd(String nextSessionEnd) { this.nextSessionEnd = nextSessionEnd; }
     public boolean isMaintenanceMode() { return maintenanceMode; }
     public void setMaintenanceMode(boolean maintenanceMode) { this.maintenanceMode = maintenanceMode; }
     public String getMaintenanceReason() { return maintenanceReason; }

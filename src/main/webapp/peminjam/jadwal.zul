@@ -8,7 +8,7 @@
                     sclass="@load(vm.scheduleViewMode eq 'MINGGUAN' ? 'btn btn-tab btn-tab-active' : 'btn btn-tab')" />
         </n:div>
 
-        <n:div class="text-sub">Semua ruangan · Semua peminjam</n:div>
+        <n:div class="text-sub">Jadwal ruangan dan ketersediaan sesi. Detail peminjaman hanya terlihat oleh pemilik dan admin.</n:div>
 
         <n:div class="card">
             <n:div class="form-grid form-grid-2">
@@ -41,7 +41,7 @@
                                     <n:div class="schedule-card-heading">
                                         <n:div class="schedule-card-room"><label value="@load(item.roomName)" /></n:div>
                                         <span sclass="@load(item.status eq 'DISETUJUI' or item.status eq 'BERLANGSUNG' ? 'badge badge-teal' : 'badge badge-amber')">
-                                            <label value="@load(item.status)" />
+                                            <label value="@load(item.statusDisplay)" />
                                         </span>
                                     </n:div>
                                     <n:div class="schedule-card-time"><label value="@load(item.startTime)" /> – <label value="@load(item.endTime)" /></n:div>
@@ -85,7 +85,7 @@
                                     <listcell label="@load(item.borrowerName)" />
                                     <listcell>
                                         <span sclass="@load(item.status eq 'DISETUJUI' or item.status eq 'BERLANGSUNG' ? 'badge badge-teal' : 'badge badge-amber')">
-                                            <label value="@load(item.status)" />
+                                            <label value="@load(item.statusDisplay)" />
                                         </span>
                                     </listcell>
                                 </listitem>

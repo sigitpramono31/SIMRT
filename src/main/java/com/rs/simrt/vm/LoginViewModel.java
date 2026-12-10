@@ -21,7 +21,8 @@ public class LoginViewModel implements Serializable {
     @Init
     public void init() {
         Session sess = Sessions.getCurrent();
-        if (sess.getAttribute("userName") != null && sess.getAttribute("userRole") != null) {
+        if (sess.getAttribute("userNip") != null && sess.getAttribute("userName") != null
+                && sess.getAttribute("userRole") != null) {
             Executions.sendRedirect("/main.zul");
         }
     }
@@ -40,7 +41,7 @@ public class LoginViewModel implements Serializable {
 
         if (username == null || username.trim().isEmpty() || password == null || password.trim().isEmpty()) {
             this.hasError = true;
-            this.errorMessage = "NIP/Username dan Password wajib diisi.";
+            this.errorMessage = "NIP dan Password wajib diisi.";
             return;
         }
 

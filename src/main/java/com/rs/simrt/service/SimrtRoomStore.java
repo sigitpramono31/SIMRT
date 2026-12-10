@@ -35,13 +35,12 @@ public class SimrtRoomStore {
 
     // ==================== AUTENTIKASI LOGIN ====================
 
-    public UserItem authenticate(String nipOrName, String password) {
-        String sql = "SELECT nip, full_name, unit, role, active FROM users WHERE (nip = ? OR full_name = ?) AND password = ? AND active = 1 LIMIT 1";
+    public UserItem authenticate(String nip, String password) {
+        String sql = "SELECT nip, full_name, unit, role, active FROM users WHERE nip = ? AND password = ? AND active = 1 LIMIT 1";
         try (Connection conn = DatabaseHelper.getConnection();
              PreparedStatement ps = conn.prepareStatement(sql)) {
-            ps.setString(1, nipOrName);
-            ps.setString(2, nipOrName);
-            ps.setString(3, password);
+            ps.setString(1, nip);
+            ps.setString(2, password);
             try (ResultSet rs = ps.executeQuery()) {
                 if (rs.next()) {
                     return new UserItem(
@@ -74,17 +73,20 @@ public class SimrtRoomStore {
                     && (bookingDate.isBefore(today) || (bookingDate.equals(today) && !end.isAfter(now)))) {
                 nextStatus = "SELESAI";
                 reason = "Jadwal peminjaman telah berakhir.";
-            } else if ("MENUNGGU".equals(booking.getStatus())
-                    && (bookingDate.isBefore(today) || (bookingDate.equals(today) && !end.isAfter(now)))) {
-                nextStatus = "DITOLAK";
-                reason = "Jadwal terlewat sebelum pengajuan disetujui.";
+            } else if ("MENUNGGU".equals(booking.getStatus())) {
+                if (bookingDate.isBefore(today) || (bookingDate.equals(today) && !end.isAfter(now))) {
+                    nextStatus = "DITOLAK";
+                    reason = "Jadwal terlewat sebelum dapat dikonfirmasi otomatis.";
+                } else {
+                    autoConfirmLegacyBooking(booking, bookingDate.equals(today) && !start.isAfter(now));
+                }
             } else if ("DISETUJUI".equals(booking.getStatus()) && bookingDate.equals(today)
                     && !start.isAfter(now) && end.isAfter(now)) {
                 nextStatus = "BERLANGSUNG";
                 reason = "Peminjaman dimulai sesuai jadwal.";
             }
             if (nextStatus != null) {
-                updateBookingStatusDb(booking.getId(), nextStatus, "SISTEM", "SISTEM", reason);
+                updateBookingStatusDb(booking.getId(), nextStatus, "SISTEM", "SISTEM", null, reason, null);
             }
         }
     }
@@ -92,15 +94,14 @@ public class SimrtRoomStore {
     // ==================== EVALUASI STATUS RUANGAN ====================
 
     public List<RoomItem> getRoomsWithEvaluatedStatus(String filterDate, String filterStart, String filterEnd,
-                                                     int minCapacity, String filterBuilding) {
+                                                     String filterRoomId) {
         syncExpiredBookings();
         List<RoomItem> allRooms = getAllRooms();
         List<BookingItem> allBookings = fetchBookingsFromDb();
         List<RoomItem> result = new ArrayList<>();
 
         for (RoomItem room : allRooms) {
-            if (room.getCapacity() < minCapacity) continue;
-            if (filterBuilding != null && !"ALL".equals(filterBuilding) && !room.getBuilding().equals(filterBuilding)) {
+            if (filterRoomId != null && !"ALL".equals(filterRoomId) && !room.getId().equals(filterRoomId)) {
                 continue;
             }
 
@@ -135,13 +136,13 @@ public class SimrtRoomStore {
                     room.setStatusDetail("Digunakan s/d " + approvedConflict.getEndTime() + " (" + approvedConflict.getTitle() + ")");
                 } else {
                     room.setStatusCode("SUDAH_DIPINJAM");
-                    room.setStatusLabel("Disetujui (Terkunci)");
-                    room.setStatusDetail("Sudah disetujui pukul " + approvedConflict.getStartTime() + "–" + approvedConflict.getEndTime() + " (" + approvedConflict.getBorrowerName() + ")");
+                    room.setStatusLabel("Terjadwal (Terkunci)");
+                    room.setStatusDetail("Sudah dipesan pukul " + approvedConflict.getStartTime() + "–" + approvedConflict.getEndTime() + " (" + approvedConflict.getBorrowerName() + ")");
                 }
             } else if (pendingCount > 0) {
                 room.setStatusCode("ANTREAN");
-                room.setStatusLabel("Sudah Dibooking (" + pendingCount + " Peminjam)");
-                room.setStatusDetail("Sudah ada " + pendingCount + " peminjam menunggu persetujuan pada " + filterStart + "–" + filterEnd + " WIB (masih bisa diajukan)");
+                room.setStatusLabel("Jadwal Lama (" + pendingCount + ")");
+                room.setStatusDetail("Jadwal lama sedang diselaraskan pada " + filterStart + "–" + filterEnd + " WIB; sesi ini belum bisa dipinjam.");
             } else {
                 room.setStatusCode("TERSEDIA");
                 room.setStatusLabel("Tersedia (0 Peminjam)");
@@ -199,13 +200,13 @@ public class SimrtRoomStore {
                     room.setStatusDetail("Digunakan s/d " + activeBooking.getEndTime() + " (" + activeBooking.getTitle() + ")");
                 } else {
                     room.setStatusCode("SUDAH_DIPINJAM");
-                    room.setStatusLabel("Disetujui (Terkunci)");
-                    room.setStatusDetail("Sudah disetujui pukul " + activeBooking.getStartTime() + "–" + activeBooking.getEndTime());
+                    room.setStatusLabel("Terjadwal (Terkunci)");
+                    room.setStatusDetail("Sudah dipesan pukul " + activeBooking.getStartTime() + "–" + activeBooking.getEndTime());
                 }
             } else if (pendingCount > 0) {
                 room.setStatusCode("ANTREAN");
-                room.setStatusLabel("Menunggu (" + pendingCount + ")");
-                room.setStatusDetail(pendingCount + " pengajuan menunggu persetujuan untuk waktu ini; ruangan masih dapat diajukan.");
+                room.setStatusLabel("Jadwal Lama (" + pendingCount + ")");
+                room.setStatusDetail("Jadwal lama sedang diselaraskan; perbarui daftar beberapa saat lagi.");
             } else {
                 room.setStatusCode("TERSEDIA");
                 room.setStatusLabel("Tersedia");
@@ -228,8 +229,7 @@ public class SimrtRoomStore {
     }
 
     /**
-     * Mengecek bentrok HANYA terhadap jadwal yang sudah DISETUJUI atau BERLANGSUNG.
-     * Pengajuan berstatus MENUNGGU tidak memblokir ruangan agar peminjam lain tetap bisa mendaftar.
+     * Mengecek bentrok pada jadwal terkonfirmasi dan data MENUNGGU lama yang belum selesai diselaraskan.
      */
     public boolean hasApprovedRoomConflict(String roomId, String date, String start, String end, String ignoreBookingId) {
         syncExpiredBookings();
@@ -237,13 +237,62 @@ public class SimrtRoomStore {
             if (ignoreBookingId != null && ignoreBookingId.equals(b.getId())) continue;
             if (!b.getRoomId().equals(roomId)) continue;
             if (!b.getDate().equals(date)) continue;
-            if ("BERLANGSUNG".equals(b.getStatus()) || "DISETUJUI".equals(b.getStatus())) {
+            if ("BERLANGSUNG".equals(b.getStatus()) || "DISETUJUI".equals(b.getStatus())
+                    || "MENUNGGU".equals(b.getStatus())) {
                 if (isTimeOverlap(start, end, b.getStartTime(), b.getEndTime())) {
                     return true;
                 }
             }
         }
         return false;
+    }
+
+    private boolean hasActiveRoomConflict(Connection conn, String roomId, String date, String start,
+                                           String end, String ignoreBookingId) throws SQLException {
+        String sql = "SELECT start_time, end_time FROM bookings WHERE room_id = ? AND booking_date = ? "
+            + "AND status IN ('DISETUJUI', 'BERLANGSUNG') AND id <> ?";
+        try (PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setString(1, roomId);
+            ps.setString(2, date);
+            ps.setString(3, ignoreBookingId == null ? "" : ignoreBookingId);
+            try (ResultSet rs = ps.executeQuery()) {
+                while (rs.next()) {
+                    if (isTimeOverlap(start, end, rs.getString("start_time"), rs.getString("end_time"))) {
+                        return true;
+                    }
+                }
+            }
+        }
+        return false;
+    }
+
+    private boolean hasScheduledRoomConflict(Connection conn, String roomId, String date, String start,
+                                              String end, String ignoreBookingId) throws SQLException {
+        String sql = "SELECT id, start_time, end_time FROM bookings WHERE room_id = ? AND booking_date = ? "
+            + "AND status IN ('DISETUJUI', 'BERLANGSUNG', 'MENUNGGU')";
+        try (PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setString(1, roomId);
+            ps.setString(2, date);
+            try (ResultSet rs = ps.executeQuery()) {
+                while (rs.next()) {
+                    if (ignoreBookingId != null && ignoreBookingId.equals(rs.getString("id"))) continue;
+                    if (isTimeOverlap(start, end, rs.getString("start_time"), rs.getString("end_time"))) {
+                        return true;
+                    }
+                }
+            }
+        }
+        return false;
+    }
+
+    private boolean lockAvailableRoom(Connection conn, String roomId) throws SQLException {
+        try (PreparedStatement ps = conn.prepareStatement(
+                "SELECT maintenance_mode FROM rooms WHERE id = ? FOR UPDATE")) {
+            ps.setString(1, roomId);
+            try (ResultSet rs = ps.executeQuery()) {
+                return rs.next() && !rs.getBoolean("maintenance_mode");
+            }
+        }
     }
 
     public boolean hasRoomConflict(String roomId, String date, String start, String end, String ignoreBookingId) {
@@ -258,26 +307,35 @@ public class SimrtRoomStore {
 
     // ==================== CRUD PEMINJAMAN (BOOKINGS) ====================
 
-    public synchronized boolean addBooking(BookingItem item, String actorName, String actorRole) {
-        if (isRoomUnderMaintenance(item.getRoomId())) return false;
-        String sql = "INSERT INTO bookings (id, room_id, room_name, borrower_name, title, booking_date, start_time, end_time, urgency, status, note) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)";
+    public synchronized boolean addBooking(BookingItem item, String actorNip, String actorName, String actorRole) {
+        syncExpiredBookings();
+        String sql = "INSERT INTO bookings (id, room_id, room_name, borrower_name, borrower_nip, title, booking_date, start_time, end_time, urgency, status, note) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)";
         try (Connection conn = DatabaseHelper.getConnection();
              PreparedStatement ps = conn.prepareStatement(sql)) {
             conn.setAutoCommit(false);
+            if (!lockAvailableRoom(conn, item.getRoomId())
+                    || hasScheduledRoomConflict(conn, item.getRoomId(), item.getDate(), item.getStartTime(),
+                        item.getEndTime(), null)) {
+                conn.rollback();
+                return false;
+            }
             ps.setString(1, item.getId());
             ps.setString(2, item.getRoomId());
             ps.setString(3, item.getRoomName());
             ps.setString(4, item.getBorrowerName());
-            ps.setString(5, item.getTitle());
-            ps.setString(6, item.getDate());
-            ps.setString(7, normalizeTime(item.getStartTime()));
-            ps.setString(8, normalizeTime(item.getEndTime()));
-            ps.setString(9, item.getUrgency());
-            ps.setString(10, item.getStatus());
-            ps.setString(11, item.getNote());
+            ps.setString(5, actorNip);
+            ps.setString(6, item.getTitle());
+            ps.setString(7, item.getDate());
+            ps.setString(8, normalizeTime(item.getStartTime()));
+            ps.setString(9, normalizeTime(item.getEndTime()));
+            ps.setString(10, item.getUrgency());
+            ps.setString(11, "DISETUJUI");
+            ps.setString(12, item.getNote());
             if (ps.executeUpdate() == 0) return false;
-            recordBookingHistory(conn, item.getId(), "STATUS", null, item.getStatus(),
-                "Pengajuan dibuat.", actorName, actorRole);
+            recordBookingHistory(conn, item.getId(), "STATUS", null, "DISETUJUI",
+                "Peminjaman otomatis dikonfirmasi saat jadwal dibuat.", actorName, actorNip, actorRole);
+            insertNotification(conn, actorNip, "PEMINJAM", "Peminjaman Terjadwal",
+                "Peminjaman ruangan berhasil dijadwalkan.", "INFO");
             conn.commit();
         } catch (SQLException e) {
             e.printStackTrace();
@@ -287,82 +345,37 @@ public class SimrtRoomStore {
         return true;
     }
 
-    public synchronized void updateBookingSchedule(String bookingId, String newDate, String newStart, String newEnd,
-                                                    String actorName, String actorRole) {
-        BookingItem before = findBooking(bookingId);
-        if (before == null || isRoomUnderMaintenance(before.getRoomId())) return;
-        String sql = "UPDATE bookings SET booking_date = ?, start_time = ?, end_time = ?, status = 'MENUNGGU' WHERE id = ?";
-        try (Connection conn = DatabaseHelper.getConnection();
-             PreparedStatement ps = conn.prepareStatement(sql)) {
-            conn.setAutoCommit(false);
-            ps.setString(1, newDate);
-            ps.setString(2, normalizeTime(newStart));
-            ps.setString(3, normalizeTime(newEnd));
-            ps.setString(4, bookingId);
-            if (ps.executeUpdate() > 0) {
-                String description = "Jadwal diubah dari " + before.getDate() + " " + before.getStartTime() + "–" + before.getEndTime()
-                    + " menjadi " + newDate + " " + newStart + "–" + newEnd + ". Diajukan ulang untuk persetujuan.";
-                recordBookingHistory(conn, bookingId, "JADWAL", before.getStatus(), "MENUNGGU", description, actorName, actorRole);
-                conn.commit();
-            }
-        } catch (SQLException e) {
-            e.printStackTrace();
-        }
-        syncExpiredBookings();
-    }
-
-    public synchronized void updateBookingStatus(String bookingId, String status, String actorName,
-                                                 String actorRole, String reason) {
-        updateBookingStatusDb(bookingId, status, actorName, actorRole, reason);
-    }
-
-    /**
-     * Menyetujui 1 pengajuan prioritas (DISETUJUI) dan otomatis menolak (DITOLAK)
-     * pengajuan MENUNGGU lain yang bentrok di ruangan, tanggal, dan jam yang sama.
-     */
-    public synchronized int approveBookingWithCompetition(String bookingId, String actorName, String actorRole) {
-        List<BookingItem> allBookings = fetchBookingsFromDb();
-        BookingItem target = allBookings.stream()
-            .filter(b -> b.getId().equals(bookingId))
-            .findFirst().orElse(null);
-        if (target == null) return 0;
-        if (isRoomUnderMaintenance(target.getRoomId())) return -1;
-
-        int rejectedCompetitors = 0;
-        for (BookingItem b : allBookings) {
-            if (b.getId().equals(target.getId())) continue;
-            if (!"MENUNGGU".equals(b.getStatus())) continue;
-            if (!b.getRoomId().equals(target.getRoomId())) continue;
-            if (!b.getDate().equals(target.getDate())) continue;
-
-            if (isTimeOverlap(target.getStartTime(), target.getEndTime(), b.getStartTime(), b.getEndTime())) {
-                updateBookingStatusDb(b.getId(), "DITOLAK", "SISTEM", "SISTEM",
-                    "Pengajuan ditolak otomatis karena jadwal bentrok dengan pengajuan yang disetujui.");
-                rejectedCompetitors++;
-            }
-        }
-
-        updateBookingStatusDb(target.getId(), "DISETUJUI", actorName, actorRole, "Pengajuan disetujui Admin.");
-        syncExpiredBookings();
-        return rejectedCompetitors;
-    }
-
-    public synchronized void rejectBooking(String bookingId, String status, String actorName,
-                                           String actorRole, String reason) {
-        updateBookingStatusDb(bookingId, status, actorName, actorRole, reason);
+    public synchronized boolean cancelBookingForUser(String bookingId, String borrowerNip,
+                                                     String actorName, String actorRole, String reason) {
+        if (borrowerNip == null || borrowerNip.trim().isEmpty()) return false;
+        return updateBookingStatusDb(bookingId, "DIBATALKAN", actorName, actorRole,
+            borrowerNip, reason, borrowerNip);
     }
 
     private boolean updateBookingStatusDb(String bookingId, String status, String actorName,
-                                          String actorRole, String reason) {
+                                          String actorRole, String actorNip, String reason,
+                                          String requiredBorrowerNip) {
         try (Connection conn = DatabaseHelper.getConnection()) {
             conn.setAutoCommit(false);
             String oldStatus = null;
-            try (PreparedStatement read = conn.prepareStatement("SELECT status FROM bookings WHERE id = ?")) {
+            String borrowerNip = null;
+            try (PreparedStatement read = conn.prepareStatement(
+                    "SELECT status, borrower_nip FROM bookings WHERE id = ? FOR UPDATE")) {
                 read.setString(1, bookingId);
                 try (ResultSet rs = read.executeQuery()) {
                     if (!rs.next()) return false;
                     oldStatus = rs.getString("status");
+                    borrowerNip = rs.getString("borrower_nip");
                 }
+            }
+            if (requiredBorrowerNip != null && !requiredBorrowerNip.equals(borrowerNip)) {
+                conn.rollback();
+                return false;
+            }
+            if ("DIBATALKAN".equals(status) && !("DISETUJUI".equals(oldStatus)
+                    || "BERLANGSUNG".equals(oldStatus))) {
+                conn.rollback();
+                return false;
             }
             if (status.equals(oldStatus)) return true;
             String sql = "UPDATE bookings SET status = ? WHERE id = ?";
@@ -371,7 +384,9 @@ public class SimrtRoomStore {
             ps.setString(2, bookingId);
                 if (ps.executeUpdate() == 0) return false;
             }
-            recordBookingHistory(conn, bookingId, "STATUS", oldStatus, status, reason, actorName, actorRole);
+            recordBookingHistory(conn, bookingId, "STATUS", oldStatus, status, reason,
+                actorName, actorNip, actorRole);
+            insertBookingStatusNotification(conn, borrowerNip, bookingId, status, reason);
             conn.commit();
             return true;
         } catch (SQLException e) {
@@ -380,9 +395,42 @@ public class SimrtRoomStore {
         }
     }
 
+    private void autoConfirmLegacyBooking(BookingItem booking, boolean alreadyStarted) {
+        try (Connection conn = DatabaseHelper.getConnection()) {
+            conn.setAutoCommit(false);
+            String nextStatus;
+            String reason;
+            if (!lockAvailableRoom(conn, booking.getRoomId())) {
+                nextStatus = "DITOLAK";
+                reason = "Jadwal lama tidak dapat dikonfirmasi karena ruangan sedang ditutup.";
+            } else if (hasActiveRoomConflict(conn, booking.getRoomId(), booking.getDate(),
+                    booking.getStartTime(), booking.getEndTime(), booking.getId())) {
+                nextStatus = "DITOLAK";
+                reason = "Jadwal lama ditolak otomatis karena berbenturan dengan jadwal yang lebih dahulu tercatat.";
+            } else {
+                nextStatus = alreadyStarted ? "BERLANGSUNG" : "DISETUJUI";
+                reason = alreadyStarted
+                    ? "Peminjaman lama dikonfirmasi otomatis dan langsung dimulai sesuai jadwal."
+                    : "Peminjaman lama dikonfirmasi otomatis karena slot masih tersedia.";
+            }
+            try (PreparedStatement ps = conn.prepareStatement("UPDATE bookings SET status = ? WHERE id = ? AND status = 'MENUNGGU'")) {
+                ps.setString(1, nextStatus);
+                ps.setString(2, booking.getId());
+                if (ps.executeUpdate() > 0) {
+                    recordBookingHistory(conn, booking.getId(), "STATUS", "MENUNGGU", nextStatus,
+                        reason, "SISTEM", null, "SISTEM");
+                    insertBookingStatusNotification(conn, booking.getBorrowerNip(), booking.getId(), nextStatus, reason);
+                }
+            }
+            conn.commit();
+        } catch (SQLException e) {
+            e.printStackTrace();
+        }
+    }
+
     private List<BookingItem> fetchBookingsFromDb() {
         List<BookingItem> list = new ArrayList<>();
-        String sql = "SELECT id, room_id, room_name, borrower_name, title, booking_date, start_time, end_time, urgency, status, note FROM bookings ORDER BY booking_date DESC, start_time ASC";
+        String sql = "SELECT id, room_id, room_name, borrower_name, borrower_nip, title, booking_date, start_time, end_time, urgency, status, note FROM bookings ORDER BY booking_date DESC, start_time ASC, id ASC";
         try (Connection conn = DatabaseHelper.getConnection();
              PreparedStatement ps = conn.prepareStatement(sql);
              ResultSet rs = ps.executeQuery()) {
@@ -391,6 +439,7 @@ public class SimrtRoomStore {
                     rs.getString("id"),
                     rs.getString("room_id"),
                     rs.getString("room_name"),
+                    rs.getString("borrower_nip"),
                     rs.getString("borrower_name"),
                     rs.getString("title"),
                     rs.getString("booking_date"),
@@ -419,16 +468,23 @@ public class SimrtRoomStore {
             .collect(Collectors.toList());
     }
 
+    public List<BookingItem> getBookingsByBorrowerNip(String borrowerNip) {
+        syncExpiredBookings();
+        return fetchBookingsFromDb().stream()
+            .filter(b -> borrowerNip != null && borrowerNip.equals(b.getBorrowerNip()))
+            .collect(Collectors.toList());
+    }
+
     private BookingItem findBooking(String bookingId) {
         return fetchBookingsFromDb().stream().filter(b -> bookingId.equals(b.getId())).findFirst().orElse(null);
     }
 
     private void recordBookingHistory(Connection conn, String bookingId, String eventType,
                                       String fromStatus, String toStatus, String description,
-                                      String actorName, String actorRole) throws SQLException {
+                                      String actorName, String actorNip, String actorRole) throws SQLException {
         String sql = "INSERT INTO booking_status_history "
-            + "(booking_id, event_type, from_status, to_status, description, actor_name, actor_role, changed_at) "
-            + "VALUES (?, ?, ?, ?, ?, ?, ?, CURRENT_TIMESTAMP)";
+            + "(booking_id, event_type, from_status, to_status, description, actor_name, actor_nip, actor_role, changed_at) "
+            + "VALUES (?, ?, ?, ?, ?, ?, ?, ?, CURRENT_TIMESTAMP)";
         try (PreparedStatement ps = conn.prepareStatement(sql)) {
             ps.setString(1, bookingId);
             ps.setString(2, eventType);
@@ -436,23 +492,36 @@ public class SimrtRoomStore {
             ps.setString(4, toStatus);
             ps.setString(5, description);
             ps.setString(6, actorName == null || actorName.trim().isEmpty() ? "SISTEM" : actorName);
-            ps.setString(7, actorRole == null || actorRole.trim().isEmpty() ? "SISTEM" : actorRole);
+            ps.setString(7, actorNip);
+            ps.setString(8, actorRole == null || actorRole.trim().isEmpty() ? "SISTEM" : actorRole);
             ps.executeUpdate();
         }
     }
 
     public List<BookingHistoryItem> getBookingHistory(String bookingId) {
+        return loadBookingHistory(bookingId, null);
+    }
+
+    public List<BookingHistoryItem> getBookingHistoryForBorrower(String bookingId, String borrowerNip) {
+        if (borrowerNip == null || borrowerNip.trim().isEmpty()) return new ArrayList<>();
+        return loadBookingHistory(bookingId, borrowerNip);
+    }
+
+    private List<BookingHistoryItem> loadBookingHistory(String bookingId, String borrowerNip) {
         List<BookingHistoryItem> history = new ArrayList<>();
-        String sql = "SELECT event_type, from_status, to_status, description, actor_name, actor_role, "
+        String sql = "SELECT event_type, from_status, to_status, description, actor_name, actor_nip, actor_role, "
             + "DATE_FORMAT(changed_at, '%d/%m/%Y %H:%i') AS changed_at "
-            + "FROM booking_status_history WHERE booking_id = ? ORDER BY booking_status_history.changed_at DESC, id DESC";
+            + "FROM booking_status_history WHERE booking_id = ? "
+            + (borrowerNip == null ? "" : "AND EXISTS (SELECT 1 FROM bookings b WHERE b.id = booking_status_history.booking_id AND b.borrower_nip = ?) ")
+            + "ORDER BY booking_status_history.changed_at DESC, id DESC";
         try (Connection conn = DatabaseHelper.getConnection(); PreparedStatement ps = conn.prepareStatement(sql)) {
             ps.setString(1, bookingId);
+            if (borrowerNip != null) ps.setString(2, borrowerNip);
             try (ResultSet rs = ps.executeQuery()) {
                 while (rs.next()) {
                     history.add(new BookingHistoryItem(rs.getString("event_type"), rs.getString("from_status"),
                         rs.getString("to_status"), rs.getString("description"), rs.getString("actor_name"),
-                        rs.getString("actor_role"), rs.getString("changed_at")));
+                        rs.getString("actor_nip"), rs.getString("actor_role"), rs.getString("changed_at")));
                 }
             }
         } catch (SQLException e) {
@@ -697,30 +766,82 @@ public class SimrtRoomStore {
 
     // ==================== NOTIFIKASI LINTAS PERAN ====================
 
-    public synchronized void addNotification(String targetRole, String title, String message, String category) {
-        String id = "NT-" + System.currentTimeMillis() + "-" + NOTIF_SEQ.getAndIncrement();
-        String nowTime = "Hari ini, " + LocalTime.now().format(DateTimeFormatter.ofPattern("HH:mm"));
-        String sql = "INSERT INTO notifications (id, target_role, title, message, category, is_read, time_label) VALUES (?, ?, ?, ?, ?, 0, ?)";
-        try (Connection conn = DatabaseHelper.getConnection();
-             PreparedStatement ps = conn.prepareStatement(sql)) {
-            ps.setString(1, id);
-            ps.setString(2, targetRole);
-            ps.setString(3, title);
-            ps.setString(4, message);
-            ps.setString(5, category);
-            ps.setString(6, nowTime);
-            ps.executeUpdate();
+    public synchronized void addNotification(String recipientNip, String targetRole, String title,
+                                             String message, String category) {
+        try (Connection conn = DatabaseHelper.getConnection()) {
+            insertNotification(conn, recipientNip, targetRole, title, message, category);
         } catch (SQLException e) {
             e.printStackTrace();
         }
     }
 
-    public List<NotificationItem> getNotificationsForRole(String role) {
+    private void insertBookingStatusNotification(Connection conn, String recipientNip, String bookingId,
+                                                 String status, String reason) throws SQLException {
+        String title;
+        String message;
+        String category = "INFO";
+        switch (status) {
+            case "DISETUJUI":
+                title = "Peminjaman Terjadwal";
+                message = "Peminjaman " + bookingId + " berhasil dikonfirmasi otomatis.";
+                break;
+            case "BERLANGSUNG":
+                title = "Peminjaman Dimulai";
+                message = "Peminjaman " + bookingId + " mulai berlangsung sesuai jadwal.";
+                break;
+            case "SELESAI":
+                title = "Peminjaman Selesai";
+                message = "Peminjaman " + bookingId + " telah selesai.";
+                break;
+            case "DIBATALKAN":
+                title = "Peminjaman Dibatalkan";
+                message = "Peminjaman " + bookingId + " telah dibatalkan.";
+                break;
+            case "DITOLAK":
+                title = "Peminjaman Ditolak";
+                message = "Peminjaman " + bookingId + " ditolak."
+                    + (reason == null || reason.trim().isEmpty() ? "" : " Alasan: " + reason.trim());
+                category = "WARNING";
+                break;
+            case "MENUNGGU":
+                title = "Peminjaman Diajukan";
+                message = "Peminjaman " + bookingId + " menunggu keputusan.";
+                category = "WARNING";
+                break;
+            default:
+                title = "Status Peminjaman Berubah";
+                message = "Status peminjaman " + bookingId + " berubah menjadi " + status + ".";
+                break;
+        }
+        if (recipientNip != null && !recipientNip.trim().isEmpty()) {
+            insertNotification(conn, recipientNip, "PEMINJAM", title, message, category);
+        }
+    }
+
+    private void insertNotification(Connection conn, String recipientNip, String targetRole, String title,
+                                    String message, String category) throws SQLException {
+        String id = "NT-" + System.currentTimeMillis() + "-" + NOTIF_SEQ.getAndIncrement();
+        String nowTime = "Hari ini, " + LocalTime.now(APP_ZONE).format(DateTimeFormatter.ofPattern("HH:mm"));
+        String sql = "INSERT INTO notifications (id, target_role, recipient_nip, title, message, category, is_read, time_label) VALUES (?, ?, ?, ?, ?, ?, 0, ?)";
+        try (PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setString(1, id);
+            ps.setString(2, targetRole);
+            ps.setString(3, recipientNip);
+            ps.setString(4, title);
+            ps.setString(5, message);
+            ps.setString(6, category);
+            ps.setString(7, nowTime);
+            ps.executeUpdate();
+        }
+    }
+
+    public List<NotificationItem> getNotificationsForUser(String recipientNip) {
         List<NotificationItem> result = new ArrayList<>();
-        String sql = "SELECT id, target_role, title, message, category, is_read, time_label FROM notifications WHERE target_role = ? OR target_role = 'ALL' ORDER BY id DESC";
+        String sql = "SELECT id, target_role, title, message, category, is_read, time_label FROM notifications "
+            + "WHERE recipient_nip = ? ORDER BY id DESC";
         try (Connection conn = DatabaseHelper.getConnection();
              PreparedStatement ps = conn.prepareStatement(sql)) {
-            ps.setString(1, role);
+            ps.setString(1, recipientNip);
             try (ResultSet rs = ps.executeQuery()) {
                 while (rs.next()) {
                     result.add(new NotificationItem(
@@ -740,11 +861,11 @@ public class SimrtRoomStore {
         return result;
     }
 
-    public synchronized void markAllNotificationsRead(String role) {
-        String sql = "UPDATE notifications SET is_read = 1 WHERE target_role = ? OR target_role = 'ALL'";
+    public synchronized void markAllNotificationsRead(String recipientNip) {
+        String sql = "UPDATE notifications SET is_read = 1 WHERE recipient_nip = ?";
         try (Connection conn = DatabaseHelper.getConnection();
              PreparedStatement ps = conn.prepareStatement(sql)) {
-            ps.setString(1, role);
+            ps.setString(1, recipientNip);
             ps.executeUpdate();
         } catch (SQLException e) {
             e.printStackTrace();
