@@ -1,7 +1,7 @@
 class RoomModel {
   final String id;
   final String name;
-  final String building;
+  final String location;
   final String floor;
   final int capacity;
   final String statusCode;
@@ -14,7 +14,7 @@ class RoomModel {
   const RoomModel({
     required this.id,
     required this.name,
-    required this.building,
+    required this.location,
     required this.floor,
     required this.capacity,
     required this.statusCode,
@@ -34,7 +34,7 @@ class RoomModel {
     return RoomModel(
       id: (json['id'] ?? '').toString(),
       name: (json['name'] ?? '').toString(),
-      building: (json['building'] ?? '').toString(),
+      location: (json['location'] ?? json['building'] ?? '').toString(),
       floor: (json['floor'] ?? '').toString(),
       capacity: (json['capacity'] as num?)?.toInt() ?? 0,
       statusCode: (json['statusCode'] ?? 'TERSEDIA').toString(),

@@ -13,7 +13,7 @@ public class BookingItem implements Serializable {
     private String startTime;  // Format HH:mm
     private String endTime;    // Format HH:mm
     private String urgency;    // RUTIN atau DARURAT
-    private String status;     // BERLANGSUNG, DISETUJUI, MENUNGGU (data lama), SELESAI, DITOLAK, DIBATALKAN
+    private String status;     // DIJADWALKAN, BERLANGSUNG, SELESAI, DIBATALKAN
     private String note;
     private boolean damageReported;
 
@@ -44,12 +44,9 @@ public class BookingItem implements Serializable {
     public String getStatusDisplay() {
         switch (status) {
             case "BERLANGSUNG": return "Sedang Berlangsung";
-            case "DISETUJUI": return "Terjadwal";
-            case "MENUNGGU": return "Menunggu (data lama)";
+            case "DIJADWALKAN": return "Terjadwal";
             case "SELESAI": return "Selesai";
-            case "DITOLAK": return "Ditolak";
             case "DIBATALKAN": return "Dibatalkan";
-            case "RESCHEDULE_REQUIRED": return "Perlu Reschedule";
             default: return status;
         }
     }
@@ -58,12 +55,9 @@ public class BookingItem implements Serializable {
         if (status == null) return "-";
         switch (status) {
             case "BERLANGSUNG": return "Berlangsung";
-            case "DISETUJUI": return "Terjadwal";
-            case "MENUNGGU": return "Menunggu (data lama)";
-            case "DITOLAK": return "Ditolak";
+            case "DIJADWALKAN": return "Terjadwal";
             case "DIBATALKAN": return "Dibatalkan";
             case "SELESAI": return "Selesai";
-            case "RESCHEDULE_REQUIRED": return "Perlu Jadwal Ulang";
             default: return status;
         }
     }

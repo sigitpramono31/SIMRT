@@ -1,6 +1,10 @@
 <zk xmlns:n="native">
     <div sclass="simrs-preview-wrap">
         <n:div class="simrs-form-box">
+            <n:div class="field-group" style="margin-bottom:12px;">
+                <n:label class="field-label">Cari berdasarkan kode, nama, atau lokasi</n:label>
+                <textbox value="@bind(vm.roomSearchQuery)" width="100%" placeholder="Contoh: R-01 atau Ruang Rapat" />
+            </n:div>
             <n:div class="simrs-form-grid">
                 <n:span class="simrs-form-label">Tanggal</n:span>
                 <datebox value="@bind(vm.filterDate)" format="dd/MM/yyyy" width="100%" placeholder="Pilih tanggal" />
@@ -16,7 +20,7 @@
                 <n:span class="simrs-form-label">Ruangan</n:span>
                 <listbox mold="select" selectedItem="@bind(vm.filterRoomId)" width="100%">
                     <listitem label="Semua Ruangan" value="ALL" />
-                    <listitem forEach="${vm.allRooms}" label="${each.name}" value="${each.id}" />
+                    <listitem forEach="${vm.allRooms}" label="${each.name} (${each.id})" value="${each.id}" />
                 </listbox>
             </n:div>
 
@@ -42,8 +46,9 @@
                                         <label value="@load(r.statusCode eq 'RUSAK' ? 'Pemeliharaan' : (r.statusCode eq 'TERISI' ? 'Sedang Dipakai' : 'Sudah Dipesan'))" />
                                     </span>
                                 </n:div>
+                                <n:div class="text-muted" style="margin-top:2px;">Kode <label value="@load(r.id)" /></n:div>
                                 <n:div class="text-sub" style="margin-top:2px;">
-                                    <label value="@load(r.building)" /> · <label value="@load(r.floor)" /> · Kapasitas <label value="@load(r.capacity)" /> org
+                                    <label value="@load(r.location)" /> · <label value="@load(r.floor)" /> · Kapasitas <label value="@load(r.capacity)" /> org
                                 </n:div>
                             </n:div>
                         </n:div>
@@ -79,6 +84,7 @@
                         <listcell>
                             <n:div style="display:flex; flex-direction:column; align-items:flex-start; gap:4px; min-width:0;">
                                 <label value="@load(r.name)" />
+                                <n:span class="text-muted">Kode <label value="@load(r.id)" /></n:span>
                                 <span visible="@load(r.statusCode eq 'TERISI' or r.statusCode eq 'SUDAH_DIPINJAM' or r.statusCode eq 'RUSAK')"
                                       sclass="@load(r.statusCode eq 'RUSAK' ? 'badge badge-red' : 'badge badge-amber')">
                                     <label value="@load(r.statusCode eq 'RUSAK' ? 'Pemeliharaan' : (r.statusCode eq 'TERISI' ? 'Sedang Dipakai' : 'Sudah Dipesan'))" />
@@ -89,7 +95,7 @@
                                 </n:span>
                             </n:div>
                         </listcell>
-                        <listcell><label value="@load(r.building)" /> · <label value="@load(r.floor)" /></listcell>
+                        <listcell><label value="@load(r.location)" /> · <label value="@load(r.floor)" /></listcell>
                         <listcell sclass="room-data-cell-center"><label value="@load(r.capacity)" /> org</listcell>
                         <listcell sclass="room-data-cell-center">
                             <n:div class="room-data-actions">

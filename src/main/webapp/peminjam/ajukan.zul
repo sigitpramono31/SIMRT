@@ -8,8 +8,8 @@
                               onSelect="@command('clearFormError', field='room')" readonly="true" width="100%"
                               placeholder="Pilih ruangan...">
                         <template name="model" var="r">
-                            <comboitem label="@load(r.name)"
-                                       description="@load(r.building.concat(' · ').concat(r.floor).concat(' (Kapasitas ').concat(r.capacity.toString()).concat(' org)'))" />
+                            <comboitem label="@load(r.name.concat(' (').concat(r.id).concat(')'))"
+                                       description="@load(r.location.concat(' · ').concat(r.floor).concat(' (Kapasitas ').concat(r.capacity.toString()).concat(' org)'))" />
                         </template>
                     </combobox>
                     <n:div class="form-field-error" style="@load(vm.roomFieldError ? 'display:block' : 'display:none')"><label value="@load(vm.formErrorMessage)" /></n:div>

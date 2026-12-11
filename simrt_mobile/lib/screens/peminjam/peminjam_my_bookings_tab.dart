@@ -21,16 +21,14 @@ class _PeminjamMyBookingsTabState extends State<PeminjamMyBookingsTab> {
     if (_filter == 'AKTIF') {
       return all
           .where((b) =>
-              b.status == 'DISETUJUI' ||
-              b.status == 'BERLANGSUNG' ||
-              b.status == 'MENUNGGU')
+              b.status == 'DIJADWALKAN' ||
+              b.status == 'BERLANGSUNG')
           .toList();
     }
     if (_filter == 'SELESAI') {
       return all
           .where((b) =>
               b.status == 'SELESAI' ||
-              b.status == 'DITOLAK' ||
               b.status == 'DIBATALKAN')
           .toList();
     }
@@ -245,8 +243,8 @@ class _PeminjamMyBookingsTabState extends State<PeminjamMyBookingsTab> {
   }
 
   Widget _buildBookingCard(BookingModel b) {
-    // Sesuai SimrtRoomStore.updateBookingStatusDb: pembatalan berlaku untuk DISETUJUI & BERLANGSUNG
-    final canCancel = b.status == 'DISETUJUI' || b.status == 'BERLANGSUNG';
+    // Pembatalan berlaku untuk jadwal yang belum selesai dan peminjaman berlangsung.
+    final canCancel = b.status == 'DIJADWALKAN' || b.status == 'BERLANGSUNG';
 
     return Padding(
       padding: const EdgeInsets.only(bottom: 10),

@@ -5,7 +5,7 @@
             <n:div class="card kpi-card">
                 <n:span class="kpi-label">Peminjaman</n:span>
                 <n:div class="kpi-value kpi-value-teal" style="font-size:18px;">Otomatis</n:div>
-                <n:div class="text-muted" style="margin-top:8px;">Jadwal langsung tercatat tanpa persetujuan admin.</n:div>
+                <n:div class="text-muted" style="margin-top:8px;">Jadwal langsung tercatat saat peminjam memesan.</n:div>
             </n:div>
 
             <n:div class="card kpi-card">
@@ -77,10 +77,10 @@
                         <n:div class="admin-room-row">
                             <n:div style="min-width:0;">
                                 <n:div class="card-title"><label value="@load(r.name)" /></n:div>
-                                <n:div class="text-sub"><label value="@load(r.building)" /> · <label value="@load(r.floor)" /></n:div>
+                                <n:div class="text-sub"><label value="@load(r.location)" /> · <label value="@load(r.floor)" /></n:div>
                                 <n:div class="text-muted" style="margin-top:3px;"><label value="@load(r.statusDetail)" /></n:div>
                             </n:div>
-                            <span sclass="@load(r.statusCode eq 'RUSAK' ? 'badge badge-red' : (r.statusCode eq 'TERISI' or r.statusCode eq 'SUDAH_DIPINJAM' ? 'badge badge-neutral' : (r.statusCode eq 'ANTREAN' ? 'badge badge-amber' : 'badge badge-teal')))">
+                            <span sclass="@load(r.statusCode eq 'RUSAK' ? 'badge badge-red' : (r.statusCode eq 'TERISI' or r.statusCode eq 'SUDAH_DIPINJAM' ? 'badge badge-neutral' : 'badge badge-teal'))">
                                 <label value="@load(r.statusLabel)" />
                             </span>
                         </n:div>
@@ -92,7 +92,7 @@
 
         <n:div class="card">
             <n:h3 class="section-title" style="margin:0 0 4px;">Pemantauan Jadwal</n:h3>
-            <n:div class="text-sub">Semua peminjaman terkonfirmasi otomatis saat dibuat. Pantau jadwal dan status penggunaan di menu Jadwal atau Monitoring.</n:div>
+            <n:div class="text-sub">Peminjaman langsung masuk ke jadwal. Pantau pemakaian ruangan di Jadwal atau Monitoring.</n:div>
             <n:div class="action-row-equal" style="margin-top:12px;">
                 <button label="Lihat Jadwal" onClick="@command('switchMenu', menu='jadwal')" sclass="btn btn-secondary" />
                 <button label="Monitoring" onClick="@command('switchMenu', menu='monitoring')" sclass="btn btn-primary" />

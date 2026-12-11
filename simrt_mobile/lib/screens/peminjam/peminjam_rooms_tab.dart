@@ -24,12 +24,20 @@ class PeminjamRoomsTab extends StatefulWidget {
 }
 
 class _PeminjamRoomsTabState extends State<PeminjamRoomsTab> {
+  final TextEditingController _searchController = TextEditingController();
   DateTime _selectedDate = DateTime.now();
   TimeOfDay _startTime = const TimeOfDay(hour: 9, minute: 0);
   TimeOfDay _endTime = const TimeOfDay(hour: 11, minute: 0);
-  String _selectedBuilding = 'ALL';
+  String _selectedLocation = 'ALL';
+  String _searchQuery = '';
   int _minCapacity = 0;
   bool _filterApplied = false;
+
+  @override
+  void dispose() {
+    _searchController.dispose();
+    super.dispose();
+  }
 
   Future<void> _pickDate() async {
     final picked = await showDatePicker(
@@ -78,7 +86,7 @@ class _PeminjamRoomsTabState extends State<PeminjamRoomsTab> {
       start: DateTimeHelper.toTime24(_startTime),
       end: DateTimeHelper.toTime24(_endTime),
       minCapacity: _minCapacity,
-      building: _selectedBuilding,
+      location: _selectedLocation,
     );
 
     if (!mounted) return;
@@ -93,7 +101,9 @@ class _PeminjamRoomsTabState extends State<PeminjamRoomsTab> {
       _selectedDate = DateTime.now();
       _startTime = const TimeOfDay(hour: 9, minute: 0);
       _endTime = const TimeOfDay(hour: 11, minute: 0);
-      _selectedBuilding = 'ALL';
+      _selectedLocation = 'ALL';
+      _searchController.clear();
+      _searchQuery = '';
       _minCapacity = 0;
       _filterApplied = false;
     });
@@ -102,14 +112,22 @@ class _PeminjamRoomsTabState extends State<PeminjamRoomsTab> {
 
   @override
   Widget build(BuildContext context) {
-    final buildings = ['ALL', ...widget.appState.activeBuildingNames];
-    if (!buildings.contains(_selectedBuilding)) {
-      _selectedBuilding = 'ALL';
+    final locations = ['ALL', ...widget.appState.availableLocations];
+    if (!locations.contains(_selectedLocation)) {
+      _selectedLocation = 'ALL';
     }
 
     final rooms = _filterApplied
         ? widget.appState.filteredRooms
         : widget.appState.rooms;
+    final query = _searchQuery.trim().toLowerCase();
+    final matchingRooms = rooms.where((room) {
+      if (query.isEmpty) return true;
+      return room.id.toLowerCase().contains(query) ||
+          room.name.toLowerCase().contains(query) ||
+          room.location.toLowerCase().contains(query) ||
+          room.floor.toLowerCase().contains(query);
+    }).toList();
 
     return ListView(
       padding: const EdgeInsets.all(16),
@@ -125,6 +143,15 @@ class _PeminjamRoomsTabState extends State<PeminjamRoomsTab> {
                   style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700),
                 ),
                 const SizedBox(height: 12),
+                TextField(
+                  controller: _searchController,
+                  onChanged: (value) => setState(() => _searchQuery = value),
+                  decoration: const InputDecoration(
+                    labelText: 'Cari kode, nama, atau lokasi',
+                    prefixIcon: Icon(Icons.search),
+                  ),
+                ),
+                const SizedBox(height: 10),
                 Row(
                   children: [
                     Expanded(
@@ -158,21 +185,21 @@ class _PeminjamRoomsTabState extends State<PeminjamRoomsTab> {
                     Expanded(
                       flex: 3,
                       child: DropdownButtonFormField<String>(
-                        initialValue: _selectedBuilding,
+                        initialValue: _selectedLocation,
                         isExpanded: true,
                         decoration: const InputDecoration(
-                          labelText: 'Gedung',
+                          labelText: 'Lokasi',
                           contentPadding: EdgeInsets.symmetric(
                             horizontal: 12,
                             vertical: 10,
                           ),
                         ),
-                        items: buildings
+                        items: locations
                             .map(
                               (b) => DropdownMenuItem(
                                 value: b,
                                 child: Text(
-                                  b == 'ALL' ? 'Semua Gedung' : b,
+                                  b == 'ALL' ? 'Semua Lokasi' : b,
                                   overflow: TextOverflow.ellipsis,
                                 ),
                               ),
@@ -180,7 +207,7 @@ class _PeminjamRoomsTabState extends State<PeminjamRoomsTab> {
                             .toList(),
                         onChanged: (val) {
                           if (val != null) {
-                            setState(() => _selectedBuilding = val);
+                            setState(() => _selectedLocation = val);
                           }
                         },
                       ),
@@ -238,19 +265,19 @@ class _PeminjamRoomsTabState extends State<PeminjamRoomsTab> {
             padding: EdgeInsets.all(24),
             child: Center(child: CircularProgressIndicator()),
           )
-        else if (rooms.isEmpty)
+        else if (matchingRooms.isEmpty)
           const Card(
             child: Padding(
               padding: EdgeInsets.all(20),
               child: Text(
-                'Tidak ada ruangan yang sesuai filter saat ini.',
+                'Tidak ada ruangan yang cocok dengan pencarian atau filter.',
                 textAlign: TextAlign.center,
                 style: TextStyle(color: Color(0xFF64748B)),
               ),
             ),
           )
         else
-          ...rooms.map((room) => _buildRoomCard(room)),
+          ...matchingRooms.map((room) => _buildRoomCard(room)),
       ],
     );
   }
@@ -282,9 +309,16 @@ class _PeminjamRoomsTabState extends State<PeminjamRoomsTab> {
                             fontWeight: FontWeight.w700,
                           ),
                         ),
+                        Text(
+                          'Kode ${room.id}',
+                          style: const TextStyle(
+                            fontSize: 11,
+                            color: Color(0xFF64748B),
+                          ),
+                        ),
                         const SizedBox(height: 3),
                         Text(
-                          '${room.building} · ${room.floor} · Kapasitas ${room.capacity} org',
+                          '${room.location} · ${room.floor} · Kapasitas ${room.capacity} org',
                           style: const TextStyle(
                             fontSize: 12,
                             color: Color(0xFF64748B),

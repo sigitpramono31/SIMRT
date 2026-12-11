@@ -221,7 +221,7 @@ class _PeminjamBookingFormTabState extends State<PeminjamBookingFormTab> {
                         (r) => DropdownMenuItem(
                           value: r.id,
                           child: Text(
-                            '${r.name} (${r.building} · ${r.capacity} org)',
+                            '${r.name} (${r.id} · ${r.location} · ${r.capacity} org)',
                             overflow: TextOverflow.ellipsis,
                           ),
                         ),

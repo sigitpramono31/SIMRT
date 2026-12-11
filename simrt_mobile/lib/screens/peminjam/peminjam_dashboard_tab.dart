@@ -233,7 +233,7 @@ class PeminjamDashboardTab extends StatelessWidget {
                                 ),
                                 const SizedBox(height: 3),
                                 Text(
-                                  '${room.building} · ${room.floor} · ${room.capacity} org',
+                                  '${room.location} · ${room.floor} · ${room.capacity} org',
                                   style: const TextStyle(
                                     fontSize: 12,
                                     color: Color(0xFF64748B),

@@ -131,7 +131,7 @@ class ApiService {
     String? start,
     String? end,
     int? minCapacity,
-    String? building,
+    String? location,
   }) {
     final query = <String, String>{};
     if (date != null) query['date'] = date;
@@ -140,7 +140,7 @@ class ApiService {
     if (minCapacity != null && minCapacity > 0) {
       query['minCapacity'] = '$minCapacity';
     }
-    if (building != null && building != 'ALL') query['building'] = building;
+    if (location != null && location != 'ALL') query['location'] = location;
 
     return _safeCall(() async {
       final res = await http

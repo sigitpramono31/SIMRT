@@ -33,18 +33,14 @@ class StatusBadge extends StatelessWidget {
   (Color, Color) _colorsFor(String status) {
     switch (status.toUpperCase()) {
       case 'TERSEDIA':
-      case 'DISETUJUI':
+      case 'DIJADWALKAN':
       case 'SELESAI':
         return (const Color(0xFFDCFCE7), const Color(0xFF166534));
-      case 'MENUNGGU':
-      case 'ANTREAN':
-        return (const Color(0xFFFEF3C7), const Color(0xFF92400E));
       case 'BERLANGSUNG':
       case 'TERISI':
       case 'SUDAH_DIPINJAM':
         return (const Color(0xFFDBEAFE), const Color(0xFF1E40AF));
       case 'RUSAK':
-      case 'DITOLAK':
       case 'DIBATALKAN':
         return (const Color(0xFFFEE2E2), const Color(0xFF991B1B));
       default:

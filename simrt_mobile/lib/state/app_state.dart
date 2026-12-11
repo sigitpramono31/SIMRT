@@ -4,7 +4,6 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../core/app_config.dart';
 import '../models/booking_history_model.dart';
 import '../models/booking_model.dart';
-import '../models/building_model.dart';
 import '../models/notification_model.dart';
 import '../models/room_model.dart';
 import '../models/user_model.dart';
@@ -21,7 +20,6 @@ class AppState extends ChangeNotifier {
   String lastLifecycleEvent = 'init';
 
   UserModel? currentUser;
-  List<BuildingModel> buildings = [];
   List<RoomModel> rooms = [];
   List<RoomModel> filteredRooms = [];
   List<BookingModel> bookings = [];
@@ -31,13 +29,14 @@ class AppState extends ChangeNotifier {
   int get unreadNotificationCount =>
       notifications.where((n) => !n.read).length;
 
-  List<String> get activeBuildingNames {
-    final fromBuildings = buildings
-        .where((b) => b.active)
-        .map((b) => b.name)
+  List<String> get availableLocations {
+    final locations = rooms
+        .map((room) => room.location)
+        .where((location) => location.isNotEmpty)
+        .toSet()
         .toList();
-    if (fromBuildings.isNotEmpty) return fromBuildings;
-    return rooms.map((r) => r.building).toSet().toList()..sort();
+    locations.sort();
+    return locations;
   }
 
   List<RoomModel> get bookableRooms =>
@@ -48,12 +47,12 @@ class AppState extends ChangeNotifier {
       .toList();
 
   int get activeBookingsCount => bookings
-      .where((b) => b.status == 'DISETUJUI' || b.status == 'BERLANGSUNG')
+      .where((b) => b.status == 'DIJADWALKAN' || b.status == 'BERLANGSUNG')
       .length;
 
   BookingModel? get nextActiveBooking {
     final active = bookings
-        .where((b) => b.status == 'BERLANGSUNG' || b.status == 'DISETUJUI')
+        .where((b) => b.status == 'BERLANGSUNG' || b.status == 'DIJADWALKAN')
         .toList()
       ..sort((a, b) {
         if (a.status == 'BERLANGSUNG' && b.status != 'BERLANGSUNG') return -1;
@@ -120,17 +119,11 @@ class AppState extends ChangeNotifier {
             active: true,
           );
 
-    buildings = const [
-      BuildingModel(code: 'GD-01', name: 'Siti Bariyah', floorCount: 4, active: true),
-      BuildingModel(code: 'GD-02', name: 'Baja', floorCount: 5, active: true),
-      BuildingModel(code: 'GD-03', name: 'Gedung Siti Moendjijah', floorCount: 9, active: true),
-    ];
-
     rooms = const [
       RoomModel(
         id: 'R-01',
         name: 'Ruangan OK',
-        building: 'Siti Bariyah',
+        location: 'Siti Bariyah',
         floor: 'Lantai 4',
         capacity: 10,
         statusCode: 'TERSEDIA',
@@ -143,7 +136,7 @@ class AppState extends ChangeNotifier {
       RoomModel(
         id: 'R-02',
         name: 'masjid',
-        building: 'Baja',
+        location: 'Baja',
         floor: 'Lantai 4',
         capacity: 80,
         statusCode: 'TERSEDIA',
@@ -156,7 +149,7 @@ class AppState extends ChangeNotifier {
       RoomModel(
         id: 'R-03',
         name: '4.4.12',
-        building: 'Gedung Siti Moendjijah',
+        location: 'Gedung Siti Moendjijah',
         floor: 'Lantai 4',
         capacity: 20,
         statusCode: 'TERSEDIA',
@@ -169,7 +162,7 @@ class AppState extends ChangeNotifier {
       RoomModel(
         id: 'R-04',
         name: 'Ruang Rapat Utama',
-        building: 'Siti Bariyah',
+        location: 'Siti Bariyah',
         floor: 'Lantai 1',
         capacity: 30,
         statusCode: 'TERSEDIA',
@@ -182,7 +175,7 @@ class AppState extends ChangeNotifier {
       RoomModel(
         id: 'R-05',
         name: 'Ruang Diskusi Medis A',
-        building: 'Siti Bariyah',
+        location: 'Siti Bariyah',
         floor: 'Lantai 1',
         capacity: 15,
         statusCode: 'TERSEDIA',
@@ -195,7 +188,7 @@ class AppState extends ChangeNotifier {
       RoomModel(
         id: 'R-06',
         name: 'Ruang Koordinasi IGD',
-        building: 'Baja',
+        location: 'Baja',
         floor: 'Lantai 1',
         capacity: 20,
         statusCode: 'TERSEDIA',
@@ -208,7 +201,7 @@ class AppState extends ChangeNotifier {
       RoomModel(
         id: 'R-07',
         name: 'Aula Pertemuan 1',
-        building: 'Gedung Siti Moendjijah',
+        location: 'Gedung Siti Moendjijah',
         floor: 'Lantai 1',
         capacity: 80,
         statusCode: 'TERSEDIA',
@@ -221,7 +214,7 @@ class AppState extends ChangeNotifier {
       RoomModel(
         id: 'R-08',
         name: 'Ruang Konsultasi Tim',
-        building: 'Gedung Siti Moendjijah',
+        location: 'Gedung Siti Moendjijah',
         floor: 'Lantai 1',
         capacity: 12,
         statusCode: 'TERSEDIA',
@@ -234,7 +227,7 @@ class AppState extends ChangeNotifier {
       RoomModel(
         id: 'R-09',
         name: 'Ruang Rapat Direksi',
-        building: 'Siti Bariyah',
+        location: 'Siti Bariyah',
         floor: 'Lantai 2',
         capacity: 25,
         statusCode: 'TERSEDIA',
@@ -247,7 +240,7 @@ class AppState extends ChangeNotifier {
       RoomModel(
         id: 'R-10',
         name: 'Ruang Diklat Keperawatan',
-        building: 'Siti Bariyah',
+        location: 'Siti Bariyah',
         floor: 'Lantai 2',
         capacity: 40,
         statusCode: 'TERSEDIA',
@@ -260,7 +253,7 @@ class AppState extends ChangeNotifier {
       RoomModel(
         id: 'R-11',
         name: 'Ruang Presentasi Kasus',
-        building: 'Baja',
+        location: 'Baja',
         floor: 'Lantai 2',
         capacity: 20,
         statusCode: 'TERSEDIA',
@@ -273,7 +266,7 @@ class AppState extends ChangeNotifier {
       RoomModel(
         id: 'R-12',
         name: 'Ruang Rapat Komite Medik',
-        building: 'Baja',
+        location: 'Baja',
         floor: 'Lantai 2',
         capacity: 18,
         statusCode: 'TERSEDIA',
@@ -286,7 +279,7 @@ class AppState extends ChangeNotifier {
       RoomModel(
         id: 'R-13',
         name: 'Ruang Seminar 2A',
-        building: 'Gedung Siti Moendjijah',
+        location: 'Gedung Siti Moendjijah',
         floor: 'Lantai 2',
         capacity: 50,
         statusCode: 'TERSEDIA',
@@ -311,7 +304,7 @@ class AppState extends ChangeNotifier {
         startTime: '09:00',
         endTime: '11:00',
         urgency: 'RUTIN',
-        status: 'DISETUJUI',
+        status: 'DIJADWALKAN',
         note: 'Evaluasi layanan mingguan (Mode Demo)',
       ),
       const BookingModel(
@@ -336,8 +329,8 @@ class AppState extends ChangeNotifier {
         BookingHistoryModel(
           eventType: 'STATUS',
           fromStatus: '',
-          toStatus: 'DISETUJUI',
-          description: 'Peminjaman otomatis dikonfirmasi saat jadwal dibuat.',
+          toStatus: 'DIJADWALKAN',
+          description: 'Peminjaman langsung dijadwalkan saat dibuat.',
           actorName: 'Staf Peminjam',
           actorNip: 'peminjam',
           actorRole: 'PEMINJAM',
@@ -426,7 +419,6 @@ class AppState extends ChangeNotifier {
     isDemoMode = false;
     api.authToken = null;
     currentUser = null;
-    buildings = [];
     rooms = [];
     filteredRooms = [];
     bookings = [];
@@ -470,14 +462,6 @@ class AppState extends ChangeNotifier {
       );
       final fetchedNotifs = await api.fetchNotifications(user.nip);
 
-      List<BuildingModel> fetchedBuildings = buildings;
-      try {
-        fetchedBuildings = await api.fetchBuildings();
-      } catch (_) {
-        // Fallback otomatis memakai daftar gedung dari rooms jika /buildings belum tersedia
-      }
-
-      buildings = fetchedBuildings;
       rooms = fetchedRooms;
       filteredRooms = List<RoomModel>.from(fetchedRooms);
       bookings = fetchedBookings;
@@ -498,12 +482,12 @@ class AppState extends ChangeNotifier {
     required String start,
     required String end,
     required int minCapacity,
-    required String building,
+    required String location,
   }) async {
     if (isDemoMode) {
       filteredRooms = rooms.where((r) {
         if (r.capacity < minCapacity) return false;
-        if (building != 'ALL' && r.building != building) return false;
+        if (location != 'ALL' && r.location != location) return false;
         return true;
       }).toList();
       notifyListeners();
@@ -519,7 +503,7 @@ class AppState extends ChangeNotifier {
         start: start,
         end: end,
         minCapacity: minCapacity,
-        building: building,
+        location: location,
       );
       return null;
     } catch (e) {
@@ -561,7 +545,7 @@ class AppState extends ChangeNotifier {
         startTime: startTime,
         endTime: endTime,
         urgency: urgency,
-        status: 'DISETUJUI',
+        status: 'DIJADWALKAN',
         note: note.trim(),
       );
       bookings = [created, ...bookings];
@@ -569,8 +553,8 @@ class AppState extends ChangeNotifier {
         BookingHistoryModel(
           eventType: 'STATUS',
           fromStatus: '',
-          toStatus: 'DISETUJUI',
-          description: 'Peminjaman otomatis dikonfirmasi saat jadwal dibuat.',
+          toStatus: 'DIJADWALKAN',
+          description: 'Peminjaman langsung dijadwalkan saat dibuat.',
           actorName: user.fullName,
           actorNip: user.nip,
           actorRole: user.role,
@@ -644,7 +628,7 @@ class AppState extends ChangeNotifier {
       _demoHistories[bookingId] = [
         BookingHistoryModel(
           eventType: 'STATUS',
-          fromStatus: 'DISETUJUI',
+          fromStatus: 'DIJADWALKAN',
           toStatus: 'DIBATALKAN',
           description: 'Peminjaman dibatalkan oleh peminjam (Mode Demo).',
           actorName: user.fullName,

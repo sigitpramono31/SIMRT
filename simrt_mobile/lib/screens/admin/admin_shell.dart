@@ -75,7 +75,7 @@ class _AdminShellState extends State<AdminShell> {
 
   Widget _buildBody() {
     final scheduledBookings = widget.appState.bookings
-        .where((b) => b.status == 'DISETUJUI' || b.status == 'BERLANGSUNG')
+        .where((b) => b.status == 'DIJADWALKAN' || b.status == 'BERLANGSUNG')
         .toList()
       ..sort((a, b) {
         final dateComparison = a.date.compareTo(b.date);
@@ -100,10 +100,10 @@ class _AdminShellState extends State<AdminShell> {
                   ),
                   const SizedBox(height: 8),
                   Text(
-                    'Jadwal terkonfirmasi/berlangsung: ${scheduledBookings.length}',
+                    'Jadwal aktif: ${scheduledBookings.length}',
                   ),
                   Text('Total ruangan: ${widget.appState.rooms.length}'),
-                  Text('Total pengajuan: ${widget.appState.bookings.length}'),
+                  Text('Total peminjaman: ${widget.appState.bookings.length}'),
                 ],
               ),
             ),
@@ -117,7 +117,7 @@ class _AdminShellState extends State<AdminShell> {
         return ListView(
           padding: const EdgeInsets.all(24),
           children: const [
-            Center(child: Text('Belum ada jadwal terkonfirmasi.')),
+            Center(child: Text('Belum ada jadwal peminjaman.')),
           ],
         );
       }
@@ -171,7 +171,7 @@ class _AdminShellState extends State<AdminShell> {
         return Card(
           child: ListTile(
             title: Text(room.name),
-            subtitle: Text('${room.building} · ${room.floor}'),
+            subtitle: Text('${room.location} · ${room.floor}'),
             trailing: StatusBadge(
               label: room.maintenanceMode ? 'Maintenance' : room.statusLabel,
               code: room.maintenanceMode ? 'RUSAK' : room.statusCode,

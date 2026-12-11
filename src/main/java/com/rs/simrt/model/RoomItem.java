@@ -20,10 +20,10 @@ public class RoomItem implements Serializable {
     private String maintenanceReason;
     private List<String> managers = new ArrayList<>();
 
-    public RoomItem(String id, String name, String building, String floor, int capacity) {
+    public RoomItem(String id, String name, String location, String floor, int capacity) {
         this.id = id;
         this.name = name;
-        this.building = building;
+        this.building = location;
         this.floor = floor;
         this.capacity = capacity;
         this.statusCode = "TERSEDIA";
@@ -38,6 +38,8 @@ public class RoomItem implements Serializable {
     public void setName(String name) { this.name = name; }
     public String getBuilding() { return building; }
     public void setBuilding(String building) { this.building = building; }
+    public String getLocation() { return building; }
+    public void setLocation(String location) { this.building = location; }
     public String getFloor() { return floor; }
     public void setFloor(String floor) { this.floor = floor; }
     public int getCapacity() { return capacity; }
