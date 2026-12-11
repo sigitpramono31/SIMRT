@@ -16,6 +16,24 @@
         <listener-class>com.rs.simrt.config.BookingHistoryRetentionListener</listener-class>
     </listener>
 
+    <filter>
+        <filter-name>apiCorsFilter</filter-name>
+        <filter-class>com.rs.simrt.api.CorsFilter</filter-class>
+    </filter>
+    <filter-mapping>
+        <filter-name>apiCorsFilter</filter-name>
+        <url-pattern>/api/*</url-pattern>
+    </filter-mapping>
+
+    <servlet>
+        <servlet-name>simrtApi</servlet-name>
+        <servlet-class>com.rs.simrt.api.ApiServlet</servlet-class>
+    </servlet>
+    <servlet-mapping>
+        <servlet-name>simrtApi</servlet-name>
+        <url-pattern>/api/*</url-pattern>
+    </servlet-mapping>
+
     <!-- Servlet Utama Halaman .zul -->
     <servlet>
         <description>The ZK loader for ZUML pages</description>

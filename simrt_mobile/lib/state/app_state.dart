@@ -74,9 +74,15 @@ class AppState extends ChangeNotifier {
     final savedUser = prefs.getString(AppConfig.prefUserJson);
     if (savedUser != null && savedUser.isNotEmpty) {
       try {
-        currentUser = UserModel.fromJson(
+        final restoredUser = UserModel.fromJson(
           jsonDecode(savedUser) as Map<String, dynamic>,
         );
+        if (restoredUser.accessToken.isNotEmpty) {
+          currentUser = restoredUser;
+          api.authToken = restoredUser.accessToken;
+        } else {
+          await prefs.remove(AppConfig.prefUserJson);
+        }
       } catch (_) {
         await prefs.remove(AppConfig.prefUserJson);
       }
@@ -93,6 +99,7 @@ class AppState extends ChangeNotifier {
   /// Mode Preview Demo sementara (offline) sebelum REST API backend aktif
   void enterDemoMode({bool asAdmin = false}) {
     isDemoMode = true;
+    api.authToken = null;
     loading = false;
     submitting = false;
     errorMessage = null;
@@ -385,6 +392,7 @@ class AppState extends ChangeNotifier {
 
   Future<bool> login(String username, String password) async {
     isDemoMode = false;
+    api.authToken = null;
     loading = true;
     errorMessage = null;
     notifyListeners();
@@ -407,7 +415,16 @@ class AppState extends ChangeNotifier {
   }
 
   Future<void> logout() async {
+    String? logoutError;
+    if (!isDemoMode) {
+      try {
+        await api.logout();
+      } on ApiException catch (e) {
+        logoutError = e.message;
+      }
+    }
     isDemoMode = false;
+    api.authToken = null;
     currentUser = null;
     buildings = [];
     rooms = [];
@@ -415,7 +432,7 @@ class AppState extends ChangeNotifier {
     bookings = [];
     notifications = [];
     _demoHistories.clear();
-    errorMessage = null;
+    errorMessage = logoutError;
     final prefs = await SharedPreferences.getInstance();
     await prefs.remove(AppConfig.prefUserJson);
     notifyListeners();

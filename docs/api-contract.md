@@ -4,6 +4,8 @@ Dokumen ini menjadi **antarmuka integrasi (CPMK-TIO5023-2)** antara:
 - **Backend Java (Anggota 1):** Apache Tomcat 9 (`http://<host>:8080/SIMRT/api/*`) menggunakan [`SimrtRoomStore.java`](../src/main/java/com/rs/simrt/service/SimrtRoomStore.java) & MySQL `db_simrt` (sudah termasuk migrasi `V20261210__personalize_bookings_and_notifications.sql`).
 - **Mobile Flutter (Anggota 2 & Anggota 1):** `simrt_mobile/` melalui HTTP JSON.
 
+> **Status implementasi:** Servlet REST dan filter CORS kini dipetakan pada `/api/*`. Endpoint perubahan maintenance masih berupa kontrak dan belum tersedia di mobile. Build serta uji runtime perlu dijalankan sebelum endpoint dianggap siap digunakan.
+
 ---
 
 ## 1. Konvensi Umum
@@ -13,9 +15,11 @@ Dokumen ini menjadi **antarmuka integrasi (CPMK-TIO5023-2)** antara:
   - HP Fisik (1 Wi-Fi): `http://<IP-Laptop>:8080/SIMRT/api`
   - Web / Desktop lokal: `http://localhost:8080/SIMRT/api`
 - **Format Body & Response:** `Content-Type: application/json; charset=UTF-8`
-- **CORS Header Wajib (`CorsFilter`):**
-  - `Access-Control-Allow-Origin: *`
-  - `Access-Control-Allow-Methods: GET, POST, PUT, DELETE, OPTIONS`
+- **Autentikasi:** Semua endpoint selain `GET /api/health` dan `POST /api/auth/login` memerlukan `Authorization: Bearer <token>`. Token berlaku 12 jam dan disimpan di memori server; restart Tomcat mengharuskan pengguna login ulang.
+- **Identitas:** NIP, nama, dan role untuk aksi ditentukan dari token server. Field identitas dalam body atau query tidak digunakan untuk memberikan hak akses.
+- **CORS Header (`CorsFilter`):**
+  - Origin localhost diizinkan untuk development. Origin lain harus dicantumkan di `SIMRT_CORS_ORIGINS`, dipisahkan koma.
+  - `Access-Control-Allow-Methods: GET, POST, PUT, OPTIONS`
   - `Access-Control-Allow-Headers: Content-Type, Authorization`
 - **Envelope Respons Standar:**
   ```json
@@ -38,6 +42,10 @@ Dokumen ini menjadi **antarmuka integrasi (CPMK-TIO5023-2)** antara:
 
 ## 2. Daftar Endpoint
 
+### 0. Status Server
+#### `GET /api/health`
+Tidak memerlukan token. Menguji koneksi database dan mengembalikan `data: { "status": "UP" }` jika server serta MySQL dapat diakses.
+
 ### A. Autentikasi
 #### `POST /api/auth/login`
 Memanggil `SimrtRoomStore.authenticate(username, password)`.
@@ -58,11 +66,15 @@ Memanggil `SimrtRoomStore.authenticate(username, password)`.
       "fullName": "Staf Peminjam",
       "unit": "Unit Pelayanan",
       "role": "PEMINJAM",
-      "active": true
+      "active": true,
+      "token": "<access-token>"
     }
   }
   ```
 - **Error `401 Unauthorized`:** Akun tidak ditemukan, nonaktif, atau kata sandi salah.
+
+#### `POST /api/auth/logout`
+Memerlukan token. Mencabut token aktif; request berikutnya dengan token tersebut mendapat `401 Unauthorized`.
 
 ---
 
@@ -72,7 +84,7 @@ Memanggil `SimrtRoomStore.getAllBuildings()`.
 - **Response `200 OK`:** Array `[{ "code", "name", "floorCount", "active" }]`.
 
 #### `GET /api/rooms`
-Memanggil `SimrtRoomStore.getRoomsWithEvaluatedStatus(...)` (jika query filter dikirim) atau `getRoomsWithCurrentStatus(...)` (jika tanpa parameter).
+Memanggil `SimrtRoomStore.getRoomsWithEvaluatedStatus(...)`, lalu menerapkan filter gedung dan kapasitas.
 - **Query Params (opsional):**
   - `date` (`YYYY-MM-DD`, default hari ini)
   - `start` (`HH:mm`, default jam sekarang)
@@ -102,7 +114,7 @@ Memanggil `SimrtRoomStore.getRoomsWithEvaluatedStatus(...)` (jika query filter d
   }
   ```
 
-#### `PUT /api/rooms/maintenance` *(Admin)*
+#### `PUT /api/rooms/maintenance` *(kontrak saja, belum diimplementasikan)*
 Memanggil `setRoomMaintenance(roomId, reason)` atau `clearRoomMaintenance(roomId)`.
 - **Request:**
   ```json
@@ -117,8 +129,8 @@ Memanggil `setRoomMaintenance(roomId, reason)` atau `clearRoomMaintenance(roomId
 
 ### C. Peminjaman (Bookings — Auto-Konfirmasi `"Terjadwal"` & Berbasis NIP)
 #### `GET /api/bookings`
-- Jika query `borrowerNip` dikirim → memanggil `SimrtRoomStore.getBookingsByBorrowerNip(borrowerNip)`.
-- Jika tanpa `borrowerNip` (Admin) → memanggil `SimrtRoomStore.getAllBookings()`.
+- Peminjam selalu mendapat booking miliknya berdasarkan token.
+- Admin mendapat semua booking; admin dapat memakai `borrowerNip` untuk filter.
 - **Query Params (opsional):** `borrowerNip`, `roomId`, `status`
 - **Response `200 OK`:**
   ```json
@@ -147,6 +159,7 @@ Memanggil `setRoomMaintenance(roomId, reason)` atau `clearRoomMaintenance(roomId
 
 #### `POST /api/bookings`
 Memanggil `SimrtRoomStore.addBooking(item, borrowerNip, borrowerName, actorRole)` yang otomatis mengecek lock ruangan, status maintenance, bentrok jadwal, mencatat `booking_status_history`, dan mengirim notifikasi personal ke `borrowerNip`.
+- Identitas peminjam dan role diambil dari token; field identitas dalam body diabaikan.
 - **Request:**
   ```json
   {
@@ -168,6 +181,7 @@ Memanggil `SimrtRoomStore.addBooking(item, borrowerNip, borrowerName, actorRole)
 #### `PUT /api/bookings/action`
 Menangani pembatalan jadwal oleh peminjam pemilik jadwal (`DISETUJUI` atau `BERLANGSUNG`):
 - Memanggil `SimrtRoomStore.cancelBookingForUser(bookingId, borrowerNip, actorName, actorRole, reason)`.
+- Hanya aksi `CANCEL` yang tersedia; NIP, nama aktor, dan role diambil dari token.
 - **Request:**
   ```json
   {
@@ -180,23 +194,16 @@ Menangani pembatalan jadwal oleh peminjam pemilik jadwal (`DISETUJUI` atau `BERL
   }
   ```
 
-#### `GET /api/bookings/history?bookingId=BK-594089&borrowerNip=peminjam`
-- Jika `borrowerNip` dikirim (Peminjam) → memanggil `SimrtRoomStore.getBookingHistoryForBorrower(bookingId, borrowerNip)`.
-- Jika tanpa `borrowerNip` (Admin) → memanggil `SimrtRoomStore.getBookingHistory(bookingId)`.
+#### `GET /api/bookings/history?bookingId=BK-594089`
+- Peminjam hanya dapat melihat riwayat booking miliknya; Admin dapat melihat semua riwayat. Hak akses ditentukan dari token, bukan query `borrowerNip`.
 - **Response `200 OK`:** Array `[{ "eventType", "fromStatus", "toStatus", "description", "actorName", "actorNip", "actorRole", "changedAt" }]`.
 
 ---
 
 ### D. Notifikasi Personal (Berbasis `recipient_nip`)
-#### `GET /api/notifications?nip=peminjam`
-Memanggil `SimrtRoomStore.getNotificationsForUser(nip)`.
+#### `GET /api/notifications`
+Memanggil `SimrtRoomStore.getNotificationsForUser(nip)` memakai NIP pada token.
 - **Response `200 OK`:** Array `[{ "id", "targetRole", "title", "message", "timeLabel", "category", "read" }]`.
 
 #### `POST /api/notifications/read`
-Memanggil `SimrtRoomStore.markAllNotificationsRead(nip)`.
-- **Request:**
-  ```json
-  {
-    "nip": "peminjam"
-  }
-  ```
+Memanggil `SimrtRoomStore.markAllNotificationsRead(nip)` memakai NIP pada token. Body tidak diperlukan.

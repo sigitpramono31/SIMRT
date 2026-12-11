@@ -39,7 +39,7 @@ flowchart LR
 ```
 
 ### Alasan Pemilihan Arsitektur
-1. **Satu sumber kebenaran (*Single Source of Truth*):** Aplikasi mobile dan web SIMRT berbagi satu class logika bisnis ([`SimrtRoomStore.java`](../src/main/java/com/rs/simrt/service/SimrtRoomStore.java)) dan satu database `db_simrt`, sehingga aturan bentrok jadwal, persetujuan prioritas, serta mode maintenance ruangan selalu konsisten.
+1. **Satu sumber kebenaran (*Single Source of Truth*):** Aplikasi mobile dan web SIMRT dirancang berbagi satu class logika bisnis ([`SimrtRoomStore.java`](../src/main/java/com/rs/simrt/service/SimrtRoomStore.java)) dan satu database `db_simrt`, sehingga pemeriksaan bentrok, konfirmasi otomatis, serta status maintenance ruangan berasal dari server yang sama.
 2. **Strategi Multiplatform (Flutter):** Satu basis kode Dart di `simrt_mobile/` dapat di-build menjadi **APK Android** sekaligus **Web** tanpa duplikasi kode UI.
 3. **Pemisahan Tanggung Jawab (Modular Layered Architecture):**
    - `core/` — konfigurasi URL server, tema, dan helper format tanggal/jam 24 jam.
@@ -83,7 +83,7 @@ stateDiagram-v2
 | Fase Siklus Hidup | Implementasi Kode | Dampak Fungsional bagi Pengguna |
 | :--- | :--- | :--- |
 | **Inisialisasi (`initState`)** | [`main.dart`](../simrt_mobile/lib/main.dart) baris 27–31 | Mendaftarkan observer `WidgetsBinding.instance.addObserver(this)` dan memanggil `_appState.bootstrap()` untuk memulihkan URL server & sesi login. |
-| **Kembali Aktif (`resumed`)** | [`main.dart`](../simrt_mobile/lib/main.dart) baris 34–37 & [`app_state.dart`](../simrt_mobile/lib/state/app_state.dart) baris 139–146 | Saat pengguna kembali membuka aplikasi dari background, sistem otomatis memanggil `refreshAllData(silent: true)` agar status ruangan, hasil persetujuan Admin, dan notifikasi langsung mutakhir tanpa perlu logout. |
+| **Kembali Aktif (`resumed`)** | [`main.dart`](../simrt_mobile/lib/main.dart) baris 34–37 & [`app_state.dart`](../simrt_mobile/lib/state/app_state.dart) baris 139–146 | Saat pengguna kembali membuka aplikasi dari background, sistem otomatis memanggil `refreshAllData(silent: true)` agar jadwal terkonfirmasi, status ruangan, dan notifikasi diperbarui tanpa perlu logout. |
 | **Tidak Aktif / Background (`inactive`, `paused`)** | [`app_state.dart`](../simrt_mobile/lib/state/app_state.dart) baris 139–146 | Mencatat status siklus hidup terakhir (`lastLifecycleEvent`) tanpa menghapus sesi lokal dan tanpa memicu request jaringan yang boros baterai. |
 | **Pembersihan (`dispose`)** | [`main.dart`](../simrt_mobile/lib/main.dart) baris 40–44 | Melepas `WidgetsBindingObserver` dan memanggil `_appState.dispose()` untuk mencegah kebocoran memori (*memory leak*). |
 
@@ -103,7 +103,7 @@ sequenceDiagram
     F->>F: "Validasi client (jam selesai > mulai, bukan waktu lampau)"
     F->>S: "submitBooking(...)"
     S->>B: "POST /SIMRT/api/bookings (JSON)"
-    B->>D: "Cek maintenance & bentrok -> INSERT bookings + booking_status_history + notifications"
+    B->>D: "Cek maintenance & bentrok -> INSERT booking terkonfirmasi + booking_status_history + notifications"
     D-->>B: "Commit berhasil"
     B-->>S: "HTTP 201 { success: true, data: Booking }"
     S->>B: "refreshAllData(silent: true)"

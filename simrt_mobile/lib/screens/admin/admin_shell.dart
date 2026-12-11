@@ -18,7 +18,7 @@ class _AdminShellState extends State<AdminShell> {
 
   @override
   Widget build(BuildContext context) {
-    final titles = ['Dashboard Admin', 'Persetujuan', 'Ruangan & Maintenance'];
+    final titles = ['Dashboard Admin', 'Jadwal', 'Status Ruangan'];
 
     return Scaffold(
       appBar: AppBar(
@@ -59,13 +59,13 @@ class _AdminShellState extends State<AdminShell> {
             label: 'Dashboard',
           ),
           NavigationDestination(
-            icon: Icon(Icons.check_circle_outline),
-            selectedIcon: Icon(Icons.check_circle),
-            label: 'Persetujuan',
+            icon: Icon(Icons.event_available_outlined),
+            selectedIcon: Icon(Icons.event_available),
+            label: 'Jadwal',
           ),
           NavigationDestination(
-            icon: Icon(Icons.build_outlined),
-            selectedIcon: Icon(Icons.build),
+            icon: Icon(Icons.meeting_room_outlined),
+            selectedIcon: Icon(Icons.meeting_room),
             label: 'Ruangan',
           ),
         ],
@@ -74,9 +74,15 @@ class _AdminShellState extends State<AdminShell> {
   }
 
   Widget _buildBody() {
-    final pending = widget.appState.bookings
-        .where((b) => b.status == 'MENUNGGU')
-        .toList();
+    final scheduledBookings = widget.appState.bookings
+        .where((b) => b.status == 'DISETUJUI' || b.status == 'BERLANGSUNG')
+        .toList()
+      ..sort((a, b) {
+        final dateComparison = a.date.compareTo(b.date);
+        return dateComparison != 0
+            ? dateComparison
+            : a.startTime.compareTo(b.startTime);
+      });
 
     if (_index == 0) {
       return ListView(
@@ -93,7 +99,9 @@ class _AdminShellState extends State<AdminShell> {
                     style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700),
                   ),
                   const SizedBox(height: 8),
-                  Text('Antrean menunggu persetujuan: ${pending.length}'),
+                  Text(
+                    'Jadwal terkonfirmasi/berlangsung: ${scheduledBookings.length}',
+                  ),
                   Text('Total ruangan: ${widget.appState.rooms.length}'),
                   Text('Total pengajuan: ${widget.appState.bookings.length}'),
                 ],
@@ -105,20 +113,20 @@ class _AdminShellState extends State<AdminShell> {
     }
 
     if (_index == 1) {
-      if (pending.isEmpty) {
+      if (scheduledBookings.isEmpty) {
         return ListView(
           padding: const EdgeInsets.all(24),
           children: const [
-            Center(child: Text('Tidak ada pengajuan yang menunggu persetujuan.')),
+            Center(child: Text('Belum ada jadwal terkonfirmasi.')),
           ],
         );
       }
       return ListView.separated(
         padding: const EdgeInsets.all(16),
-        itemCount: pending.length,
+        itemCount: scheduledBookings.length,
         separatorBuilder: (_, _) => const SizedBox(height: 10),
         itemBuilder: (_, i) {
-          final b = pending[i];
+          final b = scheduledBookings[i];
           return Card(
             child: ListTile(
               title: Text(b.title),
@@ -133,12 +141,33 @@ class _AdminShellState extends State<AdminShell> {
       );
     }
 
+    if (widget.appState.rooms.isEmpty) {
+      return ListView(
+        padding: const EdgeInsets.all(16),
+        children: const [
+          Text(
+            'Status ruangan hanya untuk pemantauan. Pengaturan maintenance belum tersedia di aplikasi mobile.',
+          ),
+          SizedBox(height: 16),
+          Center(child: Text('Belum ada data ruangan.')),
+        ],
+      );
+    }
+
     return ListView.separated(
       padding: const EdgeInsets.all(16),
-      itemCount: widget.appState.rooms.length,
+      itemCount: widget.appState.rooms.length + 1,
       separatorBuilder: (_, _) => const SizedBox(height: 10),
       itemBuilder: (_, i) {
-        final room = widget.appState.rooms[i];
+        if (i == 0) {
+          return const Padding(
+            padding: EdgeInsets.only(bottom: 4),
+            child: Text(
+              'Status ruangan hanya untuk pemantauan. Pengaturan maintenance belum tersedia di aplikasi mobile.',
+            ),
+          );
+        }
+        final room = widget.appState.rooms[i - 1];
         return Card(
           child: ListTile(
             title: Text(room.name),

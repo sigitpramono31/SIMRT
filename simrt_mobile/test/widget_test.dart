@@ -6,6 +6,7 @@ import 'package:simrt_mobile/main.dart';
 import 'package:simrt_mobile/models/booking_model.dart';
 import 'package:simrt_mobile/models/room_model.dart';
 import 'package:simrt_mobile/models/user_model.dart';
+import 'package:simrt_mobile/screens/admin/admin_shell.dart';
 import 'package:simrt_mobile/screens/peminjam/peminjam_shell.dart';
 import 'package:simrt_mobile/state/app_state.dart';
 
@@ -96,5 +97,88 @@ void main() {
     expect(find.text('Terjadwal'), findsOneWidget);
     expect(find.text('Riwayat'), findsOneWidget);
     expect(find.text('Batalkan'), findsOneWidget);
+  });
+
+  testWidgets('Admin memantau jadwal terkonfirmasi tanpa antrean persetujuan',
+      (tester) async {
+    final state = AppState()
+      ..initialized = true
+      ..currentUser = const UserModel(
+        nip: 'admin',
+        fullName: 'Administrator Sistem',
+        unit: 'Instalasi SIMRS & IT',
+        role: 'ADMIN',
+        active: true,
+      )
+      ..rooms = const [
+        RoomModel(
+          id: 'R-01',
+          name: 'Ruangan OK',
+          building: 'Siti Bariyah',
+          floor: 'Lantai 4',
+          capacity: 10,
+          statusCode: 'TERSEDIA',
+          statusLabel: 'Tersedia',
+          statusDetail: 'Belum ada peminjam',
+          maintenanceMode: false,
+          maintenanceReason: '',
+          managers: ['Pengelola Fasilitas'],
+        ),
+      ]
+      ..bookings = const [
+        BookingModel(
+          id: 'BK-200',
+          roomId: 'R-01',
+          roomName: 'Ruangan OK',
+          borrowerNip: 'peminjam',
+          borrowerName: 'Staf Peminjam',
+          title: 'Rapat Terjadwal',
+          date: '2026-12-11',
+          startTime: '09:00',
+          endTime: '10:00',
+          urgency: 'RUTIN',
+          status: 'DISETUJUI',
+          note: '',
+        ),
+        BookingModel(
+          id: 'BK-201',
+          roomId: 'R-01',
+          roomName: 'Ruangan OK',
+          borrowerNip: 'peminjam',
+          borrowerName: 'Staf Peminjam',
+          title: 'Pengajuan Lama',
+          date: '2026-12-12',
+          startTime: '09:00',
+          endTime: '10:00',
+          urgency: 'RUTIN',
+          status: 'MENUNGGU',
+          note: '',
+        ),
+      ];
+
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.lightTheme,
+        home: AdminShell(appState: state),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Jadwal terkonfirmasi/berlangsung: 1'), findsOneWidget);
+    expect(find.text('Persetujuan'), findsNothing);
+
+    await tester.tap(find.text('Jadwal').last);
+    await tester.pumpAndSettle();
+    expect(find.text('Rapat Terjadwal'), findsOneWidget);
+    expect(find.text('Pengajuan Lama'), findsNothing);
+
+    await tester.tap(find.text('Ruangan').last);
+    await tester.pumpAndSettle();
+    expect(
+      find.text(
+        'Status ruangan hanya untuk pemantauan. Pengaturan maintenance belum tersedia di aplikasi mobile.',
+      ),
+      findsOneWidget,
+    );
   });
 }

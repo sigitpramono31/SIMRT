@@ -4,6 +4,7 @@ class UserModel {
   final String unit;
   final String role; // PEMINJAM, ADMIN, PENGELOLA
   final bool active;
+  final String accessToken;
 
   const UserModel({
     required this.nip,
@@ -11,6 +12,7 @@ class UserModel {
     required this.unit,
     required this.role,
     required this.active,
+    this.accessToken = '',
   });
 
   bool get isAdmin => role.toUpperCase() == 'ADMIN';
@@ -28,6 +30,7 @@ class UserModel {
       unit: (json['unit'] ?? '').toString(),
       role: (json['role'] ?? 'PEMINJAM').toString(),
       active: json['active'] == true || json['active'] == 1,
+      accessToken: (json['token'] ?? json['accessToken'] ?? '').toString(),
     );
   }
 
@@ -37,5 +40,6 @@ class UserModel {
         'unit': unit,
         'role': role,
         'active': active,
+        'token': accessToken,
       };
 }

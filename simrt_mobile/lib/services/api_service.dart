@@ -21,6 +21,7 @@ class ApiException implements Exception {
 class ApiService {
   String baseUrl;
   final Duration timeout;
+  String? authToken;
 
   ApiService({
     required this.baseUrl,
@@ -30,6 +31,16 @@ class ApiService {
   Uri _uri(String path, [Map<String, String>? query]) {
     final normalized = baseUrl.replaceAll(RegExp(r'/+$'), '');
     return Uri.parse('$normalized$path').replace(queryParameters: query);
+  }
+
+  Map<String, String> _headers({bool json = false}) {
+    final headers = <String, String>{'Accept': 'application/json'};
+    if (json) headers['Content-Type'] = 'application/json; charset=UTF-8';
+    final token = authToken;
+    if (token != null && token.isNotEmpty) {
+      headers['Authorization'] = 'Bearer $token';
+    }
+    return headers;
   }
 
   Map<String, dynamic> _decodeEnvelope(http.Response response) {
@@ -76,18 +87,37 @@ class ApiService {
       final res = await http
           .post(
             _uri('/auth/login'),
-            headers: {'Content-Type': 'application/json; charset=UTF-8'},
+            headers: _headers(json: true),
             body: jsonEncode({'username': username, 'password': password}),
           )
           .timeout(timeout);
       final env = _decodeEnvelope(res);
-      return UserModel.fromJson(env['data'] as Map<String, dynamic>);
+      final user = UserModel.fromJson(env['data'] as Map<String, dynamic>);
+      authToken = user.accessToken;
+      return user;
     });
+  }
+
+  Future<void> logout() async {
+    final token = authToken;
+    if (token == null || token.isEmpty) return;
+    try {
+      await _safeCall(() async {
+        final res = await http
+            .post(_uri('/auth/logout'), headers: _headers())
+            .timeout(timeout);
+        _decodeEnvelope(res);
+      });
+    } finally {
+      authToken = null;
+    }
   }
 
   Future<List<BuildingModel>> fetchBuildings() {
     return _safeCall(() async {
-      final res = await http.get(_uri('/buildings')).timeout(timeout);
+      final res = await http
+          .get(_uri('/buildings'), headers: _headers())
+          .timeout(timeout);
       final env = _decodeEnvelope(res);
       final list = (env['data'] as List<dynamic>? ?? const []);
       return list
@@ -114,7 +144,10 @@ class ApiService {
 
     return _safeCall(() async {
       final res = await http
-          .get(_uri('/rooms', query.isEmpty ? null : query))
+          .get(
+            _uri('/rooms', query.isEmpty ? null : query),
+            headers: _headers(),
+          )
           .timeout(timeout);
       final env = _decodeEnvelope(res);
       final list = (env['data'] as List<dynamic>? ?? const []);
@@ -136,7 +169,10 @@ class ApiService {
 
     return _safeCall(() async {
       final res = await http
-          .get(_uri('/bookings', query.isEmpty ? null : query))
+          .get(
+            _uri('/bookings', query.isEmpty ? null : query),
+            headers: _headers(),
+          )
           .timeout(timeout);
       final env = _decodeEnvelope(res);
       final list = (env['data'] as List<dynamic>? ?? const []);
@@ -162,7 +198,7 @@ class ApiService {
       final res = await http
           .post(
             _uri('/bookings'),
-            headers: {'Content-Type': 'application/json; charset=UTF-8'},
+            headers: _headers(json: true),
             body: jsonEncode({
               'roomId': roomId,
               'borrowerNip': borrowerNip,
@@ -193,7 +229,7 @@ class ApiService {
       final res = await http
           .put(
             _uri('/bookings/action'),
-            headers: {'Content-Type': 'application/json; charset=UTF-8'},
+            headers: _headers(json: true),
             body: jsonEncode({
               'bookingId': bookingId,
               'action': 'CANCEL',
@@ -217,7 +253,7 @@ class ApiService {
 
     return _safeCall(() async {
       final res = await http
-          .get(_uri('/bookings/history', query))
+          .get(_uri('/bookings/history', query), headers: _headers())
           .timeout(timeout);
       final env = _decodeEnvelope(res);
       final list = (env['data'] as List<dynamic>? ?? const []);
@@ -230,7 +266,7 @@ class ApiService {
   Future<List<NotificationModel>> fetchNotifications(String nip) {
     return _safeCall(() async {
       final res = await http
-          .get(_uri('/notifications', {'nip': nip}))
+          .get(_uri('/notifications', {'nip': nip}), headers: _headers())
           .timeout(timeout);
       final env = _decodeEnvelope(res);
       final list = (env['data'] as List<dynamic>? ?? const []);
@@ -245,7 +281,7 @@ class ApiService {
       final res = await http
           .post(
             _uri('/notifications/read'),
-            headers: {'Content-Type': 'application/json; charset=UTF-8'},
+            headers: _headers(json: true),
             body: jsonEncode({'nip': nip}),
           )
           .timeout(timeout);

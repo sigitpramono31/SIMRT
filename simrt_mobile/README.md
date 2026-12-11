@@ -27,7 +27,7 @@ simrt_mobile/
 │   └── screens/
 │       ├── login_screen.dart # Layar Login + Atur Alamat Server — Anggota 2
 │       ├── peminjam/         # Modul Peminjam (Dashboard, Ruangan, Ajukan, Pengajuan) — Anggota 2
-│       └── admin/            # Modul Admin (Dashboard, Persetujuan, Maintenance) — Anggota 1
+│       └── admin/            # Modul Admin (Dashboard, Jadwal, Status Ruangan baca-saja) — Anggota 1
 └── test/                     # Widget & unit test — Bersama
 ```
 
@@ -53,11 +53,51 @@ Pastikan alat berikut sudah terpasang di laptop:
    Tekan `y` lalu `Enter` untuk menyetujui semua lisensi.
 4. **Backend SIMRT Berjalan Lokal:**
    - MySQL (XAMPP / Laragon) aktif dengan database `db_simrt` sudah di-import dari `db_simrt.sql`.
-   - Proyek Java `SIMRT` berjalan di **NetBeans + Apache Tomcat 9** (`http://localhost:8080/SIMRT`) dan endpoint `/api/*` sudah aktif.
+   - Proyek Java `SIMRT` sudah di-build dan di-deploy ke **Apache Tomcat 9** (`http://localhost:8080/SIMRT`).
+
+## 3. Build & Jalankan Backend REST API
+
+Dari root proyek Java `SIMRT`, build WAR:
+
+```powershell
+mvn clean package
+```
+
+Deploy `target\SIMRT.war` ke folder `webapps` Tomcat 9, lalu jalankan Tomcat. Konfigurasi default database adalah `localhost:3306/db_simrt`, user `root`, password kosong. Jika konfigurasi MySQL berbeda, atur environment variable sebelum Tomcat dijalankan:
+
+```powershell
+$env:SIMRT_DB_URL = 'jdbc:mysql://localhost:3306/db_simrt?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=Asia/Jakarta'
+$env:SIMRT_DB_USER = 'root'
+$env:SIMRT_DB_PASSWORD = 'password-mysql-anda'
+```
+
+Jika `CATALINA_HOME` sudah menunjuk ke instalasi Tomcat, deploy WAR dengan:
+
+```powershell
+Copy-Item .\target\SIMRT.war "$env:CATALINA_HOME\webapps\SIMRT.war" -Force
+```
+
+Uji backend dan koneksi MySQL:
+
+```powershell
+Invoke-RestMethod 'http://localhost:8080/SIMRT/api/health'
+```
+
+Login menghasilkan bearer token. Gunakan token itu pada request API berikutnya:
+
+```powershell
+$api = 'http://localhost:8080/SIMRT/api'
+$body = @{ username = 'NIP-ANDA'; password = 'PASSWORD-ANDA' } | ConvertTo-Json
+$login = Invoke-RestMethod "$api/auth/login" -Method Post -ContentType 'application/json' -Body $body
+$headers = @{ Authorization = "Bearer $($login.data.token)" }
+Invoke-RestMethod "$api/rooms" -Headers $headers
+```
+
+Flutter Web dari localhost diizinkan secara default. Untuk origin web lain, atur `SIMRT_CORS_ORIGINS` ke origin yang tepat, misalnya `http://192.168.1.15:5000`; pisahkan beberapa origin dengan koma. APK Android native tidak menggunakan CORS.
 
 ---
 
-## 3. Verifikasi Lingkungan & Instalasi Dependensi
+## 4. Verifikasi Lingkungan & Instalasi Dependensi
 
 Buka terminal (PowerShell / CMD) dan arahkan ke folder `simrt_mobile`:
 
@@ -83,7 +123,7 @@ flutter test
 
 ---
 
-## 4. Menjalankan Aplikasi (Development)
+## 5. Menjalankan Aplikasi (Development)
 
 Cek terlebih dahulu perangkat yang terdeteksi:
 
@@ -124,7 +164,7 @@ flutter run -d chrome
 
 ---
 
-## 5. Build File APK (Untuk Uji Pengguna & Demo — CPMK-4)
+## 6. Build File APK (Untuk Uji Pengguna & Demo — CPMK-4)
 
 ```powershell
 # Build APK Debug (cepat, cocok untuk testing internal)
@@ -140,7 +180,7 @@ Lokasi hasil file APK:
 
 ---
 
-## 6. Perintah Git Kolaborasi 2 Orang (CPMK-2)
+## 7. Perintah Git Kolaborasi 2 Orang (CPMK-2)
 
 Selalu kerjakan fitur di branch masing-masing agar pemisahan tanggung jawab tercatat jelas:
 
@@ -165,7 +205,7 @@ git pull origin main
 
 ---
 
-## 7. Alasan Pemilihan & Batas Alat *(Draft CPMK-4)*
+## 8. Alasan Pemilihan & Batas Alat *(Draft CPMK-4)*
 
 - **Alasan pemilihan Flutter:** Satu basis kode (Dart) dapat menghasilkan aplikasi **Android APK** sekaligus **Web**, memiliki performa tinggi, dukungan kuat untuk pemantauan siklus hidup Android (`WidgetsBindingObserver`), dan integrasi HTTP JSON yang sederhana ke backend Java Tomcat 9 yang sudah ada.
 - **Batas alat saat ini:**
@@ -175,7 +215,7 @@ git pull origin main
 
 ---
 
-## 8. Troubleshooting Cepat
+## 9. Troubleshooting Cepat
 
 | Masalah | Penyebab | Solusi |
 | :--- | :--- | :--- |
@@ -188,7 +228,7 @@ git pull origin main
 
 ---
 
-## 9. Catatan Update Berkala (Changelog)
+## 10. Catatan Update Berkala (Changelog)
 
 - **2026-12-08:** Pembuatan awal `README.md`, inisialisasi kerangka modular `simrt_mobile/` + Android Lifecycle (`WidgetsBindingObserver`) + kontrak API; verifikasi `flutter pub get`, `flutter analyze` (`No issues found!`), dan `flutter test` (`All tests passed!`) lulus.
 - **2026-12-08 (Update 2):** Modul Peminjam selesai penuh (`Dashboard`, `Daftar & Filter Ruangan`, `Form Ajukan Peminjaman`, `Pengajuan Saya` dengan `Reschedule`/`Batalkan`/`Riwayat Status`, `Pusat Notifikasi` dengan badge, serta penanganan tombol Back Android `PopScope`); `flutter analyze` (`No issues found!`) dan `flutter test` (`2/2 All tests passed!`).

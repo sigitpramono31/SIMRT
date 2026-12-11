@@ -33,7 +33,7 @@
 ### Tugas Anggota 1 (Backend REST API — Java Tomcat 9)
 - [ ] Buat `CorsFilter` & helper JSON di `com.rs.simrt.api` *(CPMK-2)*
 - [ ] Buat endpoint `POST /api/auth/login`, `GET /api/rooms`, `GET /api/buildings` *(CPMK-2)*
-- [ ] Buat endpoint `GET/POST /api/bookings`, `PUT /api/bookings/action` (approve/reject/cancel/reschedule), `GET /api/bookings/history`, `GET/POST /api/notifications` *(CPMK-2)*
+- [ ] Buat endpoint `GET/POST /api/bookings`, `PUT /api/bookings/action` (cancel), `GET /api/bookings/history`, `GET/POST /api/notifications` *(CPMK-2; booking valid otomatis terjadwal, bentrok ditolak saat pengajuan)*
 - [ ] Uji seluruh endpoint dengan Postman & simpan dokumentasi hasil uji ke `docs/` *(CPMK-2, CPMK-4)*
 
 ### Tugas Anggota 2 (Flutter Core, Android Lifecycle, & Modul Peminjam)
@@ -43,16 +43,16 @@
 - [x] Jalankan `flutter pub get`, `flutter analyze` (`No issues found!`), & `flutter test` (`All tests passed!`) di `simrt_mobile/` *(CPMK-4)*
 - [x] Lengkapi layar **Dashboard Peminjam** & **Daftar + Filter Ruangan** (`peminjam_dashboard_tab.dart`, `peminjam_rooms_tab.dart`) *(CPMK-3)*
 - [x] Bangun layar **Form Ajukan Peminjaman** (`peminjam_booking_form_tab.dart`, validasi jam & jadwal terlewat/bentrok) *(CPMK-3)*
-- [x] Bangun layar **Pengajuan Saya** (`peminjam_my_bookings_tab.dart`: Reschedule, Batalkan, Riwayat Status) & **Notifikasi** (`notification_sheet.dart`) *(CPMK-3)*
+- [x] Bangun layar **Pengajuan Saya** (`peminjam_my_bookings_tab.dart`: Batalkan, Riwayat Status) & **Notifikasi** (`notification_sheet.dart`); perubahan jadwal tidak tersedia *(CPMK-3)*
 
 ---
 
 ## Fase 3 — Integrasi Fitur Admin & Sinkronisasi *(Minggu 3 / Hari 8–11)*
 
 ### Tugas Anggota 1 (Modul Admin di Flutter — `feat/mobile-admin`)
-- [ ] `git pull` proyek `simrt_mobile/` lalu bangun **Dashboard Admin** *(CPMK-2)*
-- [ ] Bangun layar **Persetujuan Peminjaman** (Setujui dengan auto-reject bentrok & Tolak) *(CPMK-3)*
-- [ ] Bangun layar **Status & Maintenance Ruangan** (tutup/buka sementara ruangan) *(CPMK-3)*
+- [x] Bangun **Dashboard Admin** dengan ringkasan jadwal terkonfirmasi *(CPMK-2)*
+- [x] Bangun tab **Jadwal** untuk pemantauan jadwal terkonfirmasi/berlangsung; tidak ada antrean persetujuan manual *(CPMK-3)*
+- [x] Bangun tab **Status Ruangan** untuk pemantauan saja; pengaturan maintenance belum tersedia di mobile *(CPMK-3)*
 
 ### Tugas Anggota 2 (Ketahanan & UX Mobile)
 - [x] Tangani kondisi error/offline (server mati, timeout, loading state, pesan validasi, tombol Coba Lagi) *(CPMK-1, CPMK-3)*
@@ -60,14 +60,14 @@
 
 ### Integrasi Bersama
 - [ ] Merge seluruh branch (`feat/*`) ke `main` dengan riwayat commit 2 orang yang rapi *(CPMK-2)*
-- [ ] Uji sinkronisasi real-time: **Ajukan dari APK ↔ Approve di Web/APK ↔ Cek riwayat** *(CPMK-4)*
+- [ ] Uji sinkronisasi: **Ajukan dari APK → status otomatis terjadwal → pantau di Admin → cek riwayat**; pastikan slot bentrok ditolak *(CPMK-4)*
 - [ ] Uji di **Emulator Android** & **HP Android fisik** (1 jaringan Wi-Fi) *(CPMK-4)*
 
 ---
 
 ## Fase 4 — Uji Pengguna, Revisi, Build APK, & Demo *(Minggu 4 / Hari 12–14)*
 
-- [x] **[Anggota 2]** Siapkan template **Skenario Uji Fungsi (12 kasus)**, protokol **Uji Pengguna**, & matriks revisi di [docs/uji-pengguna.md](file:///d:/Magang/SIMRT/docs/uji-pengguna.md) *(CPMK-3, CPMK-4)*
+- [x] **[Anggota 2]** Siapkan template **Skenario Uji Fungsi (11 kasus)**, protokol **Uji Pengguna**, & matriks revisi di [docs/uji-pengguna.md](file:///d:/Magang/SIMRT/docs/uji-pengguna.md) *(CPMK-3, CPMK-4)*
 - [ ] **[Anggota 1]** Jalankan & lengkapi hasil **Skenario Uji Fungsi** bersama saat REST API aktif *(CPMK-4)*
 - [ ] **[Anggota 2]** Lakukan **Uji Pengguna** (3–5 responden) & catat min. 2–3 temuan perbaikan UX *(CPMK-3)*
 - [ ] **[Bersama]** Implementasikan **revisi hasil uji** + dokumentasikan *Temuan → Revisi → Hasil* (screenshot sebelum & sesudah + commit `fix:`) *(CPMK-3)*

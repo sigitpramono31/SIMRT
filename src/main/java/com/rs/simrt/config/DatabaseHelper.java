@@ -6,9 +6,17 @@ import java.sql.SQLException;
 
 public class DatabaseHelper {
 
-    private static final String URL = "jdbc:mysql://localhost:3306/db_simrt?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=Asia/Jakarta";
-    private static final String USER = "root";
-    private static final String PASS = ""; // Sesuaikan jika MySQL Anda memakai password
+    private static final String URL = setting(
+        "SIMRT_DB_URL",
+        "jdbc:mysql://localhost:3306/db_simrt?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=Asia/Jakarta"
+    );
+    private static final String USER = setting("SIMRT_DB_USER", "root");
+    private static final String PASS = setting("SIMRT_DB_PASSWORD", "");
+
+    private static String setting(String name, String defaultValue) {
+        String value = System.getenv(name);
+        return value == null ? defaultValue : value;
+    }
 
     static {
         try {
