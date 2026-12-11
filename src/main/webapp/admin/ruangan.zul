@@ -18,7 +18,7 @@
                                     <label value="@load(r.name)" />
                                 </n:div>
                                 <n:div class="text-sub" style="margin-top:2px;">
-                                    <label value="@load(r.building)" /> · <label value="@load(r.floor)" />
+                                    <label value="@load(r.location)" /> · <label value="@load(r.floor)" />
                                 </n:div>
                             </n:div>
                             <span sclass="badge badge-teal">
@@ -64,7 +64,7 @@
                     <listitem>
                         <listcell label="@load(r.id)" />
                         <listcell label="@load(r.name)" />
-                        <listcell><label value="@load(r.building)" /> · <label value="@load(r.floor)" /></listcell>
+                        <listcell><label value="@load(r.location)" /> · <label value="@load(r.floor)" /></listcell>
                         <listcell sclass="room-data-cell-center"><label value="@load(r.capacity)" /> org</listcell>
                         <listcell>
                             <span sclass="@load(r.maintenanceMode ? 'badge badge-red' : 'badge badge-teal')">

@@ -30,11 +30,11 @@
                             <n:div style="min-width:0;">
                                 <n:div class="card-title"><label value="@load(r.name)" /></n:div>
                                 <n:div class="text-sub" style="margin-top:2px;">
-                                    <label value="@load(r.building)" /> · <label value="@load(r.floor)" /> · Kapasitas <label value="@load(r.capacity)" /> org
+                                    <label value="@load(r.location)" /> · <label value="@load(r.floor)" /> · Kapasitas <label value="@load(r.capacity)" /> org
                                 </n:div>
                                 <n:div class="borrower-room-time">Sesi terdekat: <n:strong><label value="@load(r.getNextSessionStart())" /> - <label value="@load(r.getNextSessionEnd())" /></n:strong></n:div>
                             </n:div>
-                            <span sclass="@load(r.statusCode eq 'ANTREAN' ? 'badge badge-amber' : 'badge badge-teal')">
+                            <span sclass="badge badge-teal">
                                 <label value="@load(r.statusLabel)" />
                             </span>
                         </n:div>
@@ -61,11 +61,11 @@
                 <template name="model" var="r">
                     <listitem>
                         <listcell label="@load(r.name)" />
-                        <listcell><label value="@load(r.building)" /> · <label value="@load(r.floor)" /></listcell>
+                        <listcell><label value="@load(r.location)" /> · <label value="@load(r.floor)" /></listcell>
                         <listcell sclass="room-data-cell-center"><label value="@load(r.capacity)" /> org</listcell>
                         <listcell sclass="room-data-cell-center borrower-room-time-cell"><n:strong><label value="@load(r.getNextSessionStart())" /> - <label value="@load(r.getNextSessionEnd())" /></n:strong></listcell>
                         <listcell sclass="room-data-cell-center">
-                            <span sclass="@load(r.statusCode eq 'ANTREAN' ? 'badge badge-amber' : 'badge badge-teal')">
+                            <span sclass="badge badge-teal">
                                 <label value="@load(r.statusLabel)" />
                             </span>
                         </listcell>

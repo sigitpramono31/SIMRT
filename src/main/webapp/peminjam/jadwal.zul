@@ -40,7 +40,7 @@
                                 <n:div class="sub-card">
                                     <n:div class="schedule-card-heading">
                                         <n:div class="schedule-card-room"><label value="@load(item.roomName)" /></n:div>
-                                        <span sclass="@load(item.status eq 'DISETUJUI' or item.status eq 'BERLANGSUNG' ? 'badge badge-teal' : 'badge badge-amber')">
+                                        <span sclass="@load(item.status eq 'DIJADWALKAN' or item.status eq 'BERLANGSUNG' ? 'badge badge-teal' : (item.status eq 'DIBATALKAN' ? 'badge badge-red' : 'badge badge-neutral'))">
                                             <label value="@load(item.statusDisplay)" />
                                         </span>
                                     </n:div>
@@ -84,7 +84,7 @@
                                     <listcell label="@load(item.title)" />
                                     <listcell label="@load(item.borrowerName)" />
                                     <listcell>
-                                        <span sclass="@load(item.status eq 'DISETUJUI' or item.status eq 'BERLANGSUNG' ? 'badge badge-teal' : 'badge badge-amber')">
+                                        <span sclass="@load(item.status eq 'DIJADWALKAN' or item.status eq 'BERLANGSUNG' ? 'badge badge-teal' : (item.status eq 'DIBATALKAN' ? 'badge badge-red' : 'badge badge-neutral'))">
                                             <label value="@load(item.statusDisplay)" />
                                         </span>
                                     </listcell>

@@ -17,7 +17,7 @@
                                     <label value="@load(b.roomName)" /> · <label value="@load(b.date)" /> · <label value="@load(b.startTime)" />–<label value="@load(b.endTime)" />
                                 </n:div>
                             </n:div>
-                            <span sclass="@load((b.status eq 'DISETUJUI' or b.status eq 'BERLANGSUNG') ? 'badge badge-teal' : (b.status eq 'MENUNGGU' ? 'badge badge-amber' : ((b.status eq 'DITOLAK' or b.status eq 'DIBATALKAN') ? 'badge badge-red' : 'badge badge-neutral')))">
+                            <span sclass="@load((b.status eq 'DIJADWALKAN' or b.status eq 'BERLANGSUNG') ? 'badge badge-teal' : (b.status eq 'DIBATALKAN' ? 'badge badge-red' : 'badge badge-neutral'))">
                                 <label value="@load(b.statusDisplay)" />
                             </span>
                         </n:div>
@@ -56,7 +56,7 @@
                         <listcell><label value="@load(b.startTime)" /> - <label value="@load(b.endTime)" /></listcell>
                         <listcell label="@load(empty b.note ? '—' : b.note)" />
                         <listcell>
-                            <span sclass="@load((b.status eq 'DISETUJUI' or b.status eq 'BERLANGSUNG') ? 'badge badge-teal' : (b.status eq 'MENUNGGU' ? 'badge badge-amber' : ((b.status eq 'DITOLAK' or b.status eq 'DIBATALKAN') ? 'badge badge-red' : 'badge badge-neutral')))">
+                            <span sclass="@load((b.status eq 'DIJADWALKAN' or b.status eq 'BERLANGSUNG') ? 'badge badge-teal' : (b.status eq 'DIBATALKAN' ? 'badge badge-red' : 'badge badge-neutral'))">
                                     <label value="@load(b.statusDisplay)" />
                             </span>
                         </listcell>

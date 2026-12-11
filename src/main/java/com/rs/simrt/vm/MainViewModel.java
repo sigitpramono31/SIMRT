@@ -2,7 +2,6 @@ package com.rs.simrt.vm;
 
 import com.rs.simrt.model.BookingItem;
 import com.rs.simrt.model.BookingHistoryItem;
-import com.rs.simrt.model.BuildingItem;
 import com.rs.simrt.model.DashboardTrendItem;
 import com.rs.simrt.model.DayScheduleCard;
 import com.rs.simrt.model.HourlySlotItem;
@@ -57,6 +56,7 @@ public class MainViewModel implements Serializable {
     private Date filterEndTime;
     private String filterSession = "09:00 - 10:00";
     private String filterRoomId = "ALL";
+    private String roomSearchQuery = "";
 
     // Form Pengajuan Peminjaman
     private String formRoomId;
@@ -89,7 +89,7 @@ public class MainViewModel implements Serializable {
     private boolean roomEditMode = false;
     private String editRoomId;
     private String adminRoomName;
-    private String adminRoomBuilding = "";
+    private String adminRoomLocation = "";
     private String adminRoomFloor = "Lantai 1";
     private int adminRoomCapacity = 15;
     private boolean maintenanceModalOpen;
@@ -98,10 +98,6 @@ public class MainViewModel implements Serializable {
     private boolean bookingHistoryModalOpen;
     private BookingItem selectedHistoryBooking;
     private List<BookingHistoryItem> selectedBookingHistory = new ArrayList<>();
-
-    // Form Master Gedung (Admin)
-    private String newBuildingName;
-    private int newBuildingFloors = 2;
 
     @Init
     public void init() {
@@ -126,6 +122,7 @@ public class MainViewModel implements Serializable {
         this.filterDate = new Date();
         this.filterSession = "09:00 - 10:00";
         this.filterRoomId = "ALL";
+        this.roomSearchQuery = "";
         this.filterStartTime = parseTime("09:00");
         this.filterEndTime = parseTime("10:00");
 
@@ -202,7 +199,7 @@ public class MainViewModel implements Serializable {
     @NotifyChange({"activeMenu", "activePageUri", "activePageTitle", "activePageSubtitle", "profileMenuOpen", "selectedFormRoom"})
     public void switchMenu(@BindingParam("menu") String menu) {
         String requestedMenu = (menu == null || menu.trim().isEmpty()) ? "dashboard" : menu;
-        this.activeMenu = "persetujuan".equals(requestedMenu) ? "monitoring" : requestedMenu;
+        this.activeMenu = requestedMenu;
         invalidateAdminDashboardBookings();
         this.profileMenuOpen = false;
         Clients.evalJavaScript("window.scrollTo(0, 0);");
@@ -215,13 +212,13 @@ public class MainViewModel implements Serializable {
     }
 
     @Command
-    @NotifyChange({"myBookings", "myActiveBookings", "pendingMyBookingsCount", "ongoingBooking", "upcomingBooking", "availableRoomsNow", "currentRealtimeWindowLabel"})
+    @NotifyChange({"myBookings", "myActiveBookings", "ongoingBooking", "upcomingBooking", "availableRoomsNow", "currentRealtimeWindowLabel"})
     public void refreshDashboard() {
         SimrtRoomStore.getInstance().syncExpiredBookings();
     }
 
     @Command
-    @NotifyChange({"filteredMyBookings", "myActiveBookings", "pendingMyBookingsCount"})
+    @NotifyChange({"filteredMyBookings", "myActiveBookings"})
     public void refreshMyBookings() {
         SimrtRoomStore.getInstance().syncExpiredBookings();
     }
@@ -250,13 +247,12 @@ public class MainViewModel implements Serializable {
                     notifyProps("allRooms");
                     break;
                 case "master_data":
-                    notifyProps("allBuildings", "allUsers");
+                    notifyProps("allUsers");
                     break;
                 case "jadwal":
                     notifyProps("allRooms", "scheduleCards");
                     break;
                 case "monitoring":
-                case "persetujuan":
                     notifyProps("allSystemBookings");
                     break;
                 default:
@@ -274,13 +270,13 @@ public class MainViewModel implements Serializable {
                 notifyProps("filteredRooms");
                 break;
             case "pengajuan_saya":
-                notifyProps("filteredMyBookings", "myActiveBookings", "pendingMyBookingsCount");
+                notifyProps("filteredMyBookings", "myActiveBookings");
                 break;
             case "jadwal":
                 notifyProps("allRooms", "scheduleCards");
                 break;
             case "dashboard":
-                notifyProps("myBookings", "myActiveBookings", "pendingMyBookingsCount",
+                notifyProps("myBookings", "myActiveBookings",
                     "ongoingBooking", "upcomingBooking", "availableRoomsNow",
                     "currentRealtimeWindowLabel");
                 break;
@@ -346,6 +342,7 @@ public class MainViewModel implements Serializable {
     @Command
     @NotifyChange({"activeMenu", "activePageUri", "activePageTitle", "activePageSubtitle", "formRoomId", "selectedFormRoom", "formDate", "formStartTime", "formEndTime", "selectedFormSession", "roomScheduleModalOpen", "profileMenuOpen"})
     public void openQuickBook(@BindingParam("roomId") String roomId) {
+        if (!requireBorrower()) return;
         if (SimrtRoomStore.getInstance().isRoomUnderMaintenance(roomId)) {
             Clients.showNotification("Ruangan sedang ditutup sementara.", "warning", null, "top_center", 2500);
             return;
@@ -367,6 +364,7 @@ public class MainViewModel implements Serializable {
     @Command
     @NotifyChange({"activeMenu", "activePageUri", "activePageTitle", "activePageSubtitle", "formRoomId", "selectedFormRoom", "formDate", "formStartTime", "formEndTime", "selectedFormSession", "roomScheduleModalOpen", "profileMenuOpen"})
     public void openQuickBookAvailableSlot() {
+        if (!requireBorrower()) return;
         if (selectedRoomForModal == null) return;
 
         HourlySlotItem nextAvailableSlot = getModalHourlySlots().stream()
@@ -383,6 +381,7 @@ public class MainViewModel implements Serializable {
     @Command
     @NotifyChange({"activeMenu", "activePageUri", "activePageTitle", "activePageSubtitle", "formRoomId", "selectedFormRoom", "formDate", "formStartTime", "formEndTime", "roomScheduleModalOpen", "profileMenuOpen"})
     public void openQuickBookNow(@BindingParam("roomId") String roomId) {
+        if (!requireBorrower()) return;
         if (SimrtRoomStore.getInstance().isRoomUnderMaintenance(roomId)) {
             Clients.showNotification("Ruangan sedang ditutup sementara.", "warning", null, "top_center", 2500);
             return;
@@ -401,6 +400,7 @@ public class MainViewModel implements Serializable {
     @Command
     @NotifyChange({"activeMenu", "activePageUri", "activePageTitle", "activePageSubtitle", "formRoomId", "selectedFormRoom", "formDate", "formStartTime", "formEndTime", "selectedFormSession", "roomScheduleModalOpen", "profileMenuOpen"})
     public void openQuickBookSession(@BindingParam("room") RoomItem room) {
+        if (!requireBorrower()) return;
         if (room == null || room.getNextSessionStart() == null || room.getNextSessionEnd() == null) return;
         if (SimrtRoomStore.getInstance().isRoomUnderMaintenance(room.getId())) {
             Clients.showNotification("Ruangan sedang ditutup sementara.", "warning", null, "top_center", 2500);
@@ -419,6 +419,7 @@ public class MainViewModel implements Serializable {
     @Command
     @NotifyChange({"activeMenu", "activePageUri", "activePageTitle", "activePageSubtitle", "formRoomId", "selectedFormRoom", "formDate", "formStartTime", "formEndTime", "selectedFormSession", "roomScheduleModalOpen", "profileMenuOpen"})
     public void openQuickBookSlot(@BindingParam("slot") HourlySlotItem slot) {
+        if (!requireBorrower()) return;
         if (selectedRoomForModal == null || slot == null
                 || slot.getStartTime() == null || slot.getEndTime() == null) return;
 
@@ -435,7 +436,7 @@ public class MainViewModel implements Serializable {
                 && slot.getEndTime().equals(currentSlot.getEndTime())
                 && currentSlot.isSelectable());
         if (!slotIsAvailable || isPastSession(targetDate, slot.getStartTime())
-                || store.hasApprovedRoomConflict(roomId, targetDate, slot.getStartTime(), slot.getEndTime(), null)) {
+                || store.hasRoomConflict(roomId, targetDate, slot.getStartTime(), slot.getEndTime(), null)) {
             Clients.showNotification("Sesi sudah terisi atau waktunya sudah lewat. Pilih sesi lain.",
                 "warning", null, "top_center", 2800);
             return;
@@ -491,8 +492,9 @@ public class MainViewModel implements Serializable {
     }
 
     @Command
-    @NotifyChange({"activeMenu", "activePageUri", "activePageTitle", "activePageSubtitle", "formTitle", "formNote", "formErrorMessage", "roomFieldError", "dateFieldError", "timeFieldError", "titleFieldError", "noteFieldError", "myBookings", "myActiveBookings", "pendingMyBookingsCount", "filteredMyBookings", "ongoingBooking", "upcomingBooking", "filteredRooms", "availableRoomsNow", "currentRealtimeWindowLabel", "scheduleCards", "modalHourlySlots", "roleNotifications", "unreadNotificationCount"})
+    @NotifyChange({"activeMenu", "activePageUri", "activePageTitle", "activePageSubtitle", "formTitle", "formNote", "formErrorMessage", "roomFieldError", "dateFieldError", "timeFieldError", "titleFieldError", "noteFieldError", "myBookings", "myActiveBookings", "filteredMyBookings", "ongoingBooking", "upcomingBooking", "filteredRooms", "availableRoomsNow", "currentRealtimeWindowLabel", "scheduleCards", "modalHourlySlots", "roleNotifications", "unreadNotificationCount"})
     public void submitBooking() {
+        if (!requireBorrower()) return;
         clearFormErrorState();
         if (formRoomId == null || formRoomId.trim().isEmpty()) {
             setFormError("room", "Pilih ruangan terlebih dahulu.");
@@ -554,7 +556,7 @@ public class MainViewModel implements Serializable {
             return;
         }
 
-        if (store.hasApprovedRoomConflict(formRoomId, cleanDate, cleanStart, cleanEnd, null)) {
+        if (store.hasRoomConflict(formRoomId, cleanDate, cleanStart, cleanEnd, null)) {
             setFormError("start", "Jadwal ruangan bertabrakan. Pilih waktu lain atau cek sesi ruangan.");
             return;
         }
@@ -563,7 +565,7 @@ public class MainViewModel implements Serializable {
         BookingItem newBooking = new BookingItem(
             id, room.getId(), room.getName(), currentUserNip, currentUserName,
             formTitle.trim(), cleanDate, cleanStart, cleanEnd,
-            "RUTIN", "DISETUJUI", formNote.trim()
+            "RUTIN", "DIJADWALKAN", formNote.trim()
         );
         if (!store.addBooking(newBooking, currentUserNip, currentUserName, currentUserRole)) {
             setFormError("start", "Jadwal sudah diambil atau ruangan sedang ditutup. Pilih sesi lain.");
@@ -620,7 +622,7 @@ public class MainViewModel implements Serializable {
                     return;
                 }
                 refreshRoleNotifications();
-                notifyProps("myBookings", "myActiveBookings", "pendingMyBookingsCount", "filteredMyBookings", "ongoingBooking", "upcomingBooking", "filteredRooms", "availableRoomsNow", "currentRealtimeWindowLabel", "scheduleCards", "modalHourlySlots", "roleNotifications", "unreadNotificationCount");
+                notifyProps("myBookings", "myActiveBookings", "filteredMyBookings", "ongoingBooking", "upcomingBooking", "filteredRooms", "availableRoomsNow", "currentRealtimeWindowLabel", "scheduleCards", "modalHourlySlots", "roleNotifications", "unreadNotificationCount");
                 Clients.showNotification("Peminjaman dibatalkan. Buat peminjaman baru untuk jadwal pengganti.", "info", null, "top_center", 3000);
             }
         );
@@ -643,30 +645,26 @@ public class MainViewModel implements Serializable {
     // ==================== COMMAND MASTER DATA ADMIN ====================
 
     @Command
-    @NotifyChange({"roomFormModalOpen", "roomEditMode", "editRoomId", "adminRoomName", "adminRoomBuilding", "adminRoomFloor", "adminRoomCapacity"})
+    @NotifyChange({"roomFormModalOpen", "roomEditMode", "editRoomId", "adminRoomName", "adminRoomLocation", "adminRoomFloor", "adminRoomCapacity"})
     public void openAddRoomModal() {
-        List<String> activeBld = getActiveBuildingNames();
-        if (activeBld.isEmpty()) {
-            Clients.showNotification("Tambahkan minimal 1 Gedung aktif terlebih dahulu di menu Gedung & Pengguna.", "warning", null, "top_center", 3000);
-            return;
-        }
+        if (!requireAdmin()) return;
         this.roomEditMode = false;
         this.editRoomId = null;
         this.adminRoomName = "";
-        this.adminRoomBuilding = activeBld.get(0);
+        this.adminRoomLocation = "";
         this.adminRoomFloor = "Lantai 1";
         this.adminRoomCapacity = 20;
         this.roomFormModalOpen = true;
     }
 
     @Command
-    @NotifyChange({"roomFormModalOpen", "roomEditMode", "editRoomId", "adminRoomName", "adminRoomBuilding", "adminRoomFloor", "adminRoomCapacity"})
+    @NotifyChange({"roomFormModalOpen", "roomEditMode", "editRoomId", "adminRoomName", "adminRoomLocation", "adminRoomFloor", "adminRoomCapacity"})
     public void openEditRoomModal(@BindingParam("room") RoomItem room) {
-        if (room == null) return;
+        if (room == null || !requireAdmin()) return;
         this.roomEditMode = true;
         this.editRoomId = room.getId();
         this.adminRoomName = room.getName();
-        this.adminRoomBuilding = room.getBuilding();
+        this.adminRoomLocation = room.getLocation();
         this.adminRoomFloor = room.getFloor();
         this.adminRoomCapacity = room.getCapacity();
         this.roomFormModalOpen = true;
@@ -681,7 +679,7 @@ public class MainViewModel implements Serializable {
     @Command
     @NotifyChange({"maintenanceModalOpen", "maintenanceRoom", "maintenanceReason"})
     public void openMaintenanceModal(@BindingParam("room") RoomItem room) {
-        if (room == null || !"ADMIN".equals(currentUserRole)) return;
+        if (room == null || !requireAdmin()) return;
         this.maintenanceRoom = room;
         this.maintenanceReason = "";
         this.maintenanceModalOpen = true;
@@ -698,6 +696,7 @@ public class MainViewModel implements Serializable {
     @Command
     @NotifyChange({"maintenanceModalOpen", "allRooms", "filteredRooms", "availableRoomsNow", "adminDashboardRooms"})
     public void saveRoomMaintenance() {
+        if (!requireAdmin()) return;
         if (maintenanceRoom == null || maintenanceReason == null || maintenanceReason.trim().isEmpty()) {
             Clients.showNotification("Alasan penutupan ruangan wajib diisi.", "warning", null, "top_center", 2500);
             return;
@@ -718,7 +717,7 @@ public class MainViewModel implements Serializable {
 
     @Command
     public void clearRoomMaintenance(@BindingParam("room") RoomItem room) {
-        if (room == null || !"ADMIN".equals(currentUserRole)) return;
+        if (room == null || !requireAdmin()) return;
         confirmAction("Buka Kembali Ruangan", "Ruangan " + room.getName() + " akan tersedia kembali untuk pengajuan.", () -> {
             if (SimrtRoomStore.getInstance().clearRoomMaintenance(room.getId())) {
                 notifyProps("allRooms", "filteredRooms", "availableRoomsNow", "adminDashboardRooms", "totalRoomCount");
@@ -753,12 +752,13 @@ public class MainViewModel implements Serializable {
     @Command
     @NotifyChange({"roomFormModalOpen", "allRooms", "filteredRooms", "totalRoomCount", "adminDashboardRooms", "formRoomId", "selectedFormRoom"})
     public void saveAdminRoom() {
+        if (!requireAdmin()) return;
         if (adminRoomName == null || adminRoomName.trim().isEmpty()) {
             Clients.showNotification("Nama ruangan wajib diisi.", "warning", null, "top_center", 2400);
             return;
         }
-        if (adminRoomBuilding == null || adminRoomBuilding.trim().isEmpty()) {
-            Clients.showNotification("Gedung wajib dipilih.", "warning", null, "top_center", 2400);
+        if (adminRoomLocation == null || adminRoomLocation.trim().isEmpty()) {
+            Clients.showNotification("Lokasi ruangan wajib diisi.", "warning", null, "top_center", 2400);
             return;
         }
         if (adminRoomCapacity <= 0) {
@@ -767,29 +767,38 @@ public class MainViewModel implements Serializable {
         }
 
         SimrtRoomStore store = SimrtRoomStore.getInstance();
+        boolean saved;
         if (roomEditMode && editRoomId != null) {
-            store.updateRoom(editRoomId, adminRoomName.trim(), adminRoomBuilding, adminRoomFloor, adminRoomCapacity,
+            saved = store.updateRoom(editRoomId, adminRoomName.trim(), adminRoomLocation.trim(), adminRoomFloor, adminRoomCapacity,
                 Collections.emptyList());
-            Clients.showNotification("Data master ruangan berhasil diperbarui.", "info", null, "top_center", 2200);
         } else {
-            store.addRoom(adminRoomName.trim(), adminRoomBuilding, adminRoomFloor, adminRoomCapacity,
+            saved = store.addRoom(adminRoomName.trim(), adminRoomLocation.trim(), adminRoomFloor, adminRoomCapacity,
                 Collections.emptyList());
+        }
+        if (!saved) {
+            Clients.showNotification("Data ruangan gagal disimpan.", "error", null, "top_center", 2600);
+            return;
+        }
+
+        if (!roomEditMode) {
             if (this.formRoomId == null) {
                 List<RoomItem> updated = store.getAllRooms();
                 updated.stream().filter(room -> !room.isMaintenanceMode()).findFirst()
                     .ifPresent(room -> this.formRoomId = room.getId());
             }
             Clients.showNotification("Ruangan baru berhasil ditambahkan.", "info", null, "top_center", 2200);
+        } else {
+            Clients.showNotification("Data master ruangan berhasil diperbarui.", "info", null, "top_center", 2200);
         }
         this.roomFormModalOpen = false;
     }
 
     @Command
     public void deleteAdminRoom(@BindingParam("room") RoomItem room) {
-        if (room == null) return;
+        if (room == null || !requireAdmin()) return;
         confirmAction(
             "Konfirmasi Hapus Ruangan",
-            "Apakah Anda yakin ingin menghapus \"" + room.getName() + "\" (" + room.getId() + ")? Seluruh riwayat peminjaman di ruangan ini juga akan terhapus.",
+            "Hapus ruangan \"" + room.getName() + "\" (" + room.getId() + ")? Riwayat peminjaman tetap tersimpan dengan kode ruangan ini.",
             () -> {
                 SimrtRoomStore store = SimrtRoomStore.getInstance();
                 store.deleteRoom(room.getId());
@@ -805,36 +814,8 @@ public class MainViewModel implements Serializable {
     }
 
     @Command
-    @NotifyChange({"newBuildingName", "newBuildingFloors", "allBuildings", "activeBuildingNames"})
-    public void addAdminBuilding() {
-        if (newBuildingName == null || newBuildingName.trim().isEmpty()) {
-            Clients.showNotification("Nama gedung wajib diisi.", "warning", null, "top_center", 2200);
-            return;
-        }
-        SimrtRoomStore.getInstance().addBuilding(newBuildingName.trim(), Math.max(1, newBuildingFloors));
-        this.newBuildingName = "";
-        this.newBuildingFloors = 2;
-        Clients.showNotification("Gedung baru berhasil ditambahkan ke Master Data.", "info", null, "top_center", 2200);
-    }
-
-    @Command
-    public void toggleAdminBuilding(@BindingParam("building") BuildingItem building) {
-        if (building == null) return;
-        String actionText = building.isActive() ? "menonaktifkan" : "mengaktifkan kembali";
-        confirmAction(
-            "Konfirmasi Status Gedung",
-            "Apakah Anda yakin ingin " + actionText + " gedung \"" + building.getName() + "\"?",
-            () -> {
-                SimrtRoomStore.getInstance().toggleBuildingStatus(building.getCode());
-                notifyProps("allBuildings", "activeBuildingNames");
-                Clients.showNotification("Status gedung " + building.getName() + " berhasil diperbarui.", "info", null, "top_center", 2000);
-            }
-        );
-    }
-
-    @Command
     public void setUserRole(@BindingParam("user") UserItem user, @BindingParam("role") String role) {
-        if (user == null || !("ADMIN".equals(role) || "PEMINJAM".equals(role))) return;
+        if (user == null || !requireAdmin() || !("ADMIN".equals(role) || "PEMINJAM".equals(role))) return;
         if (role.equals(user.getRole())) return;
 
         String roleLabel = "ADMIN".equals(role) ? "Admin" : "Peminjam";
@@ -931,7 +912,6 @@ public class MainViewModel implements Serializable {
         String menu = (activeMenu == null) ? "dashboard" : activeMenu;
         if ("ADMIN".equals(currentUserRole)) {
             switch (menu) {
-                case "persetujuan": return "/admin/monitoring.zul";
                 case "ruangan": return "/admin/ruangan.zul";
                 case "master_data": return "/admin/master_data.zul";
                 case "monitoring": return "/admin/monitoring.zul";
@@ -952,11 +932,10 @@ public class MainViewModel implements Serializable {
         String menu = (activeMenu == null) ? "dashboard" : activeMenu;
         if ("ADMIN".equals(currentUserRole)) {
             switch (menu) {
-                case "persetujuan": return "Monitoring Peminjaman";
                 case "ruangan": return "Master Ruangan";
-                case "master_data": return "Gedung & Pengguna";
+                case "master_data": return "Pengguna";
                 case "monitoring": return "Monitoring Peminjaman";
-                case "jadwal": return "Jadwal Lintas Gedung";
+                case "jadwal": return "Jadwal Lintas Lokasi";
                 default: return "Dashboard Admin";
             }
         }
@@ -973,10 +952,9 @@ public class MainViewModel implements Serializable {
         String menu = (activeMenu == null) ? "dashboard" : activeMenu;
         if ("ADMIN".equals(currentUserRole)) {
             switch (menu) {
-                case "persetujuan": return "Pantau jadwal yang dikonfirmasi otomatis dan status penggunaan ruangan";
-                case "ruangan": return "Kelola data ruangan, gedung, dan kapasitas";
-                case "master_data": return "Pengaturan gedung dan akun pengguna sistem";
-                case "monitoring": return "Pantau seluruh aktivitas peminjaman lintas gedung";
+                case "ruangan": return "Kelola data ruangan, lokasi, dan kapasitas";
+                case "master_data": return "Kelola akun dan peran pengguna sistem";
+                case "monitoring": return "Pantau seluruh aktivitas peminjaman lintas lokasi";
                 case "jadwal": return "Lihat agenda peminjaman seluruh ruangan";
                 default: return "Ringkasan sistem dan jadwal peminjaman ruangan";
             }
@@ -1052,7 +1030,7 @@ public class MainViewModel implements Serializable {
     public BookingItem getUpcomingBooking() {
         return SimrtRoomStore.getInstance().getAllBookings().stream()
             .filter(b -> currentUserNip.equals(b.getBorrowerNip())
-                && "DISETUJUI".equals(b.getStatus())
+                && "DIJADWALKAN".equals(b.getStatus())
                 && isBookingNotExpired(b))
             .sorted(Comparator
                 .comparing(BookingItem::getDate)
@@ -1071,7 +1049,6 @@ public class MainViewModel implements Serializable {
         String todayIso = today.toString();
         SimrtRoomStore store = SimrtRoomStore.getInstance();
         store.syncExpiredBookings();
-        List<BookingItem> bookings = store.getAllBookings();
         List<RoomItem> rooms = new ArrayList<>();
 
         for (RoomItem room : store.getAllRooms()) {
@@ -1082,19 +1059,11 @@ public class MainViewModel implements Serializable {
                 if (start.isBefore(now)) continue;
                 String startText = start.format(DateTimeFormatter.ofPattern("HH:mm"));
                 String endText = end.format(DateTimeFormatter.ofPattern("HH:mm"));
-                if (store.hasApprovedRoomConflict(room.getId(), todayIso, startText, endText, null)) continue;
-
-                int legacyScheduleCount = (int) bookings.stream()
-                    .filter(b -> room.getId().equals(b.getRoomId()) && todayIso.equals(b.getDate()) && "MENUNGGU".equals(b.getStatus()))
-                    .filter(b -> {
-                        try {
-                            return start.isBefore(parseBookingTime(b.getEndTime())) && end.isAfter(parseBookingTime(b.getStartTime()));
-                        } catch (Exception e) { return false; }
-                    }).count();
+                if (store.hasRoomConflict(room.getId(), todayIso, startText, endText, null)) continue;
                 room.setNextSessionStart(startText);
                 room.setNextSessionEnd(endText);
-                room.setStatusCode(legacyScheduleCount > 0 ? "ANTREAN" : "TERSEDIA");
-                room.setStatusLabel(legacyScheduleCount > 0 ? "Menyelaraskan (" + legacyScheduleCount + ")" : "Tersedia");
+                room.setStatusCode("TERSEDIA");
+                room.setStatusLabel("Tersedia");
                 rooms.add(room);
                 break;
             }
@@ -1120,7 +1089,7 @@ public class MainViewModel implements Serializable {
                 if (!"TERISI".equals(room.getStatusCode()) && !"SUDAH_DIPINJAM".equals(room.getStatusCode())) continue;
                 BookingItem booking = bookings.stream()
                     .filter(b -> room.getId().equals(b.getRoomId()) && safeDate.equals(b.getDate()))
-                    .filter(b -> "DISETUJUI".equals(b.getStatus()) || "BERLANGSUNG".equals(b.getStatus()))
+                    .filter(b -> "DIJADWALKAN".equals(b.getStatus()) || "BERLANGSUNG".equals(b.getStatus()))
                     .filter(b -> store.isTimeOverlap(safeStart, safeEnd, b.getStartTime(), b.getEndTime()))
                     .findFirst().orElse(null);
                 if (booking == null) continue;
@@ -1131,7 +1100,30 @@ public class MainViewModel implements Serializable {
                 }
             }
         }
-        return rooms;
+        String query = roomSearchQuery == null ? "" : roomSearchQuery.trim().toLowerCase(Locale.ROOT);
+        if (query.isEmpty()) return rooms;
+        return rooms.stream()
+            .filter(room -> containsIgnoreCase(room.getId(), query)
+                || containsIgnoreCase(room.getName(), query)
+                || containsIgnoreCase(room.getLocation(), query)
+                || containsIgnoreCase(room.getFloor(), query))
+            .collect(Collectors.toList());
+    }
+
+    private boolean containsIgnoreCase(String value, String query) {
+        return value != null && value.toLowerCase(Locale.ROOT).contains(query);
+    }
+
+    private boolean requireAdmin() {
+        if ("ADMIN".equals(currentUserRole)) return true;
+        Clients.showNotification("Akses ini hanya tersedia untuk Admin.", "error", null, "top_center", 2400);
+        return false;
+    }
+
+    private boolean requireBorrower() {
+        if ("PEMINJAM".equals(currentUserRole)) return true;
+        Clients.showNotification("Pemesanan ruangan hanya tersedia untuk Peminjam.", "error", null, "top_center", 2400);
+        return false;
     }
 
     private List<BookingItem> getAdminDashboardBookings() {
@@ -1156,7 +1148,7 @@ public class MainViewModel implements Serializable {
 
     private boolean isConfirmedBooking(BookingItem booking) {
         return "BERLANGSUNG".equals(booking.getStatus())
-            || "DISETUJUI".equals(booking.getStatus())
+            || "DIJADWALKAN".equals(booking.getStatus())
             || "SELESAI".equals(booking.getStatus());
     }
 
@@ -1175,7 +1167,7 @@ public class MainViewModel implements Serializable {
         String today = LocalDate.now(APP_ZONE).toString();
         LocalTime now = LocalTime.now(APP_ZONE);
         return getAdminDashboardBookings().stream()
-            .filter(b -> today.equals(b.getDate()) && "DISETUJUI".equals(b.getStatus()))
+            .filter(b -> today.equals(b.getDate()) && "DIJADWALKAN".equals(b.getStatus()))
             .filter(b -> parseBookingTime(b.getStartTime()).isAfter(now))
             .sorted(Comparator.comparing(BookingItem::getStartTime))
             .findFirst().orElse(null);
@@ -1185,7 +1177,7 @@ public class MainViewModel implements Serializable {
         String today = LocalDate.now(APP_ZONE).toString();
         return (int) getAdminDashboardBookings().stream()
             .filter(b -> today.equals(b.getDate()))
-            .filter(b -> "BERLANGSUNG".equals(b.getStatus()) || "DISETUJUI".equals(b.getStatus()))
+            .filter(b -> "BERLANGSUNG".equals(b.getStatus()) || "DIJADWALKAN".equals(b.getStatus()))
             .count();
     }
 
@@ -1209,7 +1201,6 @@ public class MainViewModel implements Serializable {
                     switch (room.getStatusCode()) {
                         case "TERISI": return 0;
                         case "SUDAH_DIPINJAM": return 1;
-                        case "ANTREAN": return 2;
                         default: return 3;
                     }
                 })
@@ -1291,19 +1282,8 @@ public class MainViewModel implements Serializable {
             ? SimrtRoomStore.getInstance().getAllBookings()
             : getMyBookings();
         return (int) visibleBookings.stream()
-            .filter(b -> "BERLANGSUNG".equals(b.getStatus()) || "DISETUJUI".equals(b.getStatus()) || "MENUNGGU".equals(b.getStatus()))
+            .filter(b -> "BERLANGSUNG".equals(b.getStatus()) || "DIJADWALKAN".equals(b.getStatus()))
             .count();
-    }
-
-    public List<BuildingItem> getAllBuildings() {
-        return SimrtRoomStore.getInstance().getAllBuildings();
-    }
-
-    public List<String> getActiveBuildingNames() {
-        return SimrtRoomStore.getInstance().getAllBuildings().stream()
-            .filter(BuildingItem::isActive)
-            .map(BuildingItem::getName)
-            .collect(Collectors.toList());
     }
 
     public List<UserItem> getAllUsers() {
@@ -1319,18 +1299,12 @@ public class MainViewModel implements Serializable {
     public List<BookingItem> getMyActiveBookings() {
         return getMyBookings().stream()
             .filter(b -> ("BERLANGSUNG".equals(b.getStatus())
-                || "DISETUJUI".equals(b.getStatus()))
+                || "DIJADWALKAN".equals(b.getStatus()))
                 && isBookingNotExpired(b))
             .sorted(Comparator
                 .comparing(BookingItem::getDate)
                 .thenComparing(BookingItem::getStartTime))
             .collect(Collectors.toList());
-    }
-
-    public int getPendingMyBookingsCount() {
-        return (int) getMyActiveBookings().stream()
-            .filter(b -> "MENUNGGU".equals(b.getStatus()))
-            .count();
     }
 
     public List<BookingItem> getFilteredMyBookings() {
@@ -1356,7 +1330,7 @@ public class MainViewModel implements Serializable {
 
         List<BookingItem> roomDayBookings = SimrtRoomStore.getInstance().getBookingsByRoom(selectedRoomForModal.getId()).stream()
             .filter(b -> targetDate.equals(b.getDate()))
-            .filter(b -> "DISETUJUI".equals(b.getStatus()) || "BERLANGSUNG".equals(b.getStatus()) || "MENUNGGU".equals(b.getStatus()))
+            .filter(b -> "DIJADWALKAN".equals(b.getStatus()) || "BERLANGSUNG".equals(b.getStatus()))
             .collect(Collectors.toList());
 
         for (int hour = 7; hour < 16; hour++) {
@@ -1367,19 +1341,16 @@ public class MainViewModel implements Serializable {
             LocalTime slotStart = LocalTime.of(hour, 0);
             LocalTime slotEnd = LocalTime.of(hour + 1, 0);
 
-            BookingItem approvedMatch = null;
-            int pendingSlotCount = 0;
+            BookingItem scheduledMatch = null;
 
             for (BookingItem b : roomDayBookings) {
                 try {
                     LocalTime bStart = LocalTime.parse(b.getStartTime());
                     LocalTime bEnd = LocalTime.parse(b.getEndTime());
                     if (slotStart.isBefore(bEnd) && slotEnd.isAfter(bStart)) {
-                        if ("DISETUJUI".equals(b.getStatus()) || "BERLANGSUNG".equals(b.getStatus())) {
-                            approvedMatch = b;
+                        if ("DIJADWALKAN".equals(b.getStatus()) || "BERLANGSUNG".equals(b.getStatus())) {
+                            scheduledMatch = b;
                             break;
-                        } else if ("MENUNGGU".equals(b.getStatus())) {
-                            pendingSlotCount++;
                         }
                     }
                 } catch (DateTimeParseException ignored) {
@@ -1388,19 +1359,16 @@ public class MainViewModel implements Serializable {
 
             boolean isPastSlot = targetDate.equals(LocalDate.now(APP_ZONE).toString())
                 && slotStart.isBefore(LocalTime.now(APP_ZONE).withSecond(0).withNano(0));
-            boolean isOccupied = (approvedMatch != null) || pendingSlotCount > 0 || isPastSlot;
-            boolean canViewBookingDetails = approvedMatch != null && ("ADMIN".equals(currentUserRole)
-                || currentUserNip.equals(approvedMatch.getBorrowerNip()));
-            String borrower = approvedMatch != null
-                ? (canViewBookingDetails ? approvedMatch.getBorrowerName() : "Terisi")
-                : (isPastSlot ? "Waktu sudah lewat"
-                    : (pendingSlotCount > 0 ? "Jadwal lama" : ""));
-            String activity = pendingSlotCount > 0 && approvedMatch == null && !isPastSlot
-                ? "Jadwal lama sedang diselaraskan"
-                : (isOccupied
-                    ? (isPastSlot && approvedMatch == null ? "Waktu sudah lewat"
-                        : (canViewBookingDetails ? approvedMatch.getTitle() + " (Terjadwal)" : "Jadwal terisi"))
-                    : "Kosong");
+            boolean isOccupied = scheduledMatch != null || isPastSlot;
+            boolean canViewBookingDetails = scheduledMatch != null && ("ADMIN".equals(currentUserRole)
+                || currentUserNip.equals(scheduledMatch.getBorrowerNip()));
+            String borrower = scheduledMatch != null
+                ? (canViewBookingDetails ? scheduledMatch.getBorrowerName() : "Terisi")
+                : (isPastSlot ? "Waktu sudah lewat" : "");
+            String activity = isOccupied
+                ? (isPastSlot && scheduledMatch == null ? "Waktu sudah lewat"
+                    : (canViewBookingDetails ? scheduledMatch.getTitle() + " (Terjadwal)" : "Jadwal terisi"))
+                : "Kosong";
 
             if ("KOSONG".equals(modalSlotStatusFilter) && isOccupied) continue;
             if ("TERISI".equals(modalSlotStatusFilter) && !isOccupied) continue;
@@ -1452,7 +1420,7 @@ public class MainViewModel implements Serializable {
             String dStr = baseDate.plusDays(i).toString();
             DayScheduleCard card = new DayScheduleCard(dStr);
             for (BookingItem b : all) {
-                if ("DIBATALKAN".equals(b.getStatus()) || "DITOLAK".equals(b.getStatus())) continue;
+                if ("DIBATALKAN".equals(b.getStatus())) continue;
                 if (!b.getDate().equals(dStr)) continue;
                 if (!"ALL".equals(scheduleRoomFilter) && !b.getRoomId().equals(scheduleRoomFilter)) continue;
                 if (canViewAllBookingDetails || currentUserNip.equals(b.getBorrowerNip())) {
@@ -1497,6 +1465,11 @@ public class MainViewModel implements Serializable {
     public void setFilterRoomId(String filterRoomId) {
         this.filterRoomId = (filterRoomId == null || filterRoomId.trim().isEmpty()) ? "ALL" : filterRoomId;
     }
+    public String getRoomSearchQuery() { return roomSearchQuery; }
+    @NotifyChange({"roomSearchQuery", "filteredRooms"})
+    public void setRoomSearchQuery(String roomSearchQuery) {
+        this.roomSearchQuery = roomSearchQuery == null ? "" : roomSearchQuery;
+    }
     public String getFormRoomId() { return formRoomId; }
     public void setFormRoomId(String formRoomId) { this.formRoomId = formRoomId; }
     public Date getFormDate() { return formDate; }
@@ -1524,8 +1497,8 @@ public class MainViewModel implements Serializable {
     public boolean isRoomEditMode() { return roomEditMode; }
     public String getAdminRoomName() { return adminRoomName; }
     public void setAdminRoomName(String adminRoomName) { this.adminRoomName = adminRoomName; }
-    public String getAdminRoomBuilding() { return adminRoomBuilding; }
-    public void setAdminRoomBuilding(String adminRoomBuilding) { this.adminRoomBuilding = adminRoomBuilding; }
+    public String getAdminRoomLocation() { return adminRoomLocation; }
+    public void setAdminRoomLocation(String adminRoomLocation) { this.adminRoomLocation = adminRoomLocation; }
     public String getAdminRoomFloor() { return adminRoomFloor; }
     public void setAdminRoomFloor(String adminRoomFloor) { this.adminRoomFloor = adminRoomFloor; }
     public int getAdminRoomCapacity() { return adminRoomCapacity; }
@@ -1538,8 +1511,4 @@ public class MainViewModel implements Serializable {
     public BookingItem getSelectedHistoryBooking() { return selectedHistoryBooking; }
     public List<BookingHistoryItem> getSelectedBookingHistory() { return selectedBookingHistory; }
 
-    public String getNewBuildingName() { return newBuildingName; }
-    public void setNewBuildingName(String newBuildingName) { this.newBuildingName = newBuildingName; }
-    public int getNewBuildingFloors() { return newBuildingFloors; }
-    public void setNewBuildingFloors(int newBuildingFloors) { this.newBuildingFloors = newBuildingFloors; }
 }

@@ -9,7 +9,7 @@ class BookingModel {
   final String startTime; // HH:mm
   final String endTime; // HH:mm
   final String urgency; // RUTIN | DARURAT
-  final String status; // DISETUJUI (Terjadwal) | BERLANGSUNG | SELESAI | DITOLAK | DIBATALKAN
+  final String status; // DIJADWALKAN | BERLANGSUNG | SELESAI | DIBATALKAN
   final String note;
 
   const BookingModel({
@@ -31,12 +31,8 @@ class BookingModel {
     switch (status) {
       case 'BERLANGSUNG':
         return 'Berlangsung';
-      case 'DISETUJUI':
+      case 'DIJADWALKAN':
         return 'Terjadwal';
-      case 'MENUNGGU':
-        return 'Menunggu (data lama)';
-      case 'DITOLAK':
-        return 'Ditolak';
       case 'DIBATALKAN':
         return 'Dibatalkan';
       case 'SELESAI':
@@ -60,7 +56,7 @@ class BookingModel {
       startTime: (json['startTime'] ?? json['start_time'] ?? '').toString(),
       endTime: (json['endTime'] ?? json['end_time'] ?? '').toString(),
       urgency: (json['urgency'] ?? 'RUTIN').toString(),
-      status: (json['status'] ?? 'DISETUJUI').toString(),
+      status: (json['status'] ?? 'DIJADWALKAN').toString(),
       note: (json['note'] ?? '').toString(),
     );
   }

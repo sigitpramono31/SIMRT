@@ -39,13 +39,10 @@ public class BookingHistoryItem implements Serializable {
     private String statusLabel(String status) {
         if (status == null || status.isEmpty()) return "";
         switch (status) {
-            case "MENUNGGU": return "Menunggu (data lama)";
-            case "DISETUJUI": return "Terjadwal";
+            case "DIJADWALKAN": return "Terjadwal";
             case "BERLANGSUNG": return "Berlangsung";
             case "SELESAI": return "Selesai";
-            case "DITOLAK": return "Ditolak";
             case "DIBATALKAN": return "Dibatalkan";
-            case "RESCHEDULE_REQUIRED": return "Perlu jadwal ulang";
             default: return status;
         }
     }

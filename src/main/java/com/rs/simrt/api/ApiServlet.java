@@ -191,17 +191,20 @@ public class ApiServlet extends HttpServlet {
         }
 
         int minCapacity = parseMinCapacity(request.getParameter("minCapacity"));
-        String building = request.getParameter("building");
+        String location = request.getParameter("location");
+        if (location == null || location.trim().isEmpty()) {
+            location = request.getParameter("building");
+        }
         List<RoomItem> result = store.getRoomsWithEvaluatedStatus(
             date.toString(), TIME_FORMAT.format(start), TIME_FORMAT.format(end), null);
-        if (minCapacity > 0 || (building != null && !building.trim().isEmpty()
-                && !"ALL".equalsIgnoreCase(building.trim()))) {
+        if (minCapacity > 0 || (location != null && !location.trim().isEmpty()
+                && !"ALL".equalsIgnoreCase(location.trim()))) {
             List<RoomItem> filtered = new ArrayList<>();
             for (RoomItem room : result) {
                 if (room.getCapacity() < minCapacity) continue;
-                if (building != null && !building.trim().isEmpty()
-                        && !"ALL".equalsIgnoreCase(building.trim())
-                        && !building.trim().equalsIgnoreCase(room.getBuilding())) {
+                if (location != null && !location.trim().isEmpty()
+                        && !"ALL".equalsIgnoreCase(location.trim())
+                        && !location.trim().equalsIgnoreCase(room.getLocation())) {
                     continue;
                 }
                 filtered.add(room);
@@ -270,7 +273,7 @@ public class ApiServlet extends HttpServlet {
         if (room.isMaintenanceMode()) {
             throw new ApiException(HttpServletResponse.SC_CONFLICT, "Ruangan sedang dalam maintenance.");
         }
-        if (store.hasApprovedRoomConflict(roomId, date.toString(), TIME_FORMAT.format(start),
+        if (store.hasRoomConflict(roomId, date.toString(), TIME_FORMAT.format(start),
                 TIME_FORMAT.format(end), null)) {
             throw new ApiException(HttpServletResponse.SC_CONFLICT, "Jadwal ruangan berbenturan dengan peminjaman lain.");
         }
@@ -279,7 +282,7 @@ public class ApiServlet extends HttpServlet {
         BookingItem booking = new BookingItem(
             bookingId, room.getId(), room.getName(), user.getNip(), user.getFullName(),
             title, date.toString(), TIME_FORMAT.format(start), TIME_FORMAT.format(end),
-            urgency, "DISETUJUI", note
+            urgency, "DIJADWALKAN", note
         );
         if (!store.addBooking(booking, user.getNip(), user.getFullName(), user.getRole())) {
             throw new ApiException(HttpServletResponse.SC_CONFLICT,
@@ -304,7 +307,7 @@ public class ApiServlet extends HttpServlet {
             .filter(item -> bookingId.equals(item.getId()))
             .findFirst()
             .orElseThrow(() -> new ApiException(HttpServletResponse.SC_NOT_FOUND, "Peminjaman tidak ditemukan."));
-        if (!"DISETUJUI".equals(booking.getStatus()) && !"BERLANGSUNG".equals(booking.getStatus())) {
+        if (!"DIJADWALKAN".equals(booking.getStatus()) && !"BERLANGSUNG".equals(booking.getStatus())) {
             throw new ApiException(HttpServletResponse.SC_CONFLICT,
                 "Status peminjaman ini tidak dapat dibatalkan.");
         }

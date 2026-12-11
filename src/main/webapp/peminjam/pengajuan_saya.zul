@@ -16,7 +16,7 @@
                                 <n:div class="card-title"><label value="@load(b.roomName)" /></n:div>
                                 <n:div class="text-sub" style="margin-top:2px; font-weight:600; color:var(--text-primary);"><label value="@load(b.title)" /></n:div>
                             </n:div>
-                            <span sclass="@load(b.status eq 'DISETUJUI' or b.status eq 'BERLANGSUNG' ? 'badge badge-teal' : 'badge badge-amber')">
+                            <span sclass="@load(b.status eq 'DIJADWALKAN' or b.status eq 'BERLANGSUNG' ? 'badge badge-teal' : (b.status eq 'DIBATALKAN' ? 'badge badge-red' : 'badge badge-neutral'))">
                                 <label value="@load(b.statusDisplay)" />
                             </span>
                         </n:div>
@@ -58,7 +58,7 @@
                         <listcell><label value="@load(b.startTime)" /> - <label value="@load(b.endTime)" /></listcell>
                         <listcell label="@load(empty b.note ? '—' : b.note)" />
                         <listcell>
-                            <span sclass="@load(b.status eq 'DISETUJUI' or b.status eq 'BERLANGSUNG' ? 'badge badge-teal' : 'badge badge-amber')">
+                            <span sclass="@load(b.status eq 'DIJADWALKAN' or b.status eq 'BERLANGSUNG' ? 'badge badge-teal' : (b.status eq 'DIBATALKAN' ? 'badge badge-red' : 'badge badge-neutral'))">
                                 <label value="@load(b.statusDisplay)" />
                             </span>
                         </listcell>
