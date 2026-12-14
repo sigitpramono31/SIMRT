@@ -82,6 +82,16 @@ class ApiService {
     }
   }
 
+  Future<bool> checkHealth() {
+    return _safeCall(() async {
+      final res = await http
+          .get(_uri('/health'), headers: _headers())
+          .timeout(timeout);
+      _decodeEnvelope(res);
+      return true;
+    });
+  }
+
   Future<UserModel> login(String username, String password) {
     return _safeCall(() async {
       final res = await http

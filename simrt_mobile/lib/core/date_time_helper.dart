@@ -1,6 +1,79 @@
 import 'package:flutter/material.dart';
 
 class DateTimeHelper {
+  /// Daftar sesi 1 jam (07:00 - 16:00) selaras MainViewModel.getSessionOptions()
+  static final List<String> sessionOptions = List.generate(9, (index) {
+    final startHour = 7 + index;
+    final endHour = startHour + 1;
+    return '${startHour.toString().padLeft(2, '0')}:00 - ${endHour.toString().padLeft(2, '0')}:00';
+  });
+
+  static const List<String> _weekdays = [
+    'Senin',
+    'Selasa',
+    'Rabu',
+    'Kamis',
+    'Jumat',
+    'Sabtu',
+    'Minggu',
+  ];
+
+  static const List<String> _shortMonths = [
+    'Jan',
+    'Feb',
+    'Mar',
+    'Apr',
+    'Mei',
+    'Jun',
+    'Jul',
+    'Agu',
+    'Sep',
+    'Okt',
+    'Nov',
+    'Des',
+  ];
+
+  /// Mengubah "2026-12-12" menjadi "Sabtu, 12 Des 2026"
+  static String toReadableDate(String isoDate) {
+    final parsed = parseIsoDate(isoDate);
+    if (parsed == null) return isoDate;
+    final dayName = _weekdays[parsed.weekday - 1];
+    final monthName = _shortMonths[parsed.month - 1];
+    return '$dayName, ${parsed.day} $monthName ${parsed.year}';
+  }
+
+  /// Format label tampilan sesi dengan en dash tipografis: "09:00–10:00 WIB"
+  static String formatSessionLabel(String session) {
+    final (start, end) = splitSession(session);
+    return '$start–$end WIB';
+  }
+
+  /// Mengambil pasangan (startTime, endTime) dari string sesi "09:00 - 10:00"
+  static (String, String) splitSession(String session) {
+    final parts = session.split(' - ');
+    if (parts.length == 2) {
+      return (parts[0].trim(), parts[1].trim());
+    }
+    return ('09:00', '10:00');
+  }
+
+  /// Memilih sesi default terdekat yang belum lewat untuk tanggal hari ini
+  static String defaultSessionForDate(DateTime date) {
+    final now = DateTime.now();
+    final isToday = date.year == now.year &&
+        date.month == now.month &&
+        date.day == now.day;
+    if (!isToday) return sessionOptions[2]; // 09:00 - 10:00
+    for (final session in sessionOptions) {
+      final (startStr, _) = splitSession(session);
+      final start = parseTime24(startStr);
+      if (start != null && start.hour > now.hour) {
+        return session;
+      }
+    }
+    return sessionOptions.first;
+  }
+
   static String toIsoDate(DateTime date) {
     final y = date.year.toString().padLeft(4, '0');
     final m = date.month.toString().padLeft(2, '0');
@@ -40,21 +113,17 @@ class DateTimeHelper {
     return TimeOfDay(hour: h, minute: m);
   }
 
-  static int toMinutes(TimeOfDay time) => time.hour * 60 + time.minute;
-
-  static bool isEndAfterStart(TimeOfDay start, TimeOfDay end) {
-    return toMinutes(end) > toMinutes(start);
-  }
-
-  static bool isPastSchedule(DateTime date, TimeOfDay endTime) {
+  static bool isPastSession(DateTime date, String startTimeStr) {
+    final start = parseTime24(startTimeStr);
+    if (start == null) return false;
     final now = DateTime.now();
-    final endDateTime = DateTime(
+    final sessionStart = DateTime(
       date.year,
       date.month,
       date.day,
-      endTime.hour,
-      endTime.minute,
+      start.hour,
+      start.minute,
     );
-    return !endDateTime.isAfter(now);
+    return sessionStart.isBefore(now);
   }
 }

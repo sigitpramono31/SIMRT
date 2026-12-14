@@ -86,7 +86,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.drag(find.byType(ListView), const Offset(0, -400));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Kirim Pengajuan'));
+    await tester.tap(find.text('Jadwalkan Peminjaman'));
     await tester.pumpAndSettle();
     expect(find.text('Nama kegiatan wajib diisi.'), findsOneWidget);
 
@@ -95,7 +95,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Rapat Evaluasi'), findsOneWidget);
     expect(find.text('Terjadwal'), findsOneWidget);
-    expect(find.text('Riwayat'), findsOneWidget);
+    expect(find.text('Riwayat Status'), findsOneWidget);
     expect(find.text('Batalkan'), findsOneWidget);
   });
 

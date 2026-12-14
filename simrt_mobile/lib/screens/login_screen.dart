@@ -26,7 +26,7 @@ class _LoginScreenState extends State<LoginScreen> {
   Future<void> _submit() async {
     if (_usernameCtrl.text.trim().isEmpty || _passwordCtrl.text.trim().isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('NIP/Username dan Password wajib diisi.')),
+        const SnackBar(content: Text('NIP dan Password wajib diisi.')),
       );
       return;
     }
@@ -35,39 +35,101 @@ class _LoginScreenState extends State<LoginScreen> {
 
   Future<void> _openServerDialog() async {
     final ctrl = TextEditingController(text: widget.appState.api.baseUrl);
+    bool checking = false;
+    String? healthMessage;
+    bool healthOk = false;
+
     final saved = await showDialog<String>(
       context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text('Alamat Server SIMRT'),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            const Text(
-              'Gunakan 10.0.2.2 untuk Emulator Android, atau IP Wi-Fi laptop untuk HP fisik.',
-              style: TextStyle(fontSize: 12, color: Color(0xFF64748B)),
+      builder: (ctx) {
+        final textTheme = Theme.of(ctx).textTheme;
+        return StatefulBuilder(
+          builder: (ctx, setDialogState) => AlertDialog(
+            title: const Text('Alamat Server SIMRT'),
+            content: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Text(
+                  'Contoh: http://192.168.1.10:8080/SIMRT/api (Wi-Fi) atau http://localhost:8080/SIMRT/api (USB).',
+                  style: textTheme.labelSmall,
+                ),
+                const SizedBox(height: 12),
+                TextField(
+                  controller: ctrl,
+                  decoration: const InputDecoration(
+                    labelText: 'Base URL REST API',
+                    hintText: 'http://192.168.1.10:8080/SIMRT/api',
+                  ),
+                ),
+                const SizedBox(height: 12),
+                OutlinedButton.icon(
+                  onPressed: checking
+                      ? null
+                      : () async {
+                          setDialogState(() {
+                            checking = true;
+                            healthMessage = null;
+                          });
+                          final err = await widget.appState
+                              .checkServerHealth(ctrl.text);
+                          if (!ctx.mounted) return;
+                          setDialogState(() {
+                            checking = false;
+                            healthOk = err == null;
+                            healthMessage = err ??
+                                'Server terhubung dan database aktif (UP).';
+                          });
+                        },
+                  icon: checking
+                      ? const SizedBox(
+                          width: 16,
+                          height: 16,
+                          child: CircularProgressIndicator(strokeWidth: 2),
+                        )
+                      : const Icon(Icons.network_check, size: 18),
+                  label: const Text('Tes Koneksi (/api/health)'),
+                ),
+                if (healthMessage != null) ...[
+                  const SizedBox(height: 8),
+                  Container(
+                    padding: const EdgeInsets.all(12),
+                    decoration: BoxDecoration(
+                      color: healthOk
+                          ? AppTheme.successSoft
+                          : AppTheme.dangerSoft,
+                      borderRadius: BorderRadius.circular(8),
+                      border: Border.all(
+                        color: healthOk
+                            ? AppTheme.successBorder
+                            : AppTheme.dangerBorder,
+                      ),
+                    ),
+                    child: Text(
+                      healthMessage!,
+                      style: textTheme.bodySmall?.copyWith(
+                        color: healthOk
+                            ? AppTheme.successPrimary
+                            : AppTheme.dangerPrimary,
+                      ),
+                    ),
+                  ),
+                ],
+              ],
             ),
-            const SizedBox(height: 12),
-            TextField(
-              controller: ctrl,
-              decoration: const InputDecoration(
-                labelText: 'Base URL REST API',
-                hintText: 'http://10.0.2.2:8080/SIMRT/api',
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(ctx),
+                child: const Text('Batal'),
               ),
-            ),
-          ],
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx),
-            child: const Text('Batal'),
+              FilledButton(
+                onPressed: () => Navigator.pop(ctx, ctrl.text),
+                child: const Text('Simpan'),
+              ),
+            ],
           ),
-          FilledButton(
-            onPressed: () => Navigator.pop(ctx, ctrl.text),
-            child: const Text('Simpan'),
-          ),
-        ],
-      ),
+        );
+      },
     );
     if (saved != null) {
       await widget.appState.updateServerUrl(saved);
@@ -76,6 +138,8 @@ class _LoginScreenState extends State<LoginScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final textTheme = Theme.of(context).textTheme;
+
     return Scaffold(
       body: SafeArea(
         child: Center(
@@ -92,66 +156,61 @@ class _LoginScreenState extends State<LoginScreen> {
                     children: [
                       Center(
                         child: Container(
-                          width: 56,
-                          height: 56,
+                          width: 48,
+                          height: 48,
                           decoration: BoxDecoration(
                             color: AppTheme.brandPrimary,
-                            borderRadius: BorderRadius.circular(14),
+                            borderRadius: BorderRadius.circular(10),
                           ),
                           alignment: Alignment.center,
                           child: const Text(
                             'S',
                             style: TextStyle(
                               color: Colors.white,
-                              fontSize: 28,
-                              fontWeight: FontWeight.w800,
+                              fontSize: 24,
+                              height: 1.0,
+                              fontWeight: FontWeight.w700,
                             ),
                           ),
                         ),
                       ),
-                      const SizedBox(height: 14),
-                      const Text(
+                      const SizedBox(height: 16),
+                      Text(
                         'SIMRT Mobile',
                         textAlign: TextAlign.center,
-                        style: TextStyle(
-                          fontSize: 22,
-                          fontWeight: FontWeight.w700,
-                        ),
+                        style: textTheme.headlineSmall,
                       ),
                       const SizedBox(height: 4),
-                      const Text(
-                        'Sistem Peminjaman Ruangan Terpadu',
+                      Text(
+                        'Sistem Informasi Manajemen Ruangan Terpadu',
                         textAlign: TextAlign.center,
-                        style: TextStyle(
-                          fontSize: 13,
-                          color: Color(0xFF64748B),
-                        ),
+                        style: textTheme.bodySmall,
                       ),
-                      const SizedBox(height: 20),
+                      const SizedBox(height: 24),
                       if (widget.appState.errorMessage != null) ...[
                         Container(
                           padding: const EdgeInsets.all(12),
                           decoration: BoxDecoration(
-                            color: const Color(0xFFFEE2E2),
-                            borderRadius: BorderRadius.circular(10),
+                            color: AppTheme.dangerSoft,
+                            borderRadius: BorderRadius.circular(8),
+                            border: Border.all(color: AppTheme.dangerBorder),
                           ),
                           child: Text(
                             widget.appState.errorMessage!,
-                            style: const TextStyle(
-                              color: Color(0xFF991B1B),
-                              fontSize: 13,
+                            style: textTheme.bodySmall?.copyWith(
+                              color: AppTheme.dangerPrimary,
                             ),
                           ),
                         ),
-                        const SizedBox(height: 14),
+                        const SizedBox(height: 16),
                       ],
                       TextField(
                         controller: _usernameCtrl,
                         textInputAction: TextInputAction.next,
                         decoration: const InputDecoration(
-                          labelText: 'NIP / Username',
-                          hintText: 'Contoh: peminjam atau admin',
-                          prefixIcon: Icon(Icons.person_outline),
+                          labelText: 'NIP',
+                          hintText: 'Masukkan NIP Anda (contoh: peminjam)',
+                          prefixIcon: Icon(Icons.badge_outlined),
                         ),
                       ),
                       const SizedBox(height: 12),
@@ -163,7 +222,8 @@ class _LoginScreenState extends State<LoginScreen> {
                           labelText: 'Password',
                           prefixIcon: const Icon(Icons.lock_outline),
                           suffixIcon: IconButton(
-                            onPressed: () => setState(() => _obscure = !_obscure),
+                            onPressed: () =>
+                                setState(() => _obscure = !_obscure),
                             icon: Icon(
                               _obscure
                                   ? Icons.visibility_outlined
@@ -172,7 +232,7 @@ class _LoginScreenState extends State<LoginScreen> {
                           ),
                         ),
                       ),
-                      const SizedBox(height: 18),
+                      const SizedBox(height: 20),
                       FilledButton(
                         onPressed: widget.appState.loading ? null : _submit,
                         style: FilledButton.styleFrom(
@@ -189,45 +249,19 @@ class _LoginScreenState extends State<LoginScreen> {
                               )
                             : const Text('Masuk'),
                       ),
-                      const SizedBox(height: 16),
+                      const SizedBox(height: 20),
                       const Divider(),
+                      const SizedBox(height: 12),
                       Text(
                         'Server: ${widget.appState.api.baseUrl}',
                         textAlign: TextAlign.center,
-                        style: const TextStyle(
-                          fontSize: 11,
-                          color: Color(0xFF64748B),
-                        ),
+                        style: textTheme.labelSmall,
                       ),
+                      const SizedBox(height: 4),
                       TextButton.icon(
                         onPressed: _openServerDialog,
                         icon: const Icon(Icons.settings_ethernet, size: 16),
                         label: const Text('Atur Alamat Server'),
-                      ),
-                      const SizedBox(height: 8),
-                      OutlinedButton.icon(
-                        onPressed: widget.appState.loading
-                            ? null
-                            : () => widget.appState.enterDemoMode(asAdmin: false),
-                        icon: const Icon(Icons.preview_outlined, size: 18),
-                        label: const Text('Preview Mode Demo (Peminjam)'),
-                      ),
-                      TextButton(
-                        onPressed: widget.appState.loading
-                            ? null
-                            : () => widget.appState.enterDemoMode(asAdmin: true),
-                        child: const Text(
-                          'Preview Mode Demo (Admin)',
-                          style: TextStyle(fontSize: 12),
-                        ),
-                      ),
-                      const Text(
-                        'Mode demo memakai data lokal sementara sebelum REST API backend aktif.',
-                        textAlign: TextAlign.center,
-                        style: TextStyle(
-                          fontSize: 11,
-                          color: Color(0xFF94A3B8),
-                        ),
                       ),
                     ],
                   ),

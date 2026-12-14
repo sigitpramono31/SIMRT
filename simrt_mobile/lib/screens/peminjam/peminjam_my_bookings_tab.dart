@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import '../../core/app_theme.dart';
+import '../../core/date_time_helper.dart';
 import '../../models/booking_history_model.dart';
 import '../../models/booking_model.dart';
 import '../../state/app_state.dart';
@@ -14,27 +16,11 @@ class PeminjamMyBookingsTab extends StatefulWidget {
 }
 
 class _PeminjamMyBookingsTabState extends State<PeminjamMyBookingsTab> {
-  String _filter = 'SEMUA'; // SEMUA | AKTIF | SELESAI
-
-  List<BookingModel> _filteredList() {
-    final all = widget.appState.bookings;
-    if (_filter == 'AKTIF') {
-      return all
-          .where((b) =>
-              b.status == 'DISETUJUI' ||
-              b.status == 'BERLANGSUNG' ||
-              b.status == 'MENUNGGU')
-          .toList();
-    }
-    if (_filter == 'SELESAI') {
-      return all
-          .where((b) =>
-              b.status == 'SELESAI' ||
-              b.status == 'DITOLAK' ||
-              b.status == 'DIBATALKAN')
-          .toList();
-    }
-    return all;
+  /// Selaras peminjam/pengajuan_saya.zul: hanya menampilkan peminjaman aktif
+  List<BookingModel> _activeBookings() {
+    return widget.appState.bookings
+        .where((b) => b.status == 'DISETUJUI' || b.status == 'BERLANGSUNG')
+        .toList();
   }
 
   Future<void> _showHistoryModal(BookingModel booking) async {
@@ -43,6 +29,7 @@ class _PeminjamMyBookingsTabState extends State<PeminjamMyBookingsTab> {
       isScrollControlled: true,
       showDragHandle: true,
       builder: (ctx) {
+        final textTheme = Theme.of(ctx).textTheme;
         return DraggableScrollableSheet(
           expand: false,
           initialChildSize: 0.55,
@@ -62,25 +49,25 @@ class _PeminjamMyBookingsTabState extends State<PeminjamMyBookingsTab> {
                         children: [
                           Text(
                             'Riwayat Status · ${booking.title}',
-                            style: const TextStyle(
-                              fontSize: 16,
-                              fontWeight: FontWeight.w700,
-                            ),
+                            style: textTheme.titleMedium,
                           ),
-                          const SizedBox(height: 2),
+                          const SizedBox(height: 4),
                           Text(
-                            '${booking.roomName} · ${booking.date} (${booking.startTime}–${booking.endTime})',
-                            style: const TextStyle(
-                              fontSize: 12,
-                              color: Color(0xFF64748B),
+                            '${booking.roomName} · ${DateTimeHelper.toReadableDate(booking.date)} (${booking.startTime}–${booking.endTime} WIB)',
+                            style: textTheme.labelSmall?.copyWith(
+                              fontFeatures: AppTheme.tabularNums,
                             ),
                           ),
                         ],
                       ),
                     ),
-                    const Divider(height: 1),
+                    const Divider(),
                     Expanded(
-                      child: _buildHistoryContent(snapshot, controller),
+                      child: _buildHistoryContent(
+                        snapshot,
+                        controller,
+                        textTheme,
+                      ),
                     ),
                   ],
                 );
@@ -95,6 +82,7 @@ class _PeminjamMyBookingsTabState extends State<PeminjamMyBookingsTab> {
   Widget _buildHistoryContent(
     AsyncSnapshot<List<BookingHistoryModel>> snapshot,
     ScrollController controller,
+    TextTheme textTheme,
   ) {
     if (snapshot.connectionState == ConnectionState.waiting) {
       return const Center(child: CircularProgressIndicator());
@@ -106,17 +94,17 @@ class _PeminjamMyBookingsTabState extends State<PeminjamMyBookingsTab> {
           child: Text(
             snapshot.error.toString(),
             textAlign: TextAlign.center,
-            style: const TextStyle(color: Color(0xFF991B1B)),
+            style: textTheme.bodySmall?.copyWith(color: AppTheme.dangerPrimary),
           ),
         ),
       );
     }
     final items = snapshot.data ?? const [];
     if (items.isEmpty) {
-      return const Center(
+      return Center(
         child: Text(
           'Belum ada catatan riwayat untuk peminjaman ini.',
-          style: TextStyle(color: Color(0xFF64748B)),
+          style: textTheme.bodySmall,
         ),
       );
     }
@@ -124,7 +112,7 @@ class _PeminjamMyBookingsTabState extends State<PeminjamMyBookingsTab> {
       controller: controller,
       padding: const EdgeInsets.all(16),
       itemCount: items.length,
-      separatorBuilder: (_, _) => const SizedBox(height: 10),
+      separatorBuilder: (_, _) => const SizedBox(height: 12),
       itemBuilder: (_, i) {
         final h = items[i];
         final transition = h.fromStatus.isEmpty
@@ -138,26 +126,29 @@ class _PeminjamMyBookingsTabState extends State<PeminjamMyBookingsTab> {
               children: [
                 Row(
                   children: [
-                    StatusBadge(label: transition, code: h.toStatus),
-                    const Spacer(),
+                    Flexible(
+                      child: StatusBadge(label: transition, code: h.toStatus),
+                    ),
+                    const SizedBox(width: 8),
                     Text(
                       h.changedAt,
-                      style: const TextStyle(
-                        fontSize: 11,
-                        color: Color(0xFF64748B),
+                      style: textTheme.labelSmall?.copyWith(
+                        fontFeatures: AppTheme.tabularNums,
                       ),
                     ),
                   ],
                 ),
-                const SizedBox(height: 6),
-                Text(h.description, style: const TextStyle(fontSize: 13)),
+                const SizedBox(height: 8),
+                Text(
+                  h.description,
+                  style: textTheme.bodySmall?.copyWith(
+                    color: AppTheme.textPrimary,
+                  ),
+                ),
                 const SizedBox(height: 4),
                 Text(
                   'Oleh: ${h.actorName} (${h.actorRole})',
-                  style: const TextStyle(
-                    fontSize: 11,
-                    color: Color(0xFF64748B),
-                  ),
+                  style: textTheme.labelSmall,
                 ),
               ],
             ),
@@ -173,7 +164,7 @@ class _PeminjamMyBookingsTabState extends State<PeminjamMyBookingsTab> {
       builder: (ctx) => AlertDialog(
         title: const Text('Batalkan Peminjaman?'),
         content: Text(
-          'Yakin membatalkan "${booking.title}" di ${booking.roomName}?',
+          'Yakin membatalkan “${booking.title}” di ${booking.roomName}?',
         ),
         actions: [
           TextButton(
@@ -182,7 +173,7 @@ class _PeminjamMyBookingsTabState extends State<PeminjamMyBookingsTab> {
           ),
           FilledButton(
             style: FilledButton.styleFrom(
-              backgroundColor: const Color(0xFFDC2626),
+              backgroundColor: AppTheme.dangerPrimary,
             ),
             onPressed: () => Navigator.pop(ctx, true),
             child: const Text('Ya, Batalkan'),
@@ -201,114 +192,89 @@ class _PeminjamMyBookingsTabState extends State<PeminjamMyBookingsTab> {
 
   @override
   Widget build(BuildContext context) {
-    final items = _filteredList();
+    final textTheme = Theme.of(context).textTheme;
+    final items = _activeBookings();
 
     return ListView(
       padding: const EdgeInsets.all(16),
       children: [
-        Wrap(
-          spacing: 8,
-          children: [
-            ChoiceChip(
-              label: const Text('Semua'),
-              selected: _filter == 'SEMUA',
-              onSelected: (_) => setState(() => _filter = 'SEMUA'),
-            ),
-            ChoiceChip(
-              label: const Text('Aktif'),
-              selected: _filter == 'AKTIF',
-              onSelected: (_) => setState(() => _filter = 'AKTIF'),
-            ),
-            ChoiceChip(
-              label: const Text('Selesai'),
-              selected: _filter == 'SELESAI',
-              onSelected: (_) => setState(() => _filter = 'SELESAI'),
-            ),
-          ],
+        Text(
+          'Daftar ini hanya menampilkan peminjaman yang terjadwal atau sedang berlangsung.',
+          style: textTheme.bodySmall,
         ),
         const SizedBox(height: 12),
         if (items.isEmpty)
-          const Card(
+          Card(
             child: Padding(
-              padding: EdgeInsets.all(20),
+              padding: const EdgeInsets.all(20),
               child: Text(
-                'Belum ada peminjaman pada kategori ini.',
+                'Tidak ada peminjaman aktif. Peminjaman selesai, ditolak, atau dibatalkan tidak ditampilkan.',
                 textAlign: TextAlign.center,
-                style: TextStyle(color: Color(0xFF64748B)),
+                style: textTheme.bodySmall,
               ),
             ),
           )
         else
-          ...items.map(_buildBookingCard),
+          ...items.map((b) => _buildBookingCard(b, textTheme)),
       ],
     );
   }
 
-  Widget _buildBookingCard(BookingModel b) {
-    // Sesuai SimrtRoomStore.updateBookingStatusDb: pembatalan berlaku untuk DISETUJUI & BERLANGSUNG
-    final canCancel = b.status == 'DISETUJUI' || b.status == 'BERLANGSUNG';
-
+  Widget _buildBookingCard(BookingModel b, TextTheme textTheme) {
     return Padding(
-      padding: const EdgeInsets.only(bottom: 10),
+      padding: const EdgeInsets.only(bottom: 12),
       child: Card(
         child: Padding(
-          padding: const EdgeInsets.all(14),
+          padding: const EdgeInsets.all(16),
           child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Expanded(
-                    child: Text(
-                      b.title,
-                      style: const TextStyle(
-                        fontSize: 15,
-                        fontWeight: FontWeight.w700,
-                      ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(b.roomName, style: textTheme.titleMedium),
+                        const SizedBox(height: 4),
+                        Text(b.title, style: textTheme.titleSmall),
+                      ],
                     ),
                   ),
                   const SizedBox(width: 8),
                   StatusBadge(label: b.statusLabel, code: b.status),
                 ],
               ),
-              const SizedBox(height: 6),
+              const SizedBox(height: 8),
               Text(
-                '${b.roomName} · ${b.date} · ${b.startTime}–${b.endTime} WIB',
-                style: const TextStyle(fontSize: 13, color: Color(0xFF475569)),
-              ),
-              if (b.note.isNotEmpty) ...[
-                const SizedBox(height: 4),
-                Text(
-                  'Ket: ${b.note}',
-                  style: const TextStyle(
-                    fontSize: 12,
-                    color: Color(0xFF64748B),
-                  ),
+                '${DateTimeHelper.toReadableDate(b.date)} · ${b.startTime}–${b.endTime} WIB',
+                style: textTheme.bodySmall?.copyWith(
+                  fontFeatures: AppTheme.tabularNums,
                 ),
-              ],
-              const SizedBox(height: 10),
-              Wrap(
-                spacing: 8,
-                runSpacing: 6,
-                children: [
-                  OutlinedButton.icon(
-                    onPressed: () => _showHistoryModal(b),
-                    icon: const Icon(Icons.history, size: 16),
-                    label: const Text('Riwayat'),
-                  ),
-                  if (canCancel)
-                    TextButton.icon(
-                      style: TextButton.styleFrom(
-                        foregroundColor: const Color(0xFFDC2626),
-                      ),
-                      onPressed: widget.appState.submitting
-                          ? null
-                          : () => _confirmCancel(b),
-                      icon: const Icon(Icons.cancel_outlined, size: 16),
-                      label: const Text('Batalkan'),
-                    ),
-                ],
+              ),
+              const SizedBox(height: 4),
+              Text(
+                'Keterangan: ${b.note.isEmpty ? '—' : b.note}',
+                style: textTheme.labelSmall,
+              ),
+              const SizedBox(height: 12),
+              OutlinedButton.icon(
+                onPressed: () => _showHistoryModal(b),
+                icon: const Icon(Icons.history, size: 16),
+                label: const Text('Riwayat Status'),
+              ),
+              const SizedBox(height: 8),
+              FilledButton.tonal(
+                style: FilledButton.styleFrom(
+                  backgroundColor: AppTheme.dangerSoft,
+                  foregroundColor: AppTheme.dangerPrimary,
+                  side: const BorderSide(color: AppTheme.dangerBorder),
+                ),
+                onPressed: widget.appState.submitting
+                    ? null
+                    : () => _confirmCancel(b),
+                child: const Text('Batalkan'),
               ),
             ],
           ),

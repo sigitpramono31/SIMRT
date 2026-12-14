@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../core/app_theme.dart';
 import '../models/notification_model.dart';
 import '../state/app_state.dart';
 
@@ -12,6 +13,7 @@ Future<void> showNotificationSheet(BuildContext context, AppState appState) {
         animation: appState,
         builder: (context, _) {
           final items = appState.notifications;
+          final textTheme = Theme.of(context).textTheme;
           return DraggableScrollableSheet(
             expand: false,
             initialChildSize: 0.65,
@@ -24,13 +26,10 @@ Future<void> showNotificationSheet(BuildContext context, AppState appState) {
                     padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
                     child: Row(
                       children: [
-                        const Expanded(
+                        Expanded(
                           child: Text(
-                            'Pusat Notifikasi',
-                            style: TextStyle(
-                              fontSize: 18,
-                              fontWeight: FontWeight.w700,
-                            ),
+                            'Notifikasi',
+                            style: textTheme.titleLarge,
                           ),
                         ),
                         if (appState.unreadNotificationCount > 0)
@@ -53,13 +52,13 @@ Future<void> showNotificationSheet(BuildContext context, AppState appState) {
                       ],
                     ),
                   ),
-                  const Divider(height: 1),
+                  const Divider(),
                   Expanded(
                     child: items.isEmpty
-                        ? const Center(
+                        ? Center(
                             child: Text(
                               'Belum ada notifikasi.',
-                              style: TextStyle(color: Color(0xFF64748B)),
+                              style: textTheme.bodySmall,
                             ),
                           )
                         : ListView.separated(
@@ -67,7 +66,7 @@ Future<void> showNotificationSheet(BuildContext context, AppState appState) {
                             padding: const EdgeInsets.all(16),
                             itemCount: items.length,
                             separatorBuilder: (_, _) =>
-                                const SizedBox(height: 10),
+                                const SizedBox(height: 12),
                             itemBuilder: (_, i) => _NotificationTile(items[i]),
                           ),
                   ),
@@ -89,24 +88,26 @@ class _NotificationTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final accent = _accentColor(item.category);
+    final textTheme = Theme.of(context).textTheme;
+
     return Container(
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        color: item.read ? Colors.white : const Color(0xFFF0FDFA),
-        borderRadius: BorderRadius.circular(12),
+        color: item.read ? AppTheme.surfaceCard : AppTheme.brandSoft,
+        borderRadius: BorderRadius.circular(8),
         border: Border.all(
-          color: item.read ? const Color(0xFFE2E8F0) : const Color(0xFF99F6E4),
+          color: item.read ? AppTheme.borderColor : AppTheme.brandBorder,
         ),
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Container(
-            width: 10,
-            height: 10,
-            margin: const EdgeInsets.only(top: 5, right: 10),
+            width: 8,
+            height: 8,
+            margin: const EdgeInsets.only(top: 6, right: 12),
             decoration: BoxDecoration(
-              color: item.read ? const Color(0xFFCBD5E1) : accent,
+              color: item.read ? AppTheme.borderStrong : accent,
               shape: BoxShape.circle,
             ),
           ),
@@ -115,21 +116,20 @@ class _NotificationTile extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Row(
+                  crossAxisAlignment: CrossAxisAlignment.baseline,
+                  textBaseline: TextBaseline.alphabetic,
                   children: [
                     Expanded(
                       child: Text(
                         item.title,
-                        style: const TextStyle(
-                          fontWeight: FontWeight.w700,
-                          fontSize: 14,
-                        ),
+                        style: textTheme.titleSmall,
                       ),
                     ),
+                    const SizedBox(width: 8),
                     Text(
                       item.timeLabel,
-                      style: const TextStyle(
-                        fontSize: 11,
-                        color: Color(0xFF64748B),
+                      style: textTheme.labelSmall?.copyWith(
+                        fontFeatures: AppTheme.tabularNums,
                       ),
                     ),
                   ],
@@ -137,9 +137,8 @@ class _NotificationTile extends StatelessWidget {
                 const SizedBox(height: 4),
                 Text(
                   item.message,
-                  style: const TextStyle(
-                    fontSize: 13,
-                    color: Color(0xFF334155),
+                  style: textTheme.bodySmall?.copyWith(
+                    color: AppTheme.textPrimary,
                   ),
                 ),
               ],
@@ -153,11 +152,11 @@ class _NotificationTile extends StatelessWidget {
   Color _accentColor(String category) {
     switch (category.toUpperCase()) {
       case 'URGENT':
-        return const Color(0xFFDC2626);
+        return AppTheme.dangerPrimary;
       case 'WARNING':
-        return const Color(0xFFD97706);
+        return AppTheme.warningPrimary;
       default:
-        return const Color(0xFF0F766E);
+        return AppTheme.brandPrimary;
     }
   }
 }

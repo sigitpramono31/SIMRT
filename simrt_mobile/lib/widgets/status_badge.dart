@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../core/app_theme.dart';
 
 class StatusBadge extends StatelessWidget {
   final String label;
@@ -12,43 +13,48 @@ class StatusBadge extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colors = _colorsFor(code);
+    final (bg, fg) = _styleFor(code);
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
       decoration: BoxDecoration(
-        color: colors.$1,
-        borderRadius: BorderRadius.circular(999),
+        color: bg,
+        borderRadius: BorderRadius.circular(6),
       ),
       child: Text(
         label,
+        maxLines: 1,
+        softWrap: false,
+        overflow: TextOverflow.ellipsis,
         style: TextStyle(
-          color: colors.$2,
+          color: fg,
           fontSize: 12,
+          height: 1.2,
           fontWeight: FontWeight.w600,
         ),
       ),
     );
   }
 
-  (Color, Color) _colorsFor(String status) {
+  /// (background, text) — soft tinted pill tanpa garis tepi tebal
+  (Color, Color) _styleFor(String status) {
     switch (status.toUpperCase()) {
       case 'TERSEDIA':
       case 'DISETUJUI':
       case 'SELESAI':
-        return (const Color(0xFFDCFCE7), const Color(0xFF166534));
+        return (AppTheme.successSoft, AppTheme.successPrimary);
+      case 'BERLANGSUNG':
+        return (AppTheme.brandSoft, AppTheme.brandPrimary);
       case 'MENUNGGU':
       case 'ANTREAN':
-        return (const Color(0xFFFEF3C7), const Color(0xFF92400E));
-      case 'BERLANGSUNG':
       case 'TERISI':
       case 'SUDAH_DIPINJAM':
-        return (const Color(0xFFDBEAFE), const Color(0xFF1E40AF));
+        return (AppTheme.warningSoft, AppTheme.warningPrimary);
       case 'RUSAK':
       case 'DITOLAK':
       case 'DIBATALKAN':
-        return (const Color(0xFFFEE2E2), const Color(0xFF991B1B));
+        return (AppTheme.dangerSoft, AppTheme.dangerPrimary);
       default:
-        return (const Color(0xFFF1F5F9), const Color(0xFF334155));
+        return (AppTheme.neutralSoft, AppTheme.textSecondary);
     }
   }
 }
