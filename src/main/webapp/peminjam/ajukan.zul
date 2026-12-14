@@ -24,13 +24,22 @@
 
                 <n:span class="simrs-form-label">Pilih Sesi <n:span class="required-mark">*</n:span></n:span>
                 <n:div>
-                    <combobox model="@load(vm.sessionOptions)" selectedItem="@bind(vm.selectedFormSession)"
-                              readonly="true" width="100%" placeholder="Pilih sesi satu jam..."
-                              onSelect="@command('clearFormError', field='start')">
-                        <template name="model" var="sessionOption">
-                            <comboitem label="@load(sessionOption)" value="@load(sessionOption)" />
-                        </template>
-                    </combobox>
+                    <n:div class="form-grid form-grid-2">
+                        <combobox model="@load(vm.availableStartSessions)" selectedItem="@bind(vm.selectedFormSession)"
+                                  readonly="true" width="100%" placeholder="Sesi mulai..."
+                                  onSelect="@command('clearFormError', field='start')">
+                            <template name="model" var="sessionOption">
+                                <comboitem label="@load(sessionOption)" value="@load(sessionOption)" />
+                            </template>
+                        </combobox>
+                        <combobox model="@load(vm.availableEndSessions)" selectedItem="@bind(vm.selectedFormEndSession)"
+                                  readonly="true" width="100%" placeholder="Sesi selesai (opsional)..."
+                                  onSelect="@command('clearFormError', field='end')">
+                            <template name="model" var="sessionOption">
+                                <comboitem label="@load(sessionOption)" value="@load(sessionOption)" />
+                            </template>
+                        </combobox>
+                    </n:div>
                     <n:div class="form-field-error" style="@load(vm.timeFieldError ? 'display:block' : 'display:none')"><label value="@load(vm.formErrorMessage)" /></n:div>
                 </n:div>
 

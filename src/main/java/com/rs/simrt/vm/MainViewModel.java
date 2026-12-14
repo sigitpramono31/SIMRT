@@ -70,6 +70,7 @@ public class MainViewModel implements Serializable {
     private Date formStartTime;
     private Date formEndTime;
     private String selectedFormSession;
+    private String selectedFormEndSession;
     private String formTitle;
     private String formNote;
     private String formErrorField;
@@ -566,9 +567,9 @@ public class MainViewModel implements Serializable {
         LocalTime selectedStart = LocalTime.parse(cleanStart);
         LocalTime selectedEnd = LocalTime.parse(cleanEnd);
         if (selectedStart.getMinute() != 0 || selectedEnd.getMinute() != 0
-                || selectedStart.getHour() < 7 || selectedStart.getHour() >= 16
-                || !selectedEnd.equals(selectedStart.plusHours(1))) {
-            setFormError("start", "Pilih satu sesi penuh berdurasi satu jam antara pukul 07:00 dan 16:00.");
+                || selectedStart.getHour() < 7 || selectedEnd.getHour() > 16
+                || !selectedEnd.isAfter(selectedStart)) {
+            setFormError("start", "Pilih sesi antara pukul 07:00 dan 16:00 dengan jam selesai setelah jam mulai.");
             return;
         }
         if (isPastSession(cleanDate, cleanStart)) {
@@ -628,7 +629,7 @@ public class MainViewModel implements Serializable {
     }
 
     @Command
-    @NotifyChange({"formErrorMessage", "roomFieldError", "dateFieldError", "timeFieldError", "titleFieldError", "noteFieldError"})
+    @NotifyChange({"formErrorMessage", "roomFieldError", "dateFieldError", "timeFieldError", "titleFieldError", "noteFieldError", "availableStartSessions", "availableEndSessions"})
     public void clearFormError(@BindingParam("field") String field) {
         if (field == null || field.equals(formErrorField)) clearFormErrorState();
     }
@@ -1431,7 +1432,7 @@ public class MainViewModel implements Serializable {
 
         List<BookingItem> roomDayBookings = SimrtRoomStore.getInstance().getBookingsByRoom(selectedRoomForModal.getId()).stream()
             .filter(b -> targetDate.equals(b.getDate()))
-            .filter(b -> "DISETUJUI".equals(b.getStatus()) || "BERLANGSUNG".equals(b.getStatus()) || "MENUNGGU".equals(b.getStatus()))
+            .filter(b -> "DISETUJUI".equals(b.getStatus()) || "BERLANGSUNG".equals(b.getStatus()) || "SELESAI".equals(b.getStatus()) || "MENUNGGU".equals(b.getStatus()))
             .collect(Collectors.toList());
 
         for (int hour = 7; hour < 16; hour++) {
@@ -1450,7 +1451,7 @@ public class MainViewModel implements Serializable {
                     LocalTime bStart = LocalTime.parse(b.getStartTime());
                     LocalTime bEnd = LocalTime.parse(b.getEndTime());
                     if (slotStart.isBefore(bEnd) && slotEnd.isAfter(bStart)) {
-                        if ("DISETUJUI".equals(b.getStatus()) || "BERLANGSUNG".equals(b.getStatus())) {
+                        if ("DISETUJUI".equals(b.getStatus()) || "BERLANGSUNG".equals(b.getStatus()) || "SELESAI".equals(b.getStatus())) {
                             approvedMatch = b;
                             break;
                         } else if ("MENUNGGU".equals(b.getStatus())) {
@@ -1480,7 +1481,7 @@ public class MainViewModel implements Serializable {
             if ("KOSONG".equals(modalSlotStatusFilter) && isOccupied) continue;
             if ("TERISI".equals(modalSlotStatusFilter) && !isOccupied) continue;
 
-            slots.add(new HourlySlotItem(rangeLabel, startStr, endStr, borrower, activity, isOccupied, false, isPastSlot));
+            slots.add(new HourlySlotItem(rangeLabel, startStr, endStr, borrower, activity, isOccupied, false, isPastSlot && approvedMatch == null));
         }
 
         return slots;
@@ -1498,9 +1499,46 @@ public class MainViewModel implements Serializable {
         return sessions;
     }
 
+    public List<String> getAvailableStartSessions() {
+        List<String> sessions = new ArrayList<>();
+        String isoDate = formDate != null ? formatDateToIso(formDate) : null;
+        for (String session : getSessionOptions()) {
+            String start = session.split(" - ")[0];
+            if (isoDate != null && isPastSession(isoDate, start)) {
+                continue;
+            }
+            sessions.add(session);
+        }
+        return sessions;
+    }
+
+    public List<String> getAvailableEndSessions() {
+        List<String> sessions = new ArrayList<>();
+        LocalTime minStart = null;
+        if (selectedFormSession != null && selectedFormSession.contains(" - ")) {
+            minStart = LocalTime.parse(selectedFormSession.split(" - ")[0]);
+        }
+        String isoDate = formDate != null ? formatDateToIso(formDate) : null;
+        for (String session : getSessionOptions()) {
+            String startStr = session.split(" - ")[0];
+            if (isoDate != null && isPastSession(isoDate, startStr)) {
+                continue;
+            }
+            if (minStart != null && !LocalTime.parse(startStr).isAfter(minStart)) {
+                continue;
+            }
+            sessions.add(session);
+        }
+        return sessions;
+    }
+
     public String getSelectedFormSession() { return selectedFormSession; }
 
-    @NotifyChange({"selectedFormSession", "formStartTime", "formEndTime"})
+    public String getSelectedFormEndSession() {
+        return selectedFormEndSession != null ? selectedFormEndSession : selectedFormSession;
+    }
+
+    @NotifyChange({"selectedFormSession", "selectedFormEndSession", "formStartTime", "formEndTime", "availableEndSessions"})
     public void setSelectedFormSession(String session) {
         if (session == null || !session.matches("(?:0[7-9]|1[0-5]):00 - (?:0[8-9]|1[0-6]):00")) return;
         String[] times = session.split(" - ");
@@ -1509,6 +1547,18 @@ public class MainViewModel implements Serializable {
         if (!end.equals(start.plusHours(1))) return;
         this.selectedFormSession = session;
         this.formStartTime = parseTime(times[0]);
+        this.selectedFormEndSession = null;
+        this.formEndTime = parseTime(times[1]);
+    }
+
+    @NotifyChange({"selectedFormEndSession", "formEndTime"})
+    public void setSelectedFormEndSession(String session) {
+        if (session == null || !session.matches("(?:0[7-9]|1[0-5]):00 - (?:0[8-9]|1[0-6]):00")) return;
+        String[] times = session.split(" - ");
+        LocalTime start = LocalTime.parse(times[0]);
+        LocalTime end = LocalTime.parse(times[1]);
+        if (!end.equals(start.plusHours(1))) return;
+        this.selectedFormEndSession = session;
         this.formEndTime = parseTime(times[1]);
     }
 
