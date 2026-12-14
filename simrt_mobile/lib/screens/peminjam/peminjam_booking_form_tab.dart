@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../core/app_theme.dart';
 import '../../core/date_time_helper.dart';
 import '../../state/app_state.dart';
 
@@ -6,8 +7,7 @@ class PeminjamBookingFormTab extends StatefulWidget {
   final AppState appState;
   final String? preselectedRoomId;
   final DateTime? preselectedDate;
-  final TimeOfDay? preselectedStart;
-  final TimeOfDay? preselectedEnd;
+  final String? preselectedSession;
   final VoidCallback onSubmitted;
 
   const PeminjamBookingFormTab({
@@ -15,8 +15,7 @@ class PeminjamBookingFormTab extends StatefulWidget {
     required this.appState,
     this.preselectedRoomId,
     this.preselectedDate,
-    this.preselectedStart,
-    this.preselectedEnd,
+    this.preselectedSession,
     required this.onSubmitted,
   });
 
@@ -30,9 +29,7 @@ class _PeminjamBookingFormTabState extends State<PeminjamBookingFormTab> {
 
   String? _roomId;
   late DateTime _date;
-  late TimeOfDay _startTime;
-  late TimeOfDay _endTime;
-  String _urgency = 'RUTIN';
+  late String _selectedSession;
   String? _validationError;
 
   @override
@@ -46,8 +43,7 @@ class _PeminjamBookingFormTabState extends State<PeminjamBookingFormTab> {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.preselectedRoomId != widget.preselectedRoomId ||
         oldWidget.preselectedDate != widget.preselectedDate ||
-        oldWidget.preselectedStart != widget.preselectedStart ||
-        oldWidget.preselectedEnd != widget.preselectedEnd) {
+        oldWidget.preselectedSession != widget.preselectedSession) {
       _syncPreselected();
     }
   }
@@ -62,8 +58,12 @@ class _PeminjamBookingFormTabState extends State<PeminjamBookingFormTab> {
     }
 
     _date = widget.preselectedDate ?? DateTime.now().add(const Duration(days: 1));
-    _startTime = widget.preselectedStart ?? const TimeOfDay(hour: 10, minute: 0);
-    _endTime = widget.preselectedEnd ?? const TimeOfDay(hour: 12, minute: 0);
+    if (widget.preselectedSession != null &&
+        DateTimeHelper.sessionOptions.contains(widget.preselectedSession)) {
+      _selectedSession = widget.preselectedSession!;
+    } else {
+      _selectedSession = DateTimeHelper.defaultSessionForDate(_date);
+    }
   }
 
   @override
@@ -88,27 +88,6 @@ class _PeminjamBookingFormTabState extends State<PeminjamBookingFormTab> {
     }
   }
 
-  Future<void> _pickTime({required bool isStart}) async {
-    final picked = await showTimePicker(
-      context: context,
-      initialTime: isStart ? _startTime : _endTime,
-      builder: (ctx, child) => MediaQuery(
-        data: MediaQuery.of(ctx).copyWith(alwaysUse24HourFormat: true),
-        child: child ?? const SizedBox.shrink(),
-      ),
-    );
-    if (picked != null) {
-      setState(() {
-        if (isStart) {
-          _startTime = picked;
-        } else {
-          _endTime = picked;
-        }
-        _validationError = null;
-      });
-    }
-  }
-
   Future<void> _submit() async {
     setState(() => _validationError = null);
 
@@ -122,20 +101,15 @@ class _PeminjamBookingFormTabState extends State<PeminjamBookingFormTab> {
     }
     if (_noteCtrl.text.trim().isEmpty) {
       setState(
-        () => _validationError =
-            'Isi keterangan agar Admin dapat mempertimbangkan pengajuan.',
+        () => _validationError = 'Keterangan / keperluan wajib diisi.',
       );
       return;
     }
-    if (!DateTimeHelper.isEndAfterStart(_startTime, _endTime)) {
+
+    final (startTime, endTime) = DateTimeHelper.splitSession(_selectedSession);
+    if (DateTimeHelper.isPastSession(_date, startTime)) {
       setState(
-        () => _validationError = 'Jam selesai harus lebih akhir dari jam mulai.',
-      );
-      return;
-    }
-    if (DateTimeHelper.isPastSchedule(_date, _endTime)) {
-      setState(
-        () => _validationError = 'Tanggal atau jam peminjaman sudah terlewat.',
+        () => _validationError = 'Tanggal atau sesi peminjaman sudah terlewat.',
       );
       return;
     }
@@ -144,10 +118,9 @@ class _PeminjamBookingFormTabState extends State<PeminjamBookingFormTab> {
       roomId: _roomId!,
       title: _titleCtrl.text,
       date: DateTimeHelper.toIsoDate(_date),
-      startTime: DateTimeHelper.toTime24(_startTime),
-      endTime: DateTimeHelper.toTime24(_endTime),
+      startTime: startTime,
+      endTime: endTime,
       note: _noteCtrl.text,
-      urgency: _urgency,
     );
 
     if (!mounted) return;
@@ -168,6 +141,7 @@ class _PeminjamBookingFormTabState extends State<PeminjamBookingFormTab> {
 
   @override
   Widget build(BuildContext context) {
+    final textTheme = Theme.of(context).textTheme;
     final rooms = widget.appState.bookableRooms;
     if (_roomId != null && !rooms.any((r) => r.id == _roomId)) {
       _roomId = rooms.isNotEmpty ? rooms.first.id : null;
@@ -176,44 +150,36 @@ class _PeminjamBookingFormTabState extends State<PeminjamBookingFormTab> {
     return ListView(
       padding: const EdgeInsets.all(16),
       children: [
+        // Form selaras peminjam/ajukan.zul: Ruangan, Tanggal, Pilih Sesi, Nama Kegiatan, Keterangan
         Card(
           child: Padding(
             padding: const EdgeInsets.all(16),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                const Text(
-                  'Formulir Pengajuan Peminjaman',
-                  style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
-                ),
-                const SizedBox(height: 4),
-                const Text(
-                  'Jadwal otomatis terkonfirmasi (Terjadwal) jika ruangan tersedia dan tidak bentrok.',
-                  style: TextStyle(fontSize: 12, color: Color(0xFF64748B)),
-                ),
-                const SizedBox(height: 16),
                 if (_validationError != null) ...[
                   Container(
                     padding: const EdgeInsets.all(12),
                     decoration: BoxDecoration(
-                      color: const Color(0xFFFEE2E2),
-                      borderRadius: BorderRadius.circular(10),
+                      color: AppTheme.dangerSoft,
+                      borderRadius: BorderRadius.circular(8),
+                      border: Border.all(color: AppTheme.dangerBorder),
                     ),
                     child: Text(
                       _validationError!,
-                      style: const TextStyle(
-                        color: Color(0xFF991B1B),
-                        fontSize: 13,
+                      style: textTheme.bodySmall?.copyWith(
+                        color: AppTheme.dangerPrimary,
                       ),
                     ),
                   ),
-                  const SizedBox(height: 14),
+                  const SizedBox(height: 16),
                 ],
+                const _FieldLabel('Ruangan', required: true),
                 DropdownButtonFormField<String>(
                   initialValue: _roomId,
                   isExpanded: true,
                   decoration: const InputDecoration(
-                    labelText: 'Ruangan',
+                    hintText: 'Pilih ruangan…',
                     prefixIcon: Icon(Icons.meeting_room_outlined),
                   ),
                   items: rooms
@@ -221,7 +187,7 @@ class _PeminjamBookingFormTabState extends State<PeminjamBookingFormTab> {
                         (r) => DropdownMenuItem(
                           value: r.id,
                           child: Text(
-                            '${r.name} (${r.building} · ${r.capacity} org)',
+                            '${r.name} · ${r.building} · ${r.floor} (${r.capacity} org)',
                             overflow: TextOverflow.ellipsis,
                           ),
                         ),
@@ -234,76 +200,93 @@ class _PeminjamBookingFormTabState extends State<PeminjamBookingFormTab> {
                             _validationError = null;
                           }),
                 ),
-                const SizedBox(height: 12),
-                Row(
-                  children: [
-                    Expanded(
-                      child: OutlinedButton.icon(
-                        onPressed: _pickDate,
-                        icon: const Icon(Icons.calendar_today, size: 16),
-                        label: Text(DateTimeHelper.toDisplayDate(_date)),
-                      ),
+                const SizedBox(height: 16),
+                const _FieldLabel('Tanggal', required: true),
+                OutlinedButton.icon(
+                  onPressed: _pickDate,
+                  style: OutlinedButton.styleFrom(
+                    alignment: Alignment.centerLeft,
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 16,
+                      vertical: 14,
                     ),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: OutlinedButton.icon(
-                        onPressed: () => _pickTime(isStart: true),
-                        icon: const Icon(Icons.schedule, size: 16),
-                        label: Text(DateTimeHelper.toTime24(_startTime)),
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: OutlinedButton.icon(
-                        onPressed: () => _pickTime(isStart: false),
-                        icon: const Icon(Icons.schedule, size: 16),
-                        label: Text(DateTimeHelper.toTime24(_endTime)),
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 12),
-                DropdownButtonFormField<String>(
-                  initialValue: _urgency,
-                  decoration: const InputDecoration(
-                    labelText: 'Urgensi Kegiatan',
-                    prefixIcon: Icon(Icons.priority_high),
                   ),
-                  items: const [
-                    DropdownMenuItem(value: 'RUTIN', child: Text('Rutin')),
-                    DropdownMenuItem(value: 'DARURAT', child: Text('Darurat')),
-                  ],
+                  icon: const Icon(Icons.calendar_today, size: 18),
+                  label: Text(
+                    DateTimeHelper.toDisplayDate(_date),
+                    style: textTheme.bodyLarge?.copyWith(
+                      fontFeatures: AppTheme.tabularNums,
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 16),
+                const _FieldLabel('Pilih Sesi', required: true),
+                DropdownButtonFormField<String>(
+                  initialValue: _selectedSession,
+                  isExpanded: true,
+                  decoration: const InputDecoration(
+                    hintText: 'Pilih sesi satu jam…',
+                    prefixIcon: Icon(Icons.schedule),
+                  ),
+                  items: DateTimeHelper.sessionOptions
+                      .map(
+                        (s) => DropdownMenuItem(
+                          value: s,
+                          child: Text(
+                            DateTimeHelper.formatSessionLabel(s),
+                            style: const TextStyle(
+                              fontFeatures: AppTheme.tabularNums,
+                            ),
+                          ),
+                        ),
+                      )
+                      .toList(),
                   onChanged: (val) {
-                    if (val != null) setState(() => _urgency = val);
+                    if (val != null) {
+                      setState(() {
+                        _selectedSession = val;
+                        _validationError = null;
+                      });
+                    }
                   },
                 ),
-                const SizedBox(height: 12),
+                const SizedBox(height: 16),
+                const _FieldLabel('Nama Kegiatan', required: true),
                 TextField(
                   controller: _titleCtrl,
+                  onChanged: (_) {
+                    if (_validationError != null) {
+                      setState(() => _validationError = null);
+                    }
+                  },
                   decoration: const InputDecoration(
-                    labelText: 'Nama Kegiatan',
-                    hintText: 'Contoh: Rapat Evaluasi Pelayanan',
+                    hintText: 'Contoh: Rapat Koordinasi Unit',
                     prefixIcon: Icon(Icons.title),
                   ),
                 ),
-                const SizedBox(height: 12),
+                const SizedBox(height: 16),
+                const _FieldLabel('Keterangan / Keperluan', required: true),
                 TextField(
                   controller: _noteCtrl,
                   minLines: 3,
                   maxLines: 5,
+                  onChanged: (_) {
+                    if (_validationError != null) {
+                      setState(() => _validationError = null);
+                    }
+                  },
                   decoration: const InputDecoration(
-                    labelText: 'Keterangan / Keperluan',
-                    hintText: 'Jelaskan tujuan kegiatan & perkiraan peserta',
+                    hintText: 'Jelaskan keperluan peminjaman',
                     alignLabelWithHint: true,
                   ),
                 ),
-                const SizedBox(height: 18),
-                FilledButton.icon(
+                const SizedBox(height: 20),
+                FilledButton(
                   onPressed: widget.appState.submitting ? null : _submit,
                   style: FilledButton.styleFrom(
                     padding: const EdgeInsets.symmetric(vertical: 14),
                   ),
-                  icon: widget.appState.submitting
+                  child: widget.appState.submitting
                       ? const SizedBox(
                           width: 18,
                           height: 18,
@@ -312,14 +295,42 @@ class _PeminjamBookingFormTabState extends State<PeminjamBookingFormTab> {
                             color: Colors.white,
                           ),
                         )
-                      : const Icon(Icons.send),
-                  label: const Text('Kirim Pengajuan'),
+                      : const Text('Jadwalkan Peminjaman'),
                 ),
               ],
             ),
           ),
         ),
       ],
+    );
+  }
+}
+
+class _FieldLabel extends StatelessWidget {
+  final String text;
+  final bool required;
+
+  const _FieldLabel(this.text, {this.required = false});
+
+  @override
+  Widget build(BuildContext context) {
+    final baseStyle = Theme.of(context).textTheme.titleSmall;
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 8),
+      child: RichText(
+        text: TextSpan(
+          text: text,
+          style: baseStyle,
+          children: required
+              ? const [
+                  TextSpan(
+                    text: ' *',
+                    style: TextStyle(color: AppTheme.dangerPrimary),
+                  ),
+                ]
+              : null,
+        ),
+      ),
     );
   }
 }

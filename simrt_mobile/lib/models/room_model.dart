@@ -33,7 +33,7 @@ class RoomModel {
 
     return RoomModel(
       id: (json['id'] ?? '').toString(),
-      name: (json['name'] ?? '').toString(),
+      name: _capitalizeFirst((json['name'] ?? '').toString()),
       building: (json['building'] ?? '').toString(),
       floor: (json['floor'] ?? '').toString(),
       capacity: (json['capacity'] as num?)?.toInt() ?? 0,
@@ -47,5 +47,11 @@ class RoomModel {
               .toString(),
       managers: parsedManagers,
     );
+  }
+
+  static String _capitalizeFirst(String raw) {
+    final trimmed = raw.trim();
+    if (trimmed.isEmpty) return '';
+    return '${trimmed[0].toUpperCase()}${trimmed.substring(1)}';
   }
 }

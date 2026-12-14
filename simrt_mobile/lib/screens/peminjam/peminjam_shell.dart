@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
+import '../../core/app_theme.dart';
 import '../../models/room_model.dart';
 import '../../state/app_state.dart';
+import '../../widgets/confirm_logout_dialog.dart';
 import '../../widgets/notification_sheet.dart';
 import 'peminjam_booking_form_tab.dart';
 import 'peminjam_dashboard_tab.dart';
@@ -20,20 +22,17 @@ class _PeminjamShellState extends State<PeminjamShell> {
   int _index = 0;
   String? _preselectedRoomId;
   DateTime? _preselectedDate;
-  TimeOfDay? _preselectedStart;
-  TimeOfDay? _preselectedEnd;
+  String? _preselectedSession;
 
   void _openQuickBook(
     RoomModel room, {
     DateTime? date,
-    TimeOfDay? start,
-    TimeOfDay? end,
+    String? session,
   }) {
     setState(() {
       _preselectedRoomId = room.id;
       _preselectedDate = date;
-      _preselectedStart = start;
-      _preselectedEnd = end;
+      _preselectedSession = session;
       _index = 2;
     });
   }
@@ -75,40 +74,53 @@ class _PeminjamShellState extends State<PeminjamShell> {
             ),
             IconButton(
               tooltip: 'Keluar',
-              onPressed: () => widget.appState.logout(),
+              onPressed: () =>
+                  showConfirmLogoutDialog(context, widget.appState),
               icon: const Icon(Icons.logout),
             ),
           ],
         ),
         body: RefreshIndicator(
           onRefresh: () => widget.appState.refreshAllData(),
-          child: _buildBody(),
+          child: Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(
+                maxWidth: AppTheme.maxContentWidth,
+              ),
+              child: _buildBody(),
+            ),
+          ),
         ),
-        bottomNavigationBar: NavigationBar(
-          selectedIndex: _index,
-          onDestinationSelected: (i) => setState(() => _index = i),
-          destinations: const [
-            NavigationDestination(
-              icon: Icon(Icons.home_outlined),
-              selectedIcon: Icon(Icons.home),
-              label: 'Dashboard',
-            ),
-            NavigationDestination(
-              icon: Icon(Icons.meeting_room_outlined),
-              selectedIcon: Icon(Icons.meeting_room),
-              label: 'Ruangan',
-            ),
-            NavigationDestination(
-              icon: Icon(Icons.add_circle_outline),
-              selectedIcon: Icon(Icons.add_circle),
-              label: 'Ajukan',
-            ),
-            NavigationDestination(
-              icon: Icon(Icons.assignment_outlined),
-              selectedIcon: Icon(Icons.assignment),
-              label: 'Pengajuan',
-            ),
-          ],
+        bottomNavigationBar: DecoratedBox(
+          decoration: const BoxDecoration(
+            border: Border(top: BorderSide(color: AppTheme.borderColor)),
+          ),
+          child: NavigationBar(
+            selectedIndex: _index,
+            onDestinationSelected: (i) => setState(() => _index = i),
+            destinations: const [
+              NavigationDestination(
+                icon: Icon(Icons.home_outlined),
+                selectedIcon: Icon(Icons.home),
+                label: 'Dashboard',
+              ),
+              NavigationDestination(
+                icon: Icon(Icons.meeting_room_outlined),
+                selectedIcon: Icon(Icons.meeting_room),
+                label: 'Ruangan',
+              ),
+              NavigationDestination(
+                icon: Icon(Icons.add_circle_outline),
+                selectedIcon: Icon(Icons.add_circle),
+                label: 'Ajukan',
+              ),
+              NavigationDestination(
+                icon: Icon(Icons.assignment_outlined),
+                selectedIcon: Icon(Icons.assignment),
+                label: 'Pengajuan',
+              ),
+            ],
+          ),
         ),
       ),
     );
@@ -121,6 +133,7 @@ class _PeminjamShellState extends State<PeminjamShell> {
           appState: widget.appState,
           onQuickBook: (room) => _openQuickBook(room),
           onOpenRoomsTab: () => setState(() => _index = 1),
+          onOpenBookTab: () => setState(() => _index = 2),
           onOpenMyBookingsTab: () => setState(() => _index = 3),
         );
       case 1:
@@ -133,8 +146,7 @@ class _PeminjamShellState extends State<PeminjamShell> {
           appState: widget.appState,
           preselectedRoomId: _preselectedRoomId,
           preselectedDate: _preselectedDate,
-          preselectedStart: _preselectedStart,
-          preselectedEnd: _preselectedEnd,
+          preselectedSession: _preselectedSession,
           onSubmitted: () => setState(() => _index = 3),
         );
       default:
