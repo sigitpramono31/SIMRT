@@ -18,11 +18,11 @@
         <div sclass="mobile-only-cards">
             <div children="@load(vm.allBookingLogs)" sclass="card-stack">
                 <template name="children" var="log">
-                    <n:div class="card" visible="@load(not vm.bookingLogsLoading and empty vm.bookingLogsLoadError)">
+                    <div sclass="card" visible="@load(not vm.bookingLogsLoading and empty vm.bookingLogsLoadError)">
                         <n:div class="row-between">
                             <n:div style="min-width:0;">
                                 <n:div class="card-title">
-                                    <label value="@load(log.eventLabel)" />
+                                    <label value="@load(log.toStatusLabel)" />
                                 </n:div>
                                 <n:div class="text-sub" style="margin-top:2px;">
                                     <label value="@load(log.changedAt)" /> ·
@@ -53,20 +53,12 @@
                             · Status booking: <label value="@load(log.bookingStatusLabel)" />
                         </n:div>
                         <n:div class="text-sub" style="margin-top:4px;">
-                            Perubahan: <label value="@load(log.fromStatusLabel)" /> menjadi <label value="@load(log.toStatusLabel)" />
-                        </n:div>
-                        <n:div class="text-sub" style="margin-top:4px;">
-                            Pelaku: <label value="@load(empty log.actorName ? '-' : log.actorName)" />
-                            · <label value="@load(empty log.actorNip ? '-' : log.actorNip)" />
-                            · <label value="@load(empty log.actorRole ? '-' : log.actorRole)" />
-                        </n:div>
-                        <n:div class="text-sub" style="margin-top:4px;">
                             Catatan booking: <label value="@load(empty log.note ? '-' : log.note)" />
                         </n:div>
                         <n:div class="text-sub" style="margin-top:4px;">
                             Keterangan log: <label value="@load(empty log.description ? '-' : log.description)" />
                         </n:div>
-                    </n:div>
+                    </div>
                 </template>
             </div>
         </div>
@@ -81,7 +73,6 @@
                     <listheader label="Ruangan dan Lokasi" width="180px" />
                     <listheader label="Peminjam" width="160px" />
                     <listheader label="Jadwal" width="175px" />
-                    <listheader label="Pelaku" width="190px" />
                     <listheader label="Catatan dan Keterangan" width="220px" />
                 </listhead>
                 <template name="model" var="log">
@@ -95,8 +86,7 @@
                             <n:div class="text-sub"><label value="@load(empty log.title ? '-' : log.title)" /></n:div>
                         </listcell>
                         <listcell>
-                            <label value="@load(log.eventLabel)" />:
-                            <label value="@load(log.fromStatusLabel)" /> menjadi <label value="@load(log.toStatusLabel)" />
+                            <label value="@load(log.toStatusLabel)" />
                         </listcell>
                         <listcell>
                             <label value="@load(empty log.roomName ? '-' : log.roomName)" />
@@ -115,13 +105,6 @@
                             <n:div class="text-sub">
                                 <label value="@load(empty log.urgency ? '-' : log.urgency)" /> ·
                                 <label value="@load(log.bookingStatusLabel)" />
-                            </n:div>
-                        </listcell>
-                        <listcell>
-                            <label value="@load(empty log.actorName ? '-' : log.actorName)" />
-                            <n:div class="text-sub">
-                                <label value="@load(empty log.actorNip ? '-' : log.actorNip)" /> ·
-                                <label value="@load(empty log.actorRole ? '-' : log.actorRole)" />
                             </n:div>
                         </listcell>
                         <listcell>

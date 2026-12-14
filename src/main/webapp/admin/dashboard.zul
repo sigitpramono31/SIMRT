@@ -3,15 +3,25 @@
     <div sclass="simrs-preview-wrap">
         <n:div class="grid-kpi grid-kpi-4">
             <n:div class="card kpi-card">
-                <n:span class="kpi-label">Peminjaman</n:span>
-                <n:div class="kpi-value kpi-value-teal" style="font-size:18px;">Otomatis</n:div>
-                <n:div class="text-muted" style="margin-top:8px;">Jadwal langsung tercatat tanpa persetujuan admin.</n:div>
-            </n:div>
-
-            <n:div class="card kpi-card">
                 <n:span class="kpi-label">Total Ruangan</n:span>
                 <n:div class="kpi-value kpi-value-teal">
                     <label value="@load(vm.totalRoomCount)" />
+                    <n:span class="kpi-unit">ruangan</n:span>
+                </n:div>
+            </n:div>
+
+            <n:div class="card kpi-card">
+                <n:span class="kpi-label">Tersedia</n:span>
+                <n:div class="kpi-value kpi-value-teal">
+                    <label value="@load(vm.adminAvailableRoomCount)" />
+                    <n:span class="kpi-unit">ruangan</n:span>
+                </n:div>
+            </n:div>
+
+            <n:div class="card kpi-card">
+                <n:span class="kpi-label">Sedang Dipakai</n:span>
+                <n:div class="kpi-value">
+                    <label value="@load(vm.adminOccupiedRoomCount)" />
                     <n:span class="kpi-unit">ruangan</n:span>
                 </n:div>
             </n:div>
@@ -21,14 +31,6 @@
                 <n:div class="kpi-value">
                     <label value="@load(vm.adminTodayScheduleCount)" />
                     <n:span class="kpi-unit">terkonfirmasi</n:span>
-                </n:div>
-            </n:div>
-
-            <n:div class="card kpi-card">
-                <n:span class="kpi-label">Selesai Hari Ini</n:span>
-                <n:div class="kpi-value kpi-value-teal">
-                    <label value="@load(vm.completedTodayCount)" />
-                    <n:span class="kpi-unit">peminjaman</n:span>
                 </n:div>
             </n:div>
         </n:div>
@@ -96,6 +98,7 @@
             <n:div class="action-row-equal" style="margin-top:12px;">
                 <button label="Lihat Jadwal" onClick="@command('switchMenu', menu='jadwal')" sclass="btn btn-secondary" />
                 <button label="Monitoring" onClick="@command('switchMenu', menu='monitoring')" sclass="btn btn-primary" />
+                <button label="Laporan" onClick="@command('switchMenu', menu='laporan')" sclass="btn btn-secondary" />
             </n:div>
         </n:div>
 

@@ -565,6 +565,15 @@ textarea.z-textbox {
     margin: 0 auto;
 }
 
+.bottom-nav-grid-admin {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+}
+
+.bottom-nav-grid-admin .bottom-nav-label {
+    font-size: 10px;
+    white-space: nowrap;
+}
+
 .bottom-nav-item {
     min-width: 0;
     min-height: 48px;

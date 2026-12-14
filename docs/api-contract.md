@@ -1,7 +1,7 @@
 # Kontrak REST API — SIMRT Multiplatform (`v2` — Selaras Commit `c3ee24e`)
 
 Dokumen ini menjadi **antarmuka integrasi (CPMK-TIO5023-2)** antara:
-- **Backend Java (Anggota 1):** Apache Tomcat 9 (`http://<host>:8080/SIMRT/api/*`) menggunakan [`SimrtRoomStore.java`](../src/main/java/com/rs/simrt/service/SimrtRoomStore.java) & MySQL `db_simrt` (termasuk migrasi `V20261210__personalize_bookings_and_notifications.sql` dan `V20261214__archive_booking_history.sql`).
+- **Backend Java (Anggota 1):** Apache Tomcat 9 (`http://<host>:8080/SIMRT/api/*`) menggunakan [`SimrtRoomStore.java`](../src/main/java/com/rs/simrt/service/SimrtRoomStore.java) & MySQL `db_simrt` (termasuk migrasi `V20261210__personalize_bookings_and_notifications.sql`, `V20261214__archive_booking_history.sql`, dan `V20261215__notification_reminder_dedupe.sql`).
 - **Mobile Flutter (Anggota 2 & Anggota 1):** `simrt_mobile/` melalui HTTP JSON.
 
 > **Status implementasi:** Servlet REST dan filter CORS kini dipetakan pada `/api/*`. Endpoint perubahan maintenance masih berupa kontrak dan belum tersedia di mobile. Build serta uji runtime perlu dijalankan sebelum endpoint dianggap siap digunakan.
@@ -207,10 +207,16 @@ Menangani pembatalan jadwal oleh peminjam pemilik jadwal (`DISETUJUI` atau `BERL
 
 ---
 
-### D. Notifikasi Personal (Berbasis `recipient_nip`)
+### D. Notifikasi berdasarkan peran
 #### `GET /api/notifications`
-Memanggil `SimrtRoomStore.getNotificationsForUser(nip)` memakai NIP pada token.
+Memanggil `SimrtRoomStore.getNotificationsForUser(nip, role)` berdasarkan identitas pada token.
+- **Admin:** satu feed bersama (`target_role='ADMIN'`, `recipient_nip IS NULL`); notifikasi dan status baca berlaku untuk semua Admin.
+- **Peminjam:** feed personal berdasarkan NIP penerima.
 - **Response `200 OK`:** Array `[{ "id", "targetRole", "title", "message", "timeLabel", "category", "read" }]`.
 
 #### `POST /api/notifications/read`
-Memanggil `SimrtRoomStore.markAllNotificationsRead(nip)` memakai NIP pada token. Body tidak diperlukan.
+Memanggil `SimrtRoomStore.markAllNotificationsRead(nip, role)` memakai identitas pada token. Body tidak diperlukan. Untuk Admin, semua notifikasi pada feed bersama ditandai terbaca; untuk peminjam, hanya notifikasi milik NIP tersebut.
+
+Notifikasi jadwal Admin dibuat sekali per peminjaman, 60 menit sebelum mulai. Notifikasi peminjam tetap personal; perubahan status maintenance dikirim ke peminjam dengan jadwal mendatang di ruangan tersebut.
+
+Sebelum deploy versi ini, terapkan migrasi `V20261215__notification_reminder_dedupe.sql` pada database `db_simrt`.

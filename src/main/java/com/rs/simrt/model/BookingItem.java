@@ -16,6 +16,7 @@ public class BookingItem implements Serializable {
     private String status;     // BERLANGSUNG, DISETUJUI, MENUNGGU (data lama), SELESAI, DITOLAK, DIBATALKAN
     private String note;
     private boolean damageReported;
+    private boolean scheduleConflict;
 
     public BookingItem(String id, String roomId, String roomName, String borrowerName,
                        String title, String date, String startTime, String endTime,
@@ -89,4 +90,6 @@ public class BookingItem implements Serializable {
     public void setNote(String note) { this.note = note; }
     public boolean isDamageReported() { return damageReported; }
     public void setDamageReported(boolean damageReported) { this.damageReported = damageReported; }
+    public boolean isScheduleConflict() { return scheduleConflict; }
+    public void setScheduleConflict(boolean scheduleConflict) { this.scheduleConflict = scheduleConflict; }
 }

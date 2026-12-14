@@ -12,7 +12,7 @@ public class BookingHistoryRetentionListener implements ServletContextListener {
 
     @Override
     public void contextInitialized(ServletContextEvent event) {
-        backgroundExecutor = Executors.newScheduledThreadPool(2, task -> {
+        backgroundExecutor = Executors.newScheduledThreadPool(3, task -> {
             Thread thread = new Thread(task, "simrt-booking-background");
             thread.setDaemon(true);
             return thread;
@@ -32,10 +32,20 @@ public class BookingHistoryRetentionListener implements ServletContextListener {
                 try {
                     SimrtRoomStore.getInstance().syncExpiredBookings();
                 } catch (Exception e) {
-                    e.printStackTrace();
+                    event.getServletContext().log("Booking status synchronization failed.", e);
                 }
             },
             0, 15, TimeUnit.SECONDS
+        );
+        backgroundExecutor.scheduleWithFixedDelay(
+            () -> {
+                try {
+                    SimrtRoomStore.getInstance().createUpcomingBookingReminders(60);
+                } catch (RuntimeException e) {
+                    event.getServletContext().log("Upcoming booking reminders failed.", e);
+                }
+            },
+            0, 1, TimeUnit.MINUTES
         );
     }
 

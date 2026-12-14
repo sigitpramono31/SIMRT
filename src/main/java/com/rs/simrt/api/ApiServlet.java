@@ -132,12 +132,12 @@ public class ApiServlet extends HttpServlet {
         if ("GET".equals(method) && "/notifications".equals(path)) {
             requireDatabase();
             write(response, HttpServletResponse.SC_OK, true, "OK",
-                store.getNotificationsForUser(user.getNip()));
+                store.getNotificationsForUser(user.getNip(), user.getRole()));
             return;
         }
         if ("POST".equals(method) && "/notifications/read".equals(path)) {
             requireDatabase();
-            store.markAllNotificationsRead(user.getNip());
+            store.markAllNotificationsRead(user.getNip(), user.getRole());
             write(response, HttpServletResponse.SC_OK, true, "Notifikasi ditandai sudah dibaca.", null);
             return;
         }

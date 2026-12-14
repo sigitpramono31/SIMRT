@@ -1,0 +1,81 @@
+<zk xmlns:n="native">
+    <div sclass="simrs-preview-wrap">
+        <n:div class="card">
+            <n:div class="form-grid form-grid-2">
+                <n:div class="field-group">
+                    <n:label class="field-label">Tanggal Awal</n:label>
+                    <datebox value="@bind(vm.usageReportStartDate)" format="dd/MM/yyyy" width="100%"
+                             onChange="@command('refreshUsageReports')" placeholder="Pilih tanggal awal" />
+                </n:div>
+                <n:div class="field-group">
+                    <n:label class="field-label">Tanggal Akhir</n:label>
+                    <datebox value="@bind(vm.usageReportEndDate)" format="dd/MM/yyyy" width="100%"
+                             onChange="@command('refreshUsageReports')" placeholder="Pilih tanggal akhir" />
+                </n:div>
+            </n:div>
+            <n:div class="action-row-equal" style="margin-top:12px;">
+                <button label="Tampilkan Laporan" onClick="@command('refreshUsageReports')" sclass="btn btn-primary" />
+                <button label="Unduh CSV" onClick="@command('downloadUsageReport')" sclass="btn btn-secondary" />
+            </n:div>
+            <div visible="@load(not empty vm.usageReportError)" sclass="text-sub" style="margin-top:10px; color:var(--danger);">
+                <label value="@load(vm.usageReportError)" />
+            </div>
+        </n:div>
+
+        <n:div class="grid-kpi grid-kpi-2" style="margin-top:12px;">
+            <n:div class="card kpi-card">
+                <n:span class="kpi-label">Peminjaman Terhitung</n:span>
+                <n:div class="kpi-value kpi-value-teal"><label value="@load(vm.usageReportBookingCount)" /><n:span class="kpi-unit">jadwal</n:span></n:div>
+            </n:div>
+            <n:div class="card kpi-card">
+                <n:span class="kpi-label">Total Durasi</n:span>
+                <n:div class="kpi-value"><label value="@load(vm.usageReportTotalHoursLabel)" /><n:span class="kpi-unit">jam</n:span></n:div>
+            </n:div>
+        </n:div>
+
+        <div visible="@load(empty vm.usageReportError and vm.usageReportBookingCount eq 0)" sclass="card text-muted" style="margin-top:12px;">
+            Belum ada jadwal terkonfirmasi pada rentang tanggal ini.
+        </div>
+
+        <n:div class="admin-dashboard-panel-grid" style="margin-top:12px;">
+            <n:div class="card">
+                <n:h3 class="section-title" style="margin:0 0 10px;">Pemakaian per Ruangan</n:h3>
+                <listbox model="@load(vm.roomUsageRows)" sclass="simrs-table" emptyMessage="Belum ada data ruangan.">
+                    <listhead>
+                        <listheader label="Ruangan" />
+                        <listheader label="Peminjaman" width="110px" align="right" />
+                        <listheader label="Durasi (jam)" width="120px" align="right" />
+                    </listhead>
+                    <template name="model" var="row">
+                        <listitem>
+                            <listcell label="@load(row.label)" />
+                            <listcell label="@load(row.bookingCount)" />
+                            <listcell label="@load(row.totalHoursLabel)" />
+                        </listitem>
+                    </template>
+                </listbox>
+            </n:div>
+            <n:div class="card">
+                <n:h3 class="section-title" style="margin:0 0 10px;">Pemakaian per Unit</n:h3>
+                <listbox model="@load(vm.unitUsageRows)" sclass="simrs-table" emptyMessage="Belum ada data unit.">
+                    <listhead>
+                        <listheader label="Unit Peminjam" />
+                        <listheader label="Peminjaman" width="110px" align="right" />
+                        <listheader label="Durasi (jam)" width="120px" align="right" />
+                    </listhead>
+                    <template name="model" var="row">
+                        <listitem>
+                            <listcell label="@load(row.label)" />
+                            <listcell label="@load(row.bookingCount)" />
+                            <listcell label="@load(row.totalHoursLabel)" />
+                        </listitem>
+                    </template>
+                </listbox>
+            </n:div>
+        </n:div>
+
+        <n:div class="text-muted" style="margin-top:8px;">
+            Rekap hanya menghitung jadwal terkonfirmasi, sedang berlangsung, dan selesai; jadwal ditolak atau dibatalkan tidak dihitung.
+        </n:div>
+    </div>
+</zk>

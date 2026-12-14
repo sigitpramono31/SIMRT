@@ -1,11 +1,14 @@
 <zk xmlns:n="native">
     <div sclass="simrs-preview-wrap">
-        <!-- Mode Harian / Mingguan Tanpa Judul Ganda -->
+        <!-- Mode Harian / Mingguan / Bulanan -->
         <n:div class="tab-bar">
             <button label="Harian" onClick="@command('setScheduleMode', mode='HARIAN')"
                     sclass="@load(vm.scheduleViewMode eq 'HARIAN' ? 'btn btn-tab btn-tab-active' : 'btn btn-tab')" />
             <button label="Mingguan" onClick="@command('setScheduleMode', mode='MINGGUAN')"
                     sclass="@load(vm.scheduleViewMode eq 'MINGGUAN' ? 'btn btn-tab btn-tab-active' : 'btn btn-tab')" />
+            <button visible="@load(vm.currentUserRole eq 'ADMIN')" label="Bulanan"
+                    onClick="@command('setScheduleMode', mode='BULANAN')"
+                    sclass="@load(vm.scheduleViewMode eq 'BULANAN' ? 'btn btn-tab btn-tab-active' : 'btn btn-tab')" />
         </n:div>
 
         <n:div class="text-sub">Jadwal ruangan dan ketersediaan sesi. Detail peminjaman hanya terlihat oleh pemilik dan admin.</n:div>
@@ -24,6 +27,15 @@
                         <listitem forEach="${vm.allRooms}" label="${each.name}" value="${each.id}" />
                     </listbox>
                 </n:div>
+                <div visible="@load(vm.currentUserRole eq 'ADMIN')" sclass="field-group">
+                    <n:label class="field-label">Filter Unit Peminjam</n:label>
+                    <listbox mold="select" selectedItem="@bind(vm.scheduleUnitFilter)"
+                             onSelect="@command('setScheduleUnitFilter', unit=self.selectedItem.value)" width="100%">
+                        <listitem label="Semua Unit" value="ALL" />
+                        <listitem label="Tanpa Unit" value="__NO_UNIT__" />
+                        <listitem forEach="${vm.scheduleUnits}" label="${each}" value="${each}" />
+                    </listbox>
+                </div>
             </n:div>
         </n:div>
 
@@ -33,7 +45,7 @@
                 <template name="children" var="card">
                     <n:div class="card">
                         <n:div style="font-size:14px; font-weight:700; margin-bottom:10px; color:var(--text-primary);">
-                            <label value="@load(card.date)" />
+                            <label value="@load(card.dateLabel)" />
                         </n:div>
                         <div children="@load(card.items)" sclass="card-stack" style="gap:8px;">
                             <template name="children" var="item">
@@ -45,6 +57,7 @@
                                         </span>
                                     </n:div>
                                     <n:div class="schedule-card-time"><label value="@load(item.startTime)" /> – <label value="@load(item.endTime)" /></n:div>
+                                    <span visible="@load(item.scheduleConflict and vm.currentUserRole eq 'ADMIN')" sclass="badge badge-red">Bentrok</span>
                                     <n:div class="text-sub schedule-card-description">
                                         <span><label value="@load(item.title)" /></span>
                                         <span><label value="@load(item.borrowerName)" /></span>
@@ -66,7 +79,7 @@
                 <template name="children" var="card">
                     <n:div class="card">
                         <n:div style="font-size:14px; font-weight:700; margin-bottom:10px; color:var(--text-primary);">
-                            <label value="@load(card.date)" />
+                            <label value="@load(card.dateLabel)" />
                         </n:div>
                         <listbox model="@load(card.items)" sclass="simrs-table"
                                  emptyMessage="Tidak ada jadwal peminjaman.">
@@ -84,6 +97,7 @@
                                     <listcell label="@load(item.title)" />
                                     <listcell label="@load(item.borrowerName)" />
                                     <listcell>
+                                        <span visible="@load(item.scheduleConflict and vm.currentUserRole eq 'ADMIN')" sclass="badge badge-red">Bentrok · </span>
                                         <span sclass="@load(item.status eq 'DISETUJUI' or item.status eq 'BERLANGSUNG' ? 'badge badge-teal' : 'badge badge-amber')">
                                             <label value="@load(item.statusDisplay)" />
                                         </span>
