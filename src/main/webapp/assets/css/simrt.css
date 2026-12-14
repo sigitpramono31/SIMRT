@@ -582,6 +582,41 @@ textarea.z-textbox {
     transition: background-color 0.15s ease, color 0.15s ease;
 }
 
+.bottom-nav-item:hover {
+    background: var(--bg-muted);
+    color: var(--text-primary);
+}
+
+.sidebar-item.z-button,
+.bottom-nav-item.z-button {
+    border: 0;
+    background-image: none;
+    background-color: transparent;
+    font: inherit;
+}
+
+.sidebar-item.z-button {
+    width: 100%;
+    text-align: left;
+}
+
+.bottom-nav-item.z-button {
+    text-align: center;
+    font-size: 11px;
+    line-height: 1.2;
+}
+
+.bottom-nav-item.z-button:hover {
+    background: var(--bg-muted);
+    color: var(--text-primary);
+}
+
+.bottom-nav-item.z-button.bottom-nav-item-active {
+    background: var(--brand-soft);
+    color: var(--brand-primary);
+    font-weight: 700;
+}
+
 .bottom-nav-item-active {
     background: var(--brand-soft);
     color: var(--brand-primary);

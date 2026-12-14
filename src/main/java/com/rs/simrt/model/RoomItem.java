@@ -40,6 +40,13 @@ public class RoomItem implements Serializable {
     public void setBuilding(String building) { this.building = building; }
     public String getFloor() { return floor; }
     public void setFloor(String floor) { this.floor = floor; }
+    public String getLocation() {
+        String buildingName = building == null ? "" : building.trim();
+        String floorName = floor == null ? "" : floor.trim();
+        if (buildingName.isEmpty()) return floorName;
+        if (floorName.isEmpty()) return buildingName;
+        return buildingName + " · " + floorName;
+    }
     public int getCapacity() { return capacity; }
     public void setCapacity(int capacity) { this.capacity = capacity; }
     public String getStatusCode() { return statusCode; }

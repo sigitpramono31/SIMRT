@@ -43,7 +43,7 @@
                                     </span>
                                 </n:div>
                                 <n:div class="text-sub" style="margin-top:2px;">
-                                    <label value="@load(r.building)" /> · <label value="@load(r.floor)" /> · Kapasitas <label value="@load(r.capacity)" /> org
+                                    <label value="@load(r.location)" /> · Kapasitas <label value="@load(r.capacity)" /> org
                                 </n:div>
                             </n:div>
                         </n:div>
@@ -89,7 +89,7 @@
                                 </n:span>
                             </n:div>
                         </listcell>
-                        <listcell><label value="@load(r.building)" /> · <label value="@load(r.floor)" /></listcell>
+                        <listcell label="@load(r.location)" />
                         <listcell sclass="room-data-cell-center"><label value="@load(r.capacity)" /> org</listcell>
                         <listcell sclass="room-data-cell-center">
                             <n:div class="room-data-actions">

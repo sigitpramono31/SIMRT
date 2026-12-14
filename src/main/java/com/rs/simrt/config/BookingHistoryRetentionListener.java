@@ -18,7 +18,13 @@ public class BookingHistoryRetentionListener implements ServletContextListener {
             return thread;
         });
         backgroundExecutor.scheduleWithFixedDelay(
-            () -> SimrtRoomStore.getInstance().purgeExpiredBookingHistory(),
+            () -> {
+                try {
+                    SimrtRoomStore.getInstance().maintainBookingHistoryRetention();
+                } catch (RuntimeException e) {
+                    event.getServletContext().log("Booking history retention failed.", e);
+                }
+            },
             0, 24, TimeUnit.HOURS
         );
         backgroundExecutor.scheduleWithFixedDelay(

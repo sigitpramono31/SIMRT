@@ -3,6 +3,7 @@ package com.rs.simrt.service;
 import com.rs.simrt.config.DatabaseHelper;
 import com.rs.simrt.model.BookingItem;
 import com.rs.simrt.model.BookingHistoryItem;
+import com.rs.simrt.model.BookingLogItem;
 import com.rs.simrt.model.BuildingItem;
 import com.rs.simrt.model.NotificationItem;
 import com.rs.simrt.model.RoomItem;
@@ -18,13 +19,19 @@ import java.time.format.DateTimeFormatter;
 import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
+import java.util.TreeMap;
+import java.util.TreeSet;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.logging.Level;
+import java.util.logging.Logger;
 import java.util.stream.Collectors;
 
 public class SimrtRoomStore {
     private static final SimrtRoomStore INSTANCE = new SimrtRoomStore();
     private static final AtomicInteger NOTIF_SEQ = new AtomicInteger(1);
     private static final ZoneId APP_ZONE = ZoneId.of("Asia/Jakarta");
+    private static final Logger LOGGER = Logger.getLogger(SimrtRoomStore.class.getName());
 
     private SimrtRoomStore() {
     }
@@ -509,11 +516,17 @@ public class SimrtRoomStore {
 
     private List<BookingHistoryItem> loadBookingHistory(String bookingId, String borrowerNip) {
         List<BookingHistoryItem> history = new ArrayList<>();
-        String sql = "SELECT event_type, from_status, to_status, description, actor_name, actor_nip, actor_role, "
-            + "DATE_FORMAT(changed_at, '%d/%m/%Y %H:%i') AS changed_at "
-            + "FROM booking_status_history WHERE booking_id = ? "
-            + (borrowerNip == null ? "" : "AND EXISTS (SELECT 1 FROM bookings b WHERE b.id = booking_status_history.booking_id AND b.borrower_nip = ?) ")
-            + "ORDER BY booking_status_history.changed_at DESC, id DESC";
+        String sql = "SELECT h.event_type, h.from_status, h.to_status, h.description, h.actor_name, "
+            + "h.actor_nip, h.actor_role, DATE_FORMAT(h.changed_at, '%d/%m/%Y %H:%i') AS changed_at "
+            + "FROM ("
+            + "SELECT id, booking_id, event_type, from_status, to_status, description, actor_name, "
+            + "actor_nip, actor_role, changed_at FROM booking_status_history "
+            + "UNION ALL "
+            + "SELECT id, booking_id, event_type, from_status, to_status, description, actor_name, "
+            + "actor_nip, actor_role, changed_at FROM booking_status_history_archive"
+            + ") h WHERE h.booking_id = ? "
+            + (borrowerNip == null ? "" : "AND EXISTS (SELECT 1 FROM bookings b WHERE b.id = h.booking_id AND b.borrower_nip = ?) ")
+            + "ORDER BY h.changed_at DESC, h.id DESC";
         try (Connection conn = DatabaseHelper.getConnection(); PreparedStatement ps = conn.prepareStatement(sql)) {
             ps.setString(1, bookingId);
             if (borrowerNip != null) ps.setString(2, borrowerNip);
@@ -531,17 +544,104 @@ public class SimrtRoomStore {
     }
 
     public int purgeExpiredBookingHistory() {
-        String sql = "DELETE h FROM booking_status_history h "
-            + "JOIN bookings b ON b.id = h.booking_id "
-            + "JOIN (SELECT booking_id, MAX(changed_at) AS terminal_at FROM booking_status_history "
-            + "WHERE to_status IN ('SELESAI','DITOLAK','DIBATALKAN') GROUP BY booking_id) t ON t.booking_id = b.id "
-            + "WHERE b.status IN ('SELESAI','DITOLAK','DIBATALKAN') "
-            + "AND t.terminal_at < CURRENT_TIMESTAMP - INTERVAL 365 DAY";
-        try (Connection conn = DatabaseHelper.getConnection(); PreparedStatement ps = conn.prepareStatement(sql)) {
-            return ps.executeUpdate();
+        return maintainBookingHistoryRetention();
+    }
+
+    public List<BookingLogItem> getAllBookingLogs() {
+        List<BookingLogItem> logs = new ArrayList<>();
+        String sql = "SELECT l.history_id, l.booking_id, l.event_type, l.from_status, l.to_status, "
+            + "l.description, l.actor_name, l.actor_nip, l.actor_role, l.changed_at, l.archived, "
+            + "b.room_id, b.room_name, r.building, r.floor, b.borrower_name, b.borrower_nip, "
+            + "b.title, b.booking_date, b.start_time, b.end_time, b.urgency, b.status AS booking_status, b.note "
+            + "FROM ("
+            + "SELECT h.id AS history_id, h.booking_id, h.event_type, h.from_status, h.to_status, "
+            + "h.description, h.actor_name, h.actor_nip, h.actor_role, h.changed_at, 0 AS archived "
+            + "FROM booking_status_history h "
+            + "UNION ALL "
+            + "SELECT a.id AS history_id, a.booking_id, a.event_type, a.from_status, a.to_status, "
+            + "a.description, a.actor_name, a.actor_nip, a.actor_role, a.changed_at, 1 AS archived "
+            + "FROM booking_status_history_archive a"
+            + ") l LEFT JOIN bookings b ON b.id = l.booking_id "
+            + "LEFT JOIN rooms r ON r.id = b.room_id "
+            + "ORDER BY l.changed_at DESC, l.history_id DESC";
+        try (Connection conn = DatabaseHelper.getConnection();
+             PreparedStatement ps = conn.prepareStatement(sql);
+             ResultSet rs = ps.executeQuery()) {
+            while (rs.next()) {
+                java.sql.Timestamp changedAt = rs.getTimestamp("changed_at");
+                logs.add(new BookingLogItem(
+                    rs.getLong("history_id"),
+                    rs.getString("booking_id"),
+                    rs.getString("event_type"),
+                    rs.getString("from_status"),
+                    rs.getString("to_status"),
+                    rs.getString("description"),
+                    rs.getString("actor_name"),
+                    rs.getString("actor_nip"),
+                    rs.getString("actor_role"),
+                    changedAt == null ? "" : changedAt.toLocalDateTime()
+                        .format(DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm")),
+                    rs.getBoolean("archived"),
+                    rs.getString("room_id"),
+                    rs.getString("room_name"),
+                    rs.getString("building"),
+                    rs.getString("floor"),
+                    rs.getString("borrower_name"),
+                    rs.getString("borrower_nip"),
+                    rs.getString("title"),
+                    rs.getString("booking_date"),
+                    rs.getString("start_time"),
+                    rs.getString("end_time"),
+                    rs.getString("urgency"),
+                    rs.getString("booking_status"),
+                    rs.getString("note")
+                ));
+            }
         } catch (SQLException e) {
-            e.printStackTrace();
-            return 0;
+            LOGGER.log(Level.SEVERE, "Unable to load booking history for admin monitoring", e);
+            throw new IllegalStateException("Unable to load booking history", e);
+        }
+        return logs;
+    }
+
+    public int maintainBookingHistoryRetention() {
+        String archiveSql = "INSERT IGNORE INTO booking_status_history_archive "
+            + "(id, booking_id, event_type, from_status, to_status, description, actor_name, actor_nip, "
+            + "actor_role, changed_at, archived_at) "
+            + "SELECT h.id, h.booking_id, h.event_type, h.from_status, h.to_status, h.description, "
+            + "h.actor_name, h.actor_nip, h.actor_role, h.changed_at, CURRENT_TIMESTAMP "
+            + "FROM booking_status_history h "
+            + "JOIN bookings b ON b.id = h.booking_id "
+            + "WHERE b.status IN ('SELESAI','DITOLAK','DIBATALKAN') "
+            + "AND h.changed_at < CURRENT_TIMESTAMP - INTERVAL 3 YEAR";
+        String deleteActiveSql = "DELETE h FROM booking_status_history h "
+            + "JOIN bookings b ON b.id = h.booking_id "
+            + "WHERE b.status IN ('SELESAI','DITOLAK','DIBATALKAN') "
+            + "AND h.changed_at < CURRENT_TIMESTAMP - INTERVAL 3 YEAR";
+        String purgeArchiveSql = "DELETE FROM booking_status_history_archive "
+            + "WHERE changed_at < CURRENT_TIMESTAMP - INTERVAL 5 YEAR";
+
+        try (Connection conn = DatabaseHelper.getConnection()) {
+            conn.setAutoCommit(false);
+            try (PreparedStatement archive = conn.prepareStatement(archiveSql);
+                 PreparedStatement deleteActive = conn.prepareStatement(deleteActiveSql);
+                 PreparedStatement purgeArchive = conn.prepareStatement(purgeArchiveSql)) {
+                int archived = archive.executeUpdate();
+                deleteActive.executeUpdate();
+                int purged = purgeArchive.executeUpdate();
+                conn.commit();
+                return archived + purged;
+            } catch (SQLException e) {
+                try {
+                    conn.rollback();
+                } catch (SQLException rollbackError) {
+                    e.addSuppressed(rollbackError);
+                }
+                throw e;
+            }
+        } catch (SQLException e) {
+            LOGGER.log(Level.SEVERE, "Unable to apply booking history retention", e);
+            throw new IllegalStateException("Unable to apply booking history retention", e);
         }
     }
 
@@ -679,54 +779,21 @@ public class SimrtRoomStore {
     // ==================== MASTER GEDUNG & PENGGUNA ====================
 
     public List<BuildingItem> getAllBuildings() {
-        List<BuildingItem> list = new ArrayList<>();
-        String sql = "SELECT code, name, floors, active FROM buildings ORDER BY code ASC";
-        try (Connection conn = DatabaseHelper.getConnection();
-             PreparedStatement ps = conn.prepareStatement(sql);
-             ResultSet rs = ps.executeQuery()) {
-            while (rs.next()) {
-                list.add(new BuildingItem(
-                    rs.getString("code"),
-                    rs.getString("name"),
-                    rs.getInt("floors"),
-                    rs.getBoolean("active")
-                ));
+        Map<String, TreeSet<String>> floorsByBuilding = new TreeMap<>();
+        for (RoomItem room : getAllRooms()) {
+            if (room.getBuilding() == null || room.getBuilding().trim().isEmpty()) continue;
+            TreeSet<String> floors = floorsByBuilding.computeIfAbsent(room.getBuilding().trim(), name -> new TreeSet<>());
+            if (room.getFloor() != null && !room.getFloor().trim().isEmpty()) {
+                floors.add(room.getFloor().trim());
             }
-        } catch (SQLException e) {
-            e.printStackTrace();
         }
+
+        List<BuildingItem> list = new ArrayList<>();
+        floorsByBuilding.forEach((name, floors) -> {
+            list.add(new BuildingItem("LOC-" + String.format("%02d", list.size() + 1),
+                name, floors.size(), true));
+        });
         return list;
-    }
-
-    public synchronized void addBuilding(String name, int floorCount) {
-        int nextNum = getAllBuildings().stream()
-            .map(b -> b.getCode().replaceAll("\\D+", ""))
-            .filter(s -> !s.isEmpty())
-            .mapToInt(Integer::parseInt)
-            .max()
-            .orElse(0) + 1;
-        String code = "GD-" + String.format("%02d", nextNum);
-        String sql = "INSERT INTO buildings (code, name, floors, active) VALUES (?, ?, ?, 1)";
-        try (Connection conn = DatabaseHelper.getConnection();
-             PreparedStatement ps = conn.prepareStatement(sql)) {
-            ps.setString(1, code);
-            ps.setString(2, name);
-            ps.setInt(3, floorCount);
-            ps.executeUpdate();
-        } catch (SQLException e) {
-            e.printStackTrace();
-        }
-    }
-
-    public synchronized void toggleBuildingStatus(String code) {
-        String sql = "UPDATE buildings SET active = NOT active WHERE code = ?";
-        try (Connection conn = DatabaseHelper.getConnection();
-             PreparedStatement ps = conn.prepareStatement(sql)) {
-            ps.setString(1, code);
-            ps.executeUpdate();
-        } catch (SQLException e) {
-            e.printStackTrace();
-        }
     }
 
     public List<UserItem> getAllUsers() {

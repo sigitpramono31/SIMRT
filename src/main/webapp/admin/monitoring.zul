@@ -1,64 +1,132 @@
 <zk xmlns:n="native">
+    <timer id="bookingLogsLoadTimer" delay="150" repeats="false" onTimer="@command('loadBookingLogs')" />
     <div sclass="simrs-preview-wrap">
-        <!-- TAMPILAN MOBILE (< 768px): KARTU MONITORING -->
+
+        <div visible="@load(vm.bookingLogsLoading)" sclass="card text-muted" style="text-align:center;">
+            Memuat log peminjaman...
+        </div>
+        <div visible="@load(not vm.bookingLogsLoading and not empty vm.bookingLogsLoadError)"
+             sclass="card" style="text-align:center;">
+            <div class="text-muted"><label value="@load(vm.bookingLogsLoadError)" /></div>
+            <button label="Coba muat ulang" onClick="@command('refreshActivePage')" sclass="btn btn-secondary btn-sm" />
+        </div>
+        <div visible="@load(not vm.bookingLogsLoading and empty vm.bookingLogsLoadError and empty vm.allBookingLogs)"
+             sclass="card text-muted" style="text-align:center;">
+            Belum ada riwayat perubahan peminjaman. Riwayat sebelum fitur pencatatan diterapkan tidak tersedia.
+        </div>
+
         <div sclass="mobile-only-cards">
-            <div visible="@load(empty vm.allSystemBookings)" sclass="card text-muted" style="text-align:center;">
-                Belum ada aktivitas peminjaman ruangan.
-            </div>
-            <div children="@load(vm.allSystemBookings)" sclass="card-stack">
-                <template name="children" var="b">
-                    <n:div class="card">
+            <div children="@load(vm.allBookingLogs)" sclass="card-stack">
+                <template name="children" var="log">
+                    <n:div class="card" visible="@load(not vm.bookingLogsLoading and empty vm.bookingLogsLoadError)">
                         <n:div class="row-between">
                             <n:div style="min-width:0;">
                                 <n:div class="card-title">
-                                    <label value="@load(b.title)" />
+                                    <label value="@load(log.eventLabel)" />
                                 </n:div>
                                 <n:div class="text-sub" style="margin-top:2px;">
-                                    <label value="@load(b.roomName)" /> · <label value="@load(b.date)" /> · <label value="@load(b.startTime)" />–<label value="@load(b.endTime)" />
+                                    <label value="@load(log.changedAt)" /> ·
+                                    <label value="@load(log.archived ? 'Arsip' : 'Aktif')" />
                                 </n:div>
                             </n:div>
-                            <span sclass="@load((b.status eq 'DISETUJUI' or b.status eq 'BERLANGSUNG') ? 'badge badge-teal' : (b.status eq 'MENUNGGU' ? 'badge badge-amber' : ((b.status eq 'DITOLAK' or b.status eq 'DIBATALKAN') ? 'badge badge-red' : 'badge badge-neutral')))">
-                                <label value="@load(b.statusDisplay)" />
-                            </span>
                         </n:div>
                         <n:div class="text-sub" style="margin-top:6px;">
-                            Keterangan: <label value="@load(empty b.note ? '—' : b.note)" />
+                            ID booking: <label value="@load(empty log.bookingId ? '-' : log.bookingId)" />
                         </n:div>
-                        <n:div class="text-muted" style="margin-top:4px;">
-                            Peminjam: <label value="@load(b.borrowerName)" /> · <label value="@load(b.id)" />
+                        <n:div class="text-sub" style="margin-top:4px;">
+                            Kegiatan: <label value="@load(empty log.title ? '-' : log.title)" />
+                        </n:div>
+                        <n:div class="text-sub" style="margin-top:6px;">
+                            Ruangan: <label value="@load(empty log.roomName ? '-' : log.roomName)" />
+                            · Lokasi: <label value="@load(empty log.location ? '-' : log.location)" />
+                        </n:div>
+                        <n:div class="text-sub" style="margin-top:4px;">
+                            Peminjam: <label value="@load(empty log.borrowerName ? '-' : log.borrowerName)" />
+                            · <label value="@load(empty log.borrowerNip ? '-' : log.borrowerNip)" />
+                        </n:div>
+                        <n:div class="text-sub" style="margin-top:4px;">
+                            Jadwal: <label value="@load(empty log.bookingDate ? '-' : log.bookingDate)" />
+                            · <label value="@load(empty log.startTime ? '-' : log.startTime)" /> - <label value="@load(empty log.endTime ? '-' : log.endTime)" />
+                        </n:div>
+                        <n:div class="text-sub" style="margin-top:4px;">
+                            Urgensi: <label value="@load(empty log.urgency ? '-' : log.urgency)" />
+                            · Status booking: <label value="@load(log.bookingStatusLabel)" />
+                        </n:div>
+                        <n:div class="text-sub" style="margin-top:4px;">
+                            Perubahan: <label value="@load(log.fromStatusLabel)" /> menjadi <label value="@load(log.toStatusLabel)" />
+                        </n:div>
+                        <n:div class="text-sub" style="margin-top:4px;">
+                            Pelaku: <label value="@load(empty log.actorName ? '-' : log.actorName)" />
+                            · <label value="@load(empty log.actorNip ? '-' : log.actorNip)" />
+                            · <label value="@load(empty log.actorRole ? '-' : log.actorRole)" />
+                        </n:div>
+                        <n:div class="text-sub" style="margin-top:4px;">
+                            Catatan booking: <label value="@load(empty log.note ? '-' : log.note)" />
+                        </n:div>
+                        <n:div class="text-sub" style="margin-top:4px;">
+                            Keterangan log: <label value="@load(empty log.description ? '-' : log.description)" />
                         </n:div>
                     </n:div>
                 </template>
             </div>
         </div>
 
-        <!-- TAMPILAN DESKTOP (>= 768px): TABEL MONITORING -->
-        <div sclass="desktop-only-table">
-            <listbox model="@load(vm.allSystemBookings)" sclass="simrs-table" mold="paging" pageSize="15"
-                     emptyMessage="Belum ada aktivitas peminjaman ruangan.">
+        <div sclass="desktop-only-table" visible="@load(not vm.bookingLogsLoading and empty vm.bookingLogsLoadError and not empty vm.allBookingLogs)">
+            <listbox model="@load(vm.allBookingLogs)" sclass="simrs-table" mold="paging" pageSize="15"
+                     emptyMessage="Belum ada riwayat perubahan peminjaman.">
                 <listhead sizable="true">
-                    <listheader label="ID" width="95px" />
-                    <listheader label="Ruangan" width="160px" />
-                    <listheader label="Nama Kegiatan" width="185px" />
-                    <listheader label="Peminjam" width="145px" />
-                    <listheader label="Tanggal" width="100px" align="center" />
-                    <listheader label="Waktu" width="110px" align="center" />
-                    <listheader label="Keterangan" />
-                    <listheader label="Status" width="125px" align="center" />
+                    <listheader label="Log" width="190px" />
+                    <listheader label="Booking" width="190px" />
+                    <listheader label="Perubahan" width="175px" />
+                    <listheader label="Ruangan dan Lokasi" width="180px" />
+                    <listheader label="Peminjam" width="160px" />
+                    <listheader label="Jadwal" width="175px" />
+                    <listheader label="Pelaku" width="190px" />
+                    <listheader label="Catatan dan Keterangan" width="220px" />
                 </listhead>
-                <template name="model" var="b">
+                <template name="model" var="log">
                     <listitem>
-                        <listcell label="@load(b.id)" />
-                        <listcell label="@load(b.roomName)" />
-                        <listcell label="@load(b.title)" />
-                        <listcell label="@load(b.borrowerName)" />
-                        <listcell label="@load(b.date)" />
-                        <listcell><label value="@load(b.startTime)" /> - <label value="@load(b.endTime)" /></listcell>
-                        <listcell label="@load(empty b.note ? '—' : b.note)" />
                         <listcell>
-                            <span sclass="@load((b.status eq 'DISETUJUI' or b.status eq 'BERLANGSUNG') ? 'badge badge-teal' : (b.status eq 'MENUNGGU' ? 'badge badge-amber' : ((b.status eq 'DITOLAK' or b.status eq 'DIBATALKAN') ? 'badge badge-red' : 'badge badge-neutral')))">
-                                    <label value="@load(b.statusDisplay)" />
-                            </span>
+                            <label value="@load(log.eventLabel)" />
+                            <n:div class="text-sub"><label value="@load(log.changedAt)" /> · <label value="@load(log.archived ? 'Arsip' : 'Aktif')" /></n:div>
+                        </listcell>
+                        <listcell>
+                            <label value="@load(empty log.bookingId ? '-' : log.bookingId)" />
+                            <n:div class="text-sub"><label value="@load(empty log.title ? '-' : log.title)" /></n:div>
+                        </listcell>
+                        <listcell>
+                            <label value="@load(log.eventLabel)" />:
+                            <label value="@load(log.fromStatusLabel)" /> menjadi <label value="@load(log.toStatusLabel)" />
+                        </listcell>
+                        <listcell>
+                            <label value="@load(empty log.roomName ? '-' : log.roomName)" />
+                            <n:div class="text-sub"><label value="@load(empty log.location ? '-' : log.location)" /></n:div>
+                        </listcell>
+                        <listcell>
+                            <label value="@load(empty log.borrowerName ? '-' : log.borrowerName)" />
+                            <n:div class="text-sub"><label value="@load(empty log.borrowerNip ? '-' : log.borrowerNip)" /></n:div>
+                        </listcell>
+                        <listcell>
+                            <label value="@load(empty log.bookingDate ? '-' : log.bookingDate)" />
+                            <n:div class="text-sub">
+                                <label value="@load(empty log.startTime ? '-' : log.startTime)" /> -
+                                <label value="@load(empty log.endTime ? '-' : log.endTime)" />
+                            </n:div>
+                            <n:div class="text-sub">
+                                <label value="@load(empty log.urgency ? '-' : log.urgency)" /> ·
+                                <label value="@load(log.bookingStatusLabel)" />
+                            </n:div>
+                        </listcell>
+                        <listcell>
+                            <label value="@load(empty log.actorName ? '-' : log.actorName)" />
+                            <n:div class="text-sub">
+                                <label value="@load(empty log.actorNip ? '-' : log.actorNip)" /> ·
+                                <label value="@load(empty log.actorRole ? '-' : log.actorRole)" />
+                            </n:div>
+                        </listcell>
+                        <listcell>
+                            <label value="@load(empty log.note ? '-' : log.note)" />
+                            <n:div class="text-sub"><label value="@load(empty log.description ? '-' : log.description)" /></n:div>
                         </listcell>
                     </listitem>
                 </template>

@@ -9,7 +9,7 @@
                               placeholder="Pilih ruangan...">
                         <template name="model" var="r">
                             <comboitem label="@load(r.name)"
-                                       description="@load(r.building.concat(' · ').concat(r.floor).concat(' (Kapasitas ').concat(r.capacity.toString()).concat(' org)'))" />
+                                       description="@load(r.location.concat(' (Kapasitas ').concat(r.capacity.toString()).concat(' org)'))" />
                         </template>
                     </combobox>
                     <n:div class="form-field-error" style="@load(vm.roomFieldError ? 'display:block' : 'display:none')"><label value="@load(vm.formErrorMessage)" /></n:div>

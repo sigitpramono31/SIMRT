@@ -2,7 +2,7 @@ package com.rs.simrt.vm;
 
 import com.rs.simrt.model.BookingItem;
 import com.rs.simrt.model.BookingHistoryItem;
-import com.rs.simrt.model.BuildingItem;
+import com.rs.simrt.model.BookingLogItem;
 import com.rs.simrt.model.DashboardTrendItem;
 import com.rs.simrt.model.DayScheduleCard;
 import com.rs.simrt.model.HourlySlotItem;
@@ -98,10 +98,9 @@ public class MainViewModel implements Serializable {
     private boolean bookingHistoryModalOpen;
     private BookingItem selectedHistoryBooking;
     private List<BookingHistoryItem> selectedBookingHistory = new ArrayList<>();
-
-    // Form Master Gedung (Admin)
-    private String newBuildingName;
-    private int newBuildingFloors = 2;
+    private transient List<BookingLogItem> bookingLogs = new ArrayList<>();
+    private boolean bookingLogsLoading;
+    private String bookingLogsLoadError;
 
     @Init
     public void init() {
@@ -199,11 +198,17 @@ public class MainViewModel implements Serializable {
     // ==================== NAVIGASI & SESI ====================
 
     @Command
-    @NotifyChange({"activeMenu", "activePageUri", "activePageTitle", "activePageSubtitle", "profileMenuOpen", "selectedFormRoom"})
+    @NotifyChange({"activeMenu", "activePageUri", "activePageTitle", "activePageSubtitle", "profileMenuOpen", "selectedFormRoom", "bookingLogsLoading", "bookingLogsLoadError"})
     public void switchMenu(@BindingParam("menu") String menu) {
         String requestedMenu = (menu == null || menu.trim().isEmpty()) ? "dashboard" : menu;
+        boolean wasMonitoring = "monitoring".equals(activeMenu);
         this.activeMenu = "persetujuan".equals(requestedMenu) ? "monitoring" : requestedMenu;
         invalidateAdminDashboardBookings();
+        if ("ADMIN".equals(currentUserRole) && "monitoring".equals(activeMenu) && !wasMonitoring) {
+            bookingLogs = new ArrayList<>();
+            bookingLogsLoading = true;
+            bookingLogsLoadError = null;
+        }
         this.profileMenuOpen = false;
         Clients.evalJavaScript("window.scrollTo(0, 0);");
     }
@@ -250,14 +255,15 @@ public class MainViewModel implements Serializable {
                     notifyProps("allRooms");
                     break;
                 case "master_data":
-                    notifyProps("allBuildings", "allUsers");
+                    notifyProps("allUsers");
                     break;
                 case "jadwal":
                     notifyProps("allRooms", "scheduleCards");
                     break;
                 case "monitoring":
                 case "persetujuan":
-                    notifyProps("allSystemBookings");
+                    loadBookingLogs();
+                    notifyProps("allBookingLogs", "bookingLogsLoading", "bookingLogsLoadError");
                     break;
                 default:
                     notifyProps("totalRoomCount", "adminCurrentBookings", "adminNextBooking",
@@ -645,15 +651,10 @@ public class MainViewModel implements Serializable {
     @Command
     @NotifyChange({"roomFormModalOpen", "roomEditMode", "editRoomId", "adminRoomName", "adminRoomBuilding", "adminRoomFloor", "adminRoomCapacity"})
     public void openAddRoomModal() {
-        List<String> activeBld = getActiveBuildingNames();
-        if (activeBld.isEmpty()) {
-            Clients.showNotification("Tambahkan minimal 1 Gedung aktif terlebih dahulu di menu Gedung & Pengguna.", "warning", null, "top_center", 3000);
-            return;
-        }
         this.roomEditMode = false;
         this.editRoomId = null;
         this.adminRoomName = "";
-        this.adminRoomBuilding = activeBld.get(0);
+        this.adminRoomBuilding = "";
         this.adminRoomFloor = "Lantai 1";
         this.adminRoomCapacity = 20;
         this.roomFormModalOpen = true;
@@ -758,7 +759,11 @@ public class MainViewModel implements Serializable {
             return;
         }
         if (adminRoomBuilding == null || adminRoomBuilding.trim().isEmpty()) {
-            Clients.showNotification("Gedung wajib dipilih.", "warning", null, "top_center", 2400);
+            Clients.showNotification("Nama gedung wajib diisi.", "warning", null, "top_center", 2400);
+            return;
+        }
+        if (adminRoomFloor == null || adminRoomFloor.trim().isEmpty()) {
+            Clients.showNotification("Lantai wajib diisi.", "warning", null, "top_center", 2400);
             return;
         }
         if (adminRoomCapacity <= 0) {
@@ -768,11 +773,11 @@ public class MainViewModel implements Serializable {
 
         SimrtRoomStore store = SimrtRoomStore.getInstance();
         if (roomEditMode && editRoomId != null) {
-            store.updateRoom(editRoomId, adminRoomName.trim(), adminRoomBuilding, adminRoomFloor, adminRoomCapacity,
+            store.updateRoom(editRoomId, adminRoomName.trim(), adminRoomBuilding.trim(), adminRoomFloor.trim(), adminRoomCapacity,
                 Collections.emptyList());
             Clients.showNotification("Data master ruangan berhasil diperbarui.", "info", null, "top_center", 2200);
         } else {
-            store.addRoom(adminRoomName.trim(), adminRoomBuilding, adminRoomFloor, adminRoomCapacity,
+            store.addRoom(adminRoomName.trim(), adminRoomBuilding.trim(), adminRoomFloor.trim(), adminRoomCapacity,
                 Collections.emptyList());
             if (this.formRoomId == null) {
                 List<RoomItem> updated = store.getAllRooms();
@@ -800,34 +805,6 @@ public class MainViewModel implements Serializable {
                 }
                 notifyProps("allRooms", "filteredRooms", "totalRoomCount", "adminDashboardRooms", "formRoomId", "selectedFormRoom");
                 Clients.showNotification("Ruangan " + room.getName() + " telah dihapus.", "info", null, "top_center", 2200);
-            }
-        );
-    }
-
-    @Command
-    @NotifyChange({"newBuildingName", "newBuildingFloors", "allBuildings", "activeBuildingNames"})
-    public void addAdminBuilding() {
-        if (newBuildingName == null || newBuildingName.trim().isEmpty()) {
-            Clients.showNotification("Nama gedung wajib diisi.", "warning", null, "top_center", 2200);
-            return;
-        }
-        SimrtRoomStore.getInstance().addBuilding(newBuildingName.trim(), Math.max(1, newBuildingFloors));
-        this.newBuildingName = "";
-        this.newBuildingFloors = 2;
-        Clients.showNotification("Gedung baru berhasil ditambahkan ke Master Data.", "info", null, "top_center", 2200);
-    }
-
-    @Command
-    public void toggleAdminBuilding(@BindingParam("building") BuildingItem building) {
-        if (building == null) return;
-        String actionText = building.isActive() ? "menonaktifkan" : "mengaktifkan kembali";
-        confirmAction(
-            "Konfirmasi Status Gedung",
-            "Apakah Anda yakin ingin " + actionText + " gedung \"" + building.getName() + "\"?",
-            () -> {
-                SimrtRoomStore.getInstance().toggleBuildingStatus(building.getCode());
-                notifyProps("allBuildings", "activeBuildingNames");
-                Clients.showNotification("Status gedung " + building.getName() + " berhasil diperbarui.", "info", null, "top_center", 2000);
             }
         );
     }
@@ -954,8 +931,8 @@ public class MainViewModel implements Serializable {
             switch (menu) {
                 case "persetujuan": return "Monitoring Peminjaman";
                 case "ruangan": return "Master Ruangan";
-                case "master_data": return "Gedung & Pengguna";
-                case "monitoring": return "Monitoring Peminjaman";
+                case "master_data": return "Master Pengguna";
+                case "monitoring": return "Monitoring / Log Peminjaman";
                 case "jadwal": return "Jadwal Lintas Gedung";
                 default: return "Dashboard Admin";
             }
@@ -974,9 +951,9 @@ public class MainViewModel implements Serializable {
         if ("ADMIN".equals(currentUserRole)) {
             switch (menu) {
                 case "persetujuan": return "Pantau jadwal yang dikonfirmasi otomatis dan status penggunaan ruangan";
-                case "ruangan": return "Kelola data ruangan, gedung, dan kapasitas";
-                case "master_data": return "Pengaturan gedung dan akun pengguna sistem";
-                case "monitoring": return "Pantau seluruh aktivitas peminjaman lintas gedung";
+                case "ruangan": return "Kelola ruangan, nama gedung, lantai, dan kapasitas";
+                case "master_data": return "Pengaturan akun pengguna dan peran akses sistem";
+                case "monitoring": return "Telusuri perubahan status, pelaku, dan detail seluruh peminjaman";
                 case "jadwal": return "Lihat agenda peminjaman seluruh ruangan";
                 default: return "Ringkasan sistem dan jadwal peminjaman ruangan";
             }
@@ -1295,15 +1272,34 @@ public class MainViewModel implements Serializable {
             .count();
     }
 
-    public List<BuildingItem> getAllBuildings() {
-        return SimrtRoomStore.getInstance().getAllBuildings();
+    public List<BookingLogItem> getAllBookingLogs() {
+        if (!"ADMIN".equals(currentUserRole)) return Collections.emptyList();
+        return bookingLogs;
     }
 
-    public List<String> getActiveBuildingNames() {
-        return SimrtRoomStore.getInstance().getAllBuildings().stream()
-            .filter(BuildingItem::isActive)
-            .map(BuildingItem::getName)
-            .collect(Collectors.toList());
+    public boolean isBookingLogsLoading() {
+        return bookingLogsLoading;
+    }
+
+    public String getBookingLogsLoadError() {
+        return bookingLogsLoadError;
+    }
+
+    @Command
+    @NotifyChange({"allBookingLogs", "bookingLogsLoading", "bookingLogsLoadError"})
+    public void loadBookingLogs() {
+        bookingLogsLoading = true;
+        bookingLogsLoadError = null;
+        try {
+            bookingLogs = "ADMIN".equals(currentUserRole)
+                ? SimrtRoomStore.getInstance().getAllBookingLogs()
+                : Collections.emptyList();
+        } catch (IllegalStateException e) {
+            bookingLogs = new ArrayList<>();
+            bookingLogsLoadError = "Log peminjaman gagal dimuat. Segarkan halaman untuk mencoba kembali.";
+        } finally {
+            bookingLogsLoading = false;
+        }
     }
 
     public List<UserItem> getAllUsers() {
@@ -1538,8 +1534,4 @@ public class MainViewModel implements Serializable {
     public BookingItem getSelectedHistoryBooking() { return selectedHistoryBooking; }
     public List<BookingHistoryItem> getSelectedBookingHistory() { return selectedBookingHistory; }
 
-    public String getNewBuildingName() { return newBuildingName; }
-    public void setNewBuildingName(String newBuildingName) { this.newBuildingName = newBuildingName; }
-    public int getNewBuildingFloors() { return newBuildingFloors; }
-    public void setNewBuildingFloors(int newBuildingFloors) { this.newBuildingFloors = newBuildingFloors; }
 }

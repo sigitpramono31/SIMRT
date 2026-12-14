@@ -1,7 +1,7 @@
 # Kontrak REST API — SIMRT Multiplatform (`v2` — Selaras Commit `c3ee24e`)
 
 Dokumen ini menjadi **antarmuka integrasi (CPMK-TIO5023-2)** antara:
-- **Backend Java (Anggota 1):** Apache Tomcat 9 (`http://<host>:8080/SIMRT/api/*`) menggunakan [`SimrtRoomStore.java`](../src/main/java/com/rs/simrt/service/SimrtRoomStore.java) & MySQL `db_simrt` (sudah termasuk migrasi `V20261210__personalize_bookings_and_notifications.sql`).
+- **Backend Java (Anggota 1):** Apache Tomcat 9 (`http://<host>:8080/SIMRT/api/*`) menggunakan [`SimrtRoomStore.java`](../src/main/java/com/rs/simrt/service/SimrtRoomStore.java) & MySQL `db_simrt` (termasuk migrasi `V20261210__personalize_bookings_and_notifications.sql` dan `V20261214__archive_booking_history.sql`).
 - **Mobile Flutter (Anggota 2 & Anggota 1):** `simrt_mobile/` melalui HTTP JSON.
 
 > **Status implementasi:** Servlet REST dan filter CORS kini dipetakan pada `/api/*`. Endpoint perubahan maintenance masih berupa kontrak dan belum tersedia di mobile. Build serta uji runtime perlu dijalankan sebelum endpoint dianggap siap digunakan.
@@ -81,7 +81,14 @@ Memerlukan token. Mencabut token aktif; request berikutnya dengan token tersebut
 ### B. Gedung & Ruangan
 #### `GET /api/buildings`
 Memanggil `SimrtRoomStore.getAllBuildings()`.
+- Daftar ini tetap tersedia untuk kompatibilitas aplikasi mobile dan diturunkan dari nama gedung serta lantai yang sudah digunakan pada data ruangan.
 - **Response `200 OK`:** Array `[{ "code", "name", "floorCount", "active" }]`.
+
+#### Retensi `booking_status_history`
+- Riwayat yang memenuhi syarat tetap dapat dicari selama 3 tahun sejak waktu setiap peristiwa.
+- Riwayat booking yang sudah selesai, ditolak, atau dibatalkan dipindahkan ke tabel arsip setelah melewati masa aktif tersebut. Arsip tetap dapat dibaca dari halaman Monitoring / Log selama 2 tahun berikutnya.
+- Data arsip yang lebih lama dari 5 tahun sejak waktu peristiwa dihapus otomatis setiap hari. Data booking yang masih aktif tidak diarsipkan.
+- Sebelum aplikasi dijalankan dengan versi ini, terapkan migrasi `V20261214__archive_booking_history.sql` pada database `db_simrt`. Penghapusan akhir harus mengikuti kebijakan retensi dan audit organisasi.
 
 #### `GET /api/rooms`
 Memanggil `SimrtRoomStore.getRoomsWithEvaluatedStatus(...)`, lalu menerapkan filter gedung dan kapasitas.
