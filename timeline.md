@@ -24,16 +24,16 @@
 - [x] **[Bersama]** Sepakati & buat dokumen **Kontrak REST API** di [docs/api-contract.md](file:///d:/Magang/SIMRT/docs/api-contract.md) *(CPMK-2)*
 - [x] **[Anggota 2]** Buat proyek Flutter `simrt_mobile/` + struktur folder modular (`core/`, `models/`, `services/`, `state/`, `screens/peminjam/`, `screens/admin/`, `widgets/`) *(CPMK-2)*
 - [x] **[Anggota 2]** Buat **User Flow & Wireframe** layar mobile ([docs/user-flow-wireframe.md](file:///d:/Magang/SIMRT/docs/user-flow-wireframe.md)) *(CPMK-3)*
-- [ ] **[Anggota 1]** Siapkan branch `feat/backend-api` & tambah dependensi `gson` di `pom.xml` *(CPMK-2)*
+- [x] **[Anggota 1]** Tambah dependensi `gson` di `pom.xml` & siapkan package `com.rs.simrt.api` (`8a3053d`) *(CPMK-2)*
 
 ---
 
 ## Fase 2 — Pengembangan Inti Paralel *(Minggu 2 / Hari 4–7)*
 
 ### Tugas Anggota 1 (Backend REST API — Java Tomcat 9)
-- [ ] Buat `CorsFilter` & helper JSON di `com.rs.simrt.api` *(CPMK-2)*
-- [ ] Buat endpoint `POST /api/auth/login`, `GET /api/rooms`, `GET /api/buildings` *(CPMK-2)*
-- [ ] Buat endpoint `GET/POST /api/bookings`, `PUT /api/bookings/action` (cancel), `GET /api/bookings/history`, `GET/POST /api/notifications` *(CPMK-2; booking valid otomatis terjadwal, bentrok ditolak saat pengajuan)*
+- [x] Buat `CorsFilter`, `ApiTokenStore` (Bearer Token), & `ApiServlet` di `com.rs.simrt.api` (`8a3053d`) *(CPMK-2)*
+- [x] Buat endpoint `POST /api/auth/login`, `POST /api/auth/logout`, `GET /api/health`, `GET /api/rooms`, `GET /api/buildings` *(CPMK-2)*
+- [x] Buat endpoint `GET/POST /api/bookings`, `PUT /api/bookings/action` (cancel), `GET /api/bookings/history`, `GET/POST /api/notifications` *(CPMK-2; booking valid otomatis terjadwal, bentrok ditolak saat pengajuan)*
 - [ ] Uji seluruh endpoint dengan Postman & simpan dokumentasi hasil uji ke `docs/` *(CPMK-2, CPMK-4)*
 
 ### Tugas Anggota 2 (Flutter Core, Android Lifecycle, & Modul Peminjam)
