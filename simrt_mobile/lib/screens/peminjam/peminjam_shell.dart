@@ -5,7 +5,6 @@ import '../../state/app_state.dart';
 import '../../widgets/confirm_logout_dialog.dart';
 import '../../widgets/notification_sheet.dart';
 import 'peminjam_booking_form_tab.dart';
-import 'peminjam_dashboard_tab.dart';
 import 'peminjam_my_bookings_tab.dart';
 import 'peminjam_rooms_tab.dart';
 
@@ -19,31 +18,44 @@ class PeminjamShell extends StatefulWidget {
 }
 
 class _PeminjamShellState extends State<PeminjamShell> {
-  int _index = 0;
-  String? _preselectedRoomId;
-  DateTime? _preselectedDate;
-  String? _preselectedSession;
+  int _index = 0; // 0: Ruangan, 1: Peminjaman Saya
 
-  void _openQuickBook(
-    RoomModel room, {
+  Future<void> _openBookingForm(
+    RoomModel? room, {
     DateTime? date,
     String? session,
-  }) {
-    setState(() {
-      _preselectedRoomId = room.id;
-      _preselectedDate = date;
-      _preselectedSession = session;
-      _index = 2;
-    });
+  }) async {
+    final submitted = await Navigator.of(context).push<bool>(
+      MaterialPageRoute(
+        builder: (ctx) => Scaffold(
+          appBar: AppBar(title: const Text('Ajukan Peminjaman')),
+          body: Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(
+                maxWidth: AppTheme.maxContentWidth,
+              ),
+              child: PeminjamBookingFormTab(
+                appState: widget.appState,
+                preselectedRoomId: room?.id,
+                preselectedDate: date,
+                preselectedSession: session,
+                onSubmitted: () => Navigator.of(ctx).pop(true),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    if (submitted == true && mounted) {
+      setState(() => _index = 1);
+    }
   }
 
   @override
   Widget build(BuildContext context) {
     final titles = [
-      'Dashboard',
-      'Daftar Ruangan',
-      'Ajukan Peminjaman',
-      'Pengajuan Saya',
+      'Ruangan',
+      'Peminjaman Saya',
     ];
     final unread = widget.appState.unreadNotificationCount;
 
@@ -100,24 +112,14 @@ class _PeminjamShellState extends State<PeminjamShell> {
             onDestinationSelected: (i) => setState(() => _index = i),
             destinations: const [
               NavigationDestination(
-                icon: Icon(Icons.home_outlined),
-                selectedIcon: Icon(Icons.home),
-                label: 'Dashboard',
-              ),
-              NavigationDestination(
                 icon: Icon(Icons.meeting_room_outlined),
                 selectedIcon: Icon(Icons.meeting_room),
                 label: 'Ruangan',
               ),
               NavigationDestination(
-                icon: Icon(Icons.add_circle_outline),
-                selectedIcon: Icon(Icons.add_circle),
-                label: 'Ajukan',
-              ),
-              NavigationDestination(
                 icon: Icon(Icons.assignment_outlined),
                 selectedIcon: Icon(Icons.assignment),
-                label: 'Pengajuan',
+                label: 'Peminjaman',
               ),
             ],
           ),
@@ -127,30 +129,12 @@ class _PeminjamShellState extends State<PeminjamShell> {
   }
 
   Widget _buildBody() {
-    switch (_index) {
-      case 0:
-        return PeminjamDashboardTab(
-          appState: widget.appState,
-          onQuickBook: (room) => _openQuickBook(room),
-          onOpenRoomsTab: () => setState(() => _index = 1),
-          onOpenBookTab: () => setState(() => _index = 2),
-          onOpenMyBookingsTab: () => setState(() => _index = 3),
-        );
-      case 1:
-        return PeminjamRoomsTab(
-          appState: widget.appState,
-          onQuickBook: _openQuickBook,
-        );
-      case 2:
-        return PeminjamBookingFormTab(
-          appState: widget.appState,
-          preselectedRoomId: _preselectedRoomId,
-          preselectedDate: _preselectedDate,
-          preselectedSession: _preselectedSession,
-          onSubmitted: () => setState(() => _index = 3),
-        );
-      default:
-        return PeminjamMyBookingsTab(appState: widget.appState);
+    if (_index == 0) {
+      return PeminjamRoomsTab(
+        appState: widget.appState,
+        onQuickBook: _openBookingForm,
+      );
     }
+    return PeminjamMyBookingsTab(appState: widget.appState);
   }
 }

@@ -147,6 +147,12 @@ class _PeminjamBookingFormTabState extends State<PeminjamBookingFormTab> {
       _roomId = rooms.isNotEmpty ? rooms.first.id : null;
     }
 
+    final (selectedStart, _) = DateTimeHelper.splitSession(_selectedSession);
+    final isPast = DateTimeHelper.isPastSession(_date, selectedStart);
+    final selectedRoom = rooms.where((r) => r.id == _roomId).firstOrNull;
+    final roomMaintenance = selectedRoom?.maintenanceMode == true;
+    final canSubmitNow = _roomId != null && !isPast && !roomMaintenance;
+
     return ListView(
       padding: const EdgeInsets.all(16),
       children: [
@@ -187,7 +193,7 @@ class _PeminjamBookingFormTabState extends State<PeminjamBookingFormTab> {
                         (r) => DropdownMenuItem(
                           value: r.id,
                           child: Text(
-                            '${r.name} · ${r.building} · ${r.floor} (${r.capacity} org)',
+                            '${r.name} · ${r.location} (${r.capacity} org)',
                             overflow: TextOverflow.ellipsis,
                           ),
                         ),
@@ -241,14 +247,41 @@ class _PeminjamBookingFormTabState extends State<PeminjamBookingFormTab> {
                         ),
                       )
                       .toList(),
-                  onChanged: (val) {
-                    if (val != null) {
-                      setState(() {
-                        _selectedSession = val;
-                        _validationError = null;
-                      });
-                    }
-                  },
+                    onChanged: (val) {
+                      if (val != null) {
+                        setState(() {
+                          _selectedSession = val;
+                          _validationError = null;
+                        });
+                      }
+                    },
+                  ),
+                const SizedBox(height: 12),
+                Container(
+                  padding: const EdgeInsets.all(12),
+                  decoration: BoxDecoration(
+                    color: canSubmitNow
+                        ? AppTheme.successSoft
+                        : AppTheme.warningSoft,
+                    borderRadius: BorderRadius.circular(8),
+                    border: Border.all(
+                      color: canSubmitNow
+                          ? AppTheme.successBorder
+                          : AppTheme.warningBorder,
+                    ),
+                  ),
+                  child: Text(
+                    canSubmitNow
+                        ? '✓ Siap dijadwalkan pada sesi ini.'
+                        : (isPast
+                            ? 'Waktu mulai sesi sudah lewat. Pilih sesi berikutnya.'
+                            : 'Ruangan sedang dalam pemeliharaan.'),
+                    style: textTheme.bodySmall?.copyWith(
+                      color: canSubmitNow
+                          ? AppTheme.successPrimary
+                          : AppTheme.warningPrimary,
+                    ),
+                  ),
                 ),
                 const SizedBox(height: 16),
                 const _FieldLabel('Nama Kegiatan', required: true),

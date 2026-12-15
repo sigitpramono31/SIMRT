@@ -16,11 +16,100 @@ class PeminjamMyBookingsTab extends StatefulWidget {
 }
 
 class _PeminjamMyBookingsTabState extends State<PeminjamMyBookingsTab> {
-  /// Selaras peminjam/pengajuan_saya.zul: hanya menampilkan peminjaman aktif
+  /// Selaras SIMRT Desktop V5: menampilkan peminjaman aktif
   List<BookingModel> _activeBookings() {
     return widget.appState.bookings
         .where((b) => b.status == 'DISETUJUI' || b.status == 'BERLANGSUNG')
         .toList();
+  }
+
+  List<BookingModel> _cancelledBookings() {
+    return widget.appState.bookings
+        .where((b) => b.status == 'DIBATALKAN' || b.status == 'SELESAI')
+        .toList();
+  }
+
+  Future<void> _showCancelledModal(List<BookingModel> archived) async {
+    await showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      showDragHandle: true,
+      builder: (ctx) {
+        final textTheme = Theme.of(ctx).textTheme;
+        return DraggableScrollableSheet(
+          expand: false,
+          initialChildSize: 0.55,
+          minChildSize: 0.35,
+          maxChildSize: 0.85,
+          builder: (_, controller) {
+            return Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+                  child: Text(
+                    'Riwayat Dibatalkan / Selesai (${archived.length})',
+                    style: textTheme.titleLarge,
+                  ),
+                ),
+                const Divider(),
+                Expanded(
+                  child: archived.isEmpty
+                      ? Center(
+                          child: Text(
+                            'Belum ada data riwayat.',
+                            style: textTheme.bodySmall,
+                          ),
+                        )
+                      : ListView.separated(
+                          controller: controller,
+                          padding: const EdgeInsets.all(16),
+                          itemCount: archived.length,
+                          separatorBuilder: (_, _) =>
+                              const SizedBox(height: 12),
+                          itemBuilder: (_, i) {
+                            final b = archived[i];
+                            return Card(
+                              child: Padding(
+                                padding: const EdgeInsets.all(14),
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Row(
+                                      children: [
+                                        Expanded(
+                                          child: Text(
+                                            b.title,
+                                            style: textTheme.titleSmall,
+                                          ),
+                                        ),
+                                        const SizedBox(width: 8),
+                                        StatusBadge(
+                                          label: b.statusLabel,
+                                          code: b.status,
+                                        ),
+                                      ],
+                                    ),
+                                    const SizedBox(height: 4),
+                                    Text(
+                                      '${b.roomName} · ${DateTimeHelper.toReadableDate(b.date)} (${b.startTime}–${b.endTime} WIB)',
+                                      style: textTheme.labelSmall?.copyWith(
+                                        fontFeatures: AppTheme.tabularNums,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            );
+                          },
+                        ),
+                ),
+              ],
+            );
+          },
+        );
+      },
+    );
   }
 
   Future<void> _showHistoryModal(BookingModel booking) async {
@@ -194,6 +283,7 @@ class _PeminjamMyBookingsTabState extends State<PeminjamMyBookingsTab> {
   Widget build(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
     final items = _activeBookings();
+    final archived = _cancelledBookings();
 
     return ListView(
       padding: const EdgeInsets.all(16),
@@ -216,6 +306,12 @@ class _PeminjamMyBookingsTabState extends State<PeminjamMyBookingsTab> {
           )
         else
           ...items.map((b) => _buildBookingCard(b, textTheme)),
+        const SizedBox(height: 8),
+        OutlinedButton.icon(
+          onPressed: () => _showCancelledModal(archived),
+          icon: const Icon(Icons.archive_outlined, size: 18),
+          label: Text('Riwayat dibatalkan (${archived.length})'),
+        ),
       ],
     );
   }

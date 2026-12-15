@@ -7,6 +7,7 @@ import 'package:simrt_mobile/models/booking_model.dart';
 import 'package:simrt_mobile/models/room_model.dart';
 import 'package:simrt_mobile/models/user_model.dart';
 import 'package:simrt_mobile/screens/admin/admin_shell.dart';
+import 'package:simrt_mobile/screens/peminjam/peminjam_booking_form_tab.dart';
 import 'package:simrt_mobile/screens/peminjam/peminjam_shell.dart';
 import 'package:simrt_mobile/state/app_state.dart';
 
@@ -72,31 +73,55 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    // Dashboard menampilkan nama user dan ruangan tersedia
-    expect(find.text('Selamat datang, Staf Peminjam'), findsOneWidget);
+    // Halaman awal langsung Ruangan dengan kartu nama biru + 2 sub-tab
+    expect(find.text('Staf Peminjam'), findsOneWidget);
+    expect(find.text('Ruang Tersedia'), findsOneWidget);
+    expect(find.text('Ruangan Terpakai'), findsOneWidget);
     await tester.scrollUntilVisible(
       find.text('Ruangan OK'),
       200,
       scrollable: find.byType(Scrollable).first,
     );
     expect(find.text('Ruangan OK'), findsOneWidget);
+    expect(find.text('Cek Sesi'), findsOneWidget);
 
-    // Pindah ke tab Ajukan dan tes validasi form kosong
-    await tester.tap(find.text('Ajukan').last);
+    // Cek sub-tab Ruangan Terpakai (scroll balik ke atas ke SegmentedButton)
+    await tester.scrollUntilVisible(
+      find.text('Ruangan Terpakai'),
+      -200,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.tap(find.text('Ruangan Terpakai'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Ruangan Terpakai ·'), findsOneWidget);
+
+    // Pindah ke tab Peminjaman Saya dan pastikan booking & riwayat dibatalkan tampil
+    await tester.tap(find.text('Peminjaman'));
+    await tester.pumpAndSettle();
+    expect(find.text('Rapat Evaluasi'), findsOneWidget);
+    expect(find.text('Terjadwal'), findsOneWidget);
+    expect(find.text('Riwayat Status'), findsOneWidget);
+    expect(find.text('Batalkan'), findsOneWidget);
+    expect(find.text('Riwayat dibatalkan (0)'), findsOneWidget);
+
+    // Tes validasi form PeminjamBookingFormTab
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.lightTheme,
+        home: Scaffold(
+          body: PeminjamBookingFormTab(
+            appState: state,
+            onSubmitted: () {},
+          ),
+        ),
+      ),
+    );
     await tester.pumpAndSettle();
     await tester.drag(find.byType(ListView), const Offset(0, -400));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Jadwalkan Peminjaman'));
     await tester.pumpAndSettle();
     expect(find.text('Nama kegiatan wajib diisi.'), findsOneWidget);
-
-    // Pindah ke tab Pengajuan Saya dan pastikan booking tampil
-    await tester.tap(find.text('Pengajuan'));
-    await tester.pumpAndSettle();
-    expect(find.text('Rapat Evaluasi'), findsOneWidget);
-    expect(find.text('Terjadwal'), findsOneWidget);
-    expect(find.text('Riwayat Status'), findsOneWidget);
-    expect(find.text('Batalkan'), findsOneWidget);
   });
 
   testWidgets('Admin memantau jadwal terkonfirmasi tanpa antrean persetujuan',
