@@ -220,7 +220,7 @@ class _AdminShellState extends State<AdminShell> {
           child: ListTile(
             title: Text(room.name, style: textTheme.titleSmall),
             subtitle: Text(
-              '${room.building} · ${room.floor}',
+              room.location,
               style: textTheme.bodySmall,
             ),
             trailing: StatusBadge(

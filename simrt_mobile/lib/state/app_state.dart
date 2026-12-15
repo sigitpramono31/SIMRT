@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../core/app_config.dart';
+import '../core/date_time_helper.dart';
 import '../models/booking_history_model.dart';
 import '../models/booking_model.dart';
 import '../models/building_model.dart';
@@ -308,6 +309,53 @@ class AppState extends ChangeNotifier {
     );
   }
 
+  /// Mengecek ketersediaan 9 sesi 1 jam (07:00–16:00) untuk 1 ruangan pada tanggal tertentu.
+  Future<List<RoomSessionSlot>> fetchRoomHourlySlots(
+    String roomId,
+    String isoDate,
+  ) async {
+    final sessions = DateTimeHelper.sessionOptions;
+    final results = await Future.wait(
+      sessions.map((session) {
+        final (start, end) = DateTimeHelper.splitSession(session);
+        return api.fetchRooms(date: isoDate, start: start, end: end);
+      }),
+    );
+
+    final slots = <RoomSessionSlot>[];
+    for (int i = 0; i < sessions.length; i++) {
+      final session = sessions[i];
+      final (start, end) = DateTimeHelper.splitSession(session);
+      RoomModel? matched;
+      for (final r in results[i]) {
+        if (r.id == roomId) {
+          matched = r;
+          break;
+        }
+      }
+      final code = matched == null
+          ? 'TERSEDIA'
+          : (matched.maintenanceMode ? 'RUSAK' : matched.statusCode);
+      final label = matched == null ? 'Tersedia' : matched.statusLabel;
+      final detail = matched == null
+          ? ''
+          : (matched.maintenanceMode
+                ? matched.maintenanceReason
+                : matched.statusDetail);
+      slots.add(
+        RoomSessionSlot(
+          session: session,
+          startTime: start,
+          endTime: end,
+          statusCode: code,
+          statusLabel: label,
+          detail: detail,
+        ),
+      );
+    }
+    return slots;
+  }
+
   Future<String?> markAllNotificationsRead() async {
     final user = currentUser;
     if (user == null) return null;
@@ -320,4 +368,24 @@ class AppState extends ChangeNotifier {
       return e.toString();
     }
   }
+}
+
+class RoomSessionSlot {
+  final String session;
+  final String startTime;
+  final String endTime;
+  final String statusCode;
+  final String statusLabel;
+  final String detail;
+
+  const RoomSessionSlot({
+    required this.session,
+    required this.startTime,
+    required this.endTime,
+    required this.statusCode,
+    required this.statusLabel,
+    required this.detail,
+  });
+
+  bool get isAvailable => statusCode == 'TERSEDIA';
 }

@@ -3,6 +3,7 @@ import '../../core/app_theme.dart';
 import '../../core/date_time_helper.dart';
 import '../../models/room_model.dart';
 import '../../state/app_state.dart';
+import '../../widgets/room_session_sheet.dart';
 import '../../widgets/status_badge.dart';
 
 class PeminjamRoomsTab extends StatefulWidget {
@@ -226,7 +227,7 @@ class _PeminjamRoomsTabState extends State<PeminjamRoomsTab> {
                         Text(room.name, style: textTheme.titleMedium),
                         const SizedBox(height: 4),
                         Text(
-                          '${room.building} · ${room.floor} · Kapasitas ${room.capacity} org',
+                          '${room.location} · Kapasitas ${room.capacity} org',
                           style: textTheme.bodySmall?.copyWith(
                             fontFeatures: AppTheme.tabularNums,
                           ),
@@ -256,15 +257,30 @@ class _PeminjamRoomsTabState extends State<PeminjamRoomsTab> {
                   ),
                 ),
               ],
+              const SizedBox(height: 12),
+              OutlinedButton(
+                onPressed: () => showRoomSessionSheet(
+                  context: context,
+                  appState: widget.appState,
+                  room: room,
+                  initialDate: _selectedDate,
+                  onSelectSlot: (date, session) => widget.onQuickBook(
+                    room,
+                    date: date,
+                    session: session,
+                  ),
+                ),
+                child: const Text('Cek Jadwal Sesi'),
+              ),
               if (!blocked) ...[
-                const SizedBox(height: 12),
+                const SizedBox(height: 8),
                 FilledButton(
                   onPressed: () => widget.onQuickBook(
                     room,
                     date: _selectedDate,
                     session: _selectedSession,
                   ),
-                  child: const Text('Ajukan Peminjaman'),
+                  child: const Text('Ajukan'),
                 ),
               ],
             ],

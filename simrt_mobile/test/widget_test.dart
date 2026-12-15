@@ -81,6 +81,12 @@ void main() {
     );
     expect(find.text('Ruangan OK'), findsOneWidget);
 
+    // Pindah ke tab Jadwal dan pastikan mode Harian/Mingguan tampil
+    await tester.tap(find.text('Jadwal').last);
+    await tester.pumpAndSettle();
+    expect(find.text('Harian'), findsOneWidget);
+    expect(find.text('Mingguan'), findsOneWidget);
+
     // Pindah ke tab Ajukan dan tes validasi form kosong
     await tester.tap(find.text('Ajukan').last);
     await tester.pumpAndSettle();

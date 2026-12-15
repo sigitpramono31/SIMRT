@@ -36,68 +36,68 @@ class AppTheme {
   /// Angka selebar sama (tabular-nums) untuk KPI, tanggal, jam, dan stempel waktu.
   static const List<FontFeature> tabularNums = [FontFeature.tabularFigures()];
 
-  /// Skala tipografi terpadu: 3 bobot saja (400, 600, 700), floor 12px,
-  /// line-height unitless per peran (heading 1.25–1.3, body 1.45–1.5, label 1.25–1.35).
+  /// Skala tipografi nyaman di layar HP (lebih besar & tegas, proporsional):
+  /// 3 bobot (400, 600, 700), line-height unitless per peran.
   static const TextTheme _textTheme = TextTheme(
     headlineSmall: TextStyle(
-      fontSize: 22,
+      fontSize: 26,
       fontWeight: FontWeight.w700,
       height: 1.25,
       letterSpacing: -0.3,
       color: textPrimary,
     ),
     titleLarge: TextStyle(
-      fontSize: 18,
+      fontSize: 22,
       fontWeight: FontWeight.w700,
       height: 1.25,
       letterSpacing: -0.2,
       color: textPrimary,
     ),
     titleMedium: TextStyle(
-      fontSize: 16,
+      fontSize: 19,
       fontWeight: FontWeight.w700,
       height: 1.3,
       letterSpacing: -0.1,
       color: textPrimary,
     ),
     titleSmall: TextStyle(
-      fontSize: 14,
+      fontSize: 17,
       fontWeight: FontWeight.w600,
       height: 1.35,
       color: textPrimary,
     ),
     bodyLarge: TextStyle(
-      fontSize: 16,
+      fontSize: 18,
       fontWeight: FontWeight.w400,
-      height: 1.5,
+      height: 1.45,
       color: textPrimary,
     ),
     bodyMedium: TextStyle(
-      fontSize: 14,
+      fontSize: 17,
       fontWeight: FontWeight.w400,
-      height: 1.5,
+      height: 1.45,
       color: textPrimary,
     ),
     bodySmall: TextStyle(
-      fontSize: 13,
+      fontSize: 15.5,
       fontWeight: FontWeight.w400,
       height: 1.45,
       color: textSecondary,
     ),
     labelLarge: TextStyle(
-      fontSize: 14,
+      fontSize: 16,
       fontWeight: FontWeight.w600,
       height: 1.25,
       color: textPrimary,
     ),
     labelMedium: TextStyle(
-      fontSize: 12,
+      fontSize: 14,
       fontWeight: FontWeight.w600,
       height: 1.3,
       color: textSecondary,
     ),
     labelSmall: TextStyle(
-      fontSize: 12,
+      fontSize: 14,
       fontWeight: FontWeight.w400,
       height: 1.35,
       color: textSecondary,
@@ -188,14 +188,15 @@ class AppTheme {
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
       ),
       navigationBarTheme: NavigationBarThemeData(
+        height: 72,
         backgroundColor: surfaceCard,
         indicatorColor: brandSoft,
         surfaceTintColor: Colors.transparent,
         labelTextStyle: WidgetStateProperty.resolveWith((states) {
           final selected = states.contains(WidgetState.selected);
           return TextStyle(
-            fontSize: 12,
-            height: 1.25,
+            fontSize: 13,
+            height: 1.2,
             fontWeight: selected ? FontWeight.w700 : FontWeight.w600,
             color: selected ? brandPrimary : textSecondary,
           );
@@ -203,6 +204,7 @@ class AppTheme {
         iconTheme: WidgetStateProperty.resolveWith((states) {
           final selected = states.contains(WidgetState.selected);
           return IconThemeData(
+            size: 26,
             color: selected ? brandPrimary : textSecondary,
           );
         }),

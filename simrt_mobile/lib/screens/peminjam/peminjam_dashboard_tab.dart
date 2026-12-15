@@ -4,12 +4,18 @@ import '../../core/date_time_helper.dart';
 import '../../models/booking_model.dart';
 import '../../models/room_model.dart';
 import '../../state/app_state.dart';
+import '../../widgets/room_session_sheet.dart';
 import '../../widgets/status_badge.dart';
 
 class PeminjamDashboardTab extends StatelessWidget {
   final AppState appState;
-  final void Function(RoomModel room) onQuickBook;
+  final void Function(
+    RoomModel room, {
+    DateTime? date,
+    String? session,
+  }) onQuickBook;
   final VoidCallback onOpenRoomsTab;
+  final VoidCallback onOpenScheduleTab;
   final VoidCallback onOpenBookTab;
   final VoidCallback onOpenMyBookingsTab;
 
@@ -18,6 +24,7 @@ class PeminjamDashboardTab extends StatelessWidget {
     required this.appState,
     required this.onQuickBook,
     required this.onOpenRoomsTab,
+    required this.onOpenScheduleTab,
     required this.onOpenBookTab,
     required this.onOpenMyBookingsTab,
   });
@@ -85,38 +92,27 @@ class PeminjamDashboardTab extends StatelessWidget {
                         overflow: TextOverflow.ellipsis,
                       ),
                       const SizedBox(height: 16),
-                      Row(
+                      Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
-                          Expanded(
-                            child: FilledButton(
-                              style: FilledButton.styleFrom(
-                                backgroundColor: Colors.white,
-                                foregroundColor: AppTheme.brandPrimary,
-                              ),
-                              onPressed: onOpenBookTab,
-                              child: const Text(
-                                'Ajukan',
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                              ),
+                          FilledButton(
+                            style: FilledButton.styleFrom(
+                              backgroundColor: Colors.white,
+                              foregroundColor: AppTheme.brandPrimary,
                             ),
+                            onPressed: onOpenBookTab,
+                            child: const Text('Ajukan'),
                           ),
-                          const SizedBox(width: 12),
-                          Expanded(
-                            child: OutlinedButton(
-                              style: OutlinedButton.styleFrom(
-                                foregroundColor: Colors.white,
-                                side: const BorderSide(
-                                  color: AppTheme.onBrandBorder,
-                                ),
-                              ),
-                              onPressed: onOpenMyBookingsTab,
-                              child: const Text(
-                                'Pengajuan',
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
+                          const SizedBox(height: 10),
+                          OutlinedButton(
+                            style: OutlinedButton.styleFrom(
+                              foregroundColor: Colors.white,
+                              side: const BorderSide(
+                                color: AppTheme.onBrandBorder,
                               ),
                             ),
+                            onPressed: onOpenScheduleTab,
+                            child: const Text('Lihat Jadwal'),
                           ),
                         ],
                       ),
@@ -234,34 +230,64 @@ class PeminjamDashboardTab extends StatelessWidget {
                   child: Card(
                     child: Padding(
                       padding: const EdgeInsets.all(16),
-                      child: Row(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  room.name,
-                                  style: textTheme.titleMedium,
+                          Row(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      room.name,
+                                      style: textTheme.titleMedium,
+                                    ),
+                                    const SizedBox(height: 4),
+                                    Text(
+                                      '${room.location} · ${room.capacity} org',
+                                      style: textTheme.bodySmall?.copyWith(
+                                        fontFeatures: AppTheme.tabularNums,
+                                      ),
+                                    ),
+                                    if (room.nextSessionLabel.isNotEmpty) ...[
+                                      const SizedBox(height: 4),
+                                      Text(
+                                        'Sesi terdekat: ${room.nextSessionLabel} WIB',
+                                        style: textTheme.labelMedium?.copyWith(
+                                          color: AppTheme.brandPrimary,
+                                          fontFeatures: AppTheme.tabularNums,
+                                        ),
+                                      ),
+                                    ],
+                                  ],
                                 ),
-                                const SizedBox(height: 4),
-                                Text(
-                                  '${room.building} · ${room.floor} · ${room.capacity} org',
-                                  style: textTheme.bodySmall?.copyWith(
-                                    fontFeatures: AppTheme.tabularNums,
-                                  ),
-                                ),
-                                const SizedBox(height: 8),
-                                StatusBadge(
-                                  label: room.statusCode == 'TERSEDIA'
-                                      ? 'Tersedia'
-                                      : room.statusLabel,
-                                  code: room.statusCode,
-                                ),
-                              ],
-                            ),
+                              ),
+                              const SizedBox(width: 8),
+                              StatusBadge(
+                                label: room.statusCode == 'TERSEDIA'
+                                    ? 'Tersedia'
+                                    : room.statusLabel,
+                                code: room.statusCode,
+                              ),
+                            ],
                           ),
-                          const SizedBox(width: 12),
+                          const SizedBox(height: 12),
+                          OutlinedButton(
+                            onPressed: () => showRoomSessionSheet(
+                              context: context,
+                              appState: appState,
+                              room: room,
+                              onSelectSlot: (date, session) => onQuickBook(
+                                room,
+                                date: date,
+                                session: session,
+                              ),
+                            ),
+                            child: const Text('Jadwal Sesi'),
+                          ),
+                          const SizedBox(height: 8),
                           FilledButton(
                             onPressed: () => onQuickBook(room),
                             child: const Text('Ajukan'),
@@ -303,12 +329,16 @@ class _ScheduleSummaryCard extends StatelessWidget {
           children: [
             Row(
               children: [
-                Text(
-                  title,
-                  style: textTheme.titleSmall,
+                Expanded(
+                  child: Text(
+                    title,
+                    style: textTheme.titleSmall,
+                  ),
                 ),
-                const Spacer(),
-                if (b != null) StatusBadge(label: b.statusLabel, code: b.status),
+                if (b != null) ...[
+                  const SizedBox(width: 8),
+                  StatusBadge(label: b.statusLabel, code: b.status),
+                ],
               ],
             ),
             const SizedBox(height: 8),
@@ -371,20 +401,20 @@ class _KpiCard extends StatelessWidget {
               Row(
                 children: [
                   Container(
-                    width: 30,
-                    height: 30,
+                    width: 34,
+                    height: 34,
                     decoration: BoxDecoration(
                       color: iconBg,
                       borderRadius: BorderRadius.circular(8),
                     ),
                     alignment: Alignment.center,
-                    child: Icon(icon, color: iconColor, size: 17),
+                    child: Icon(icon, color: iconColor, size: 19),
                   ),
                   const SizedBox(width: 10),
                   Text(
                     value,
                     style: textTheme.headlineSmall?.copyWith(
-                      fontSize: 22,
+                      fontSize: 28,
                       height: 1.15,
                       fontFeatures: AppTheme.tabularNums,
                     ),

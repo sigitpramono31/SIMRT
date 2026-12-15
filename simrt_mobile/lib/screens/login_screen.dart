@@ -155,22 +155,13 @@ class _LoginScreenState extends State<LoginScreen> {
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
                       Center(
-                        child: Container(
-                          width: 48,
-                          height: 48,
-                          decoration: BoxDecoration(
-                            color: AppTheme.brandPrimary,
-                            borderRadius: BorderRadius.circular(10),
-                          ),
-                          alignment: Alignment.center,
-                          child: const Text(
-                            'S',
-                            style: TextStyle(
-                              color: Colors.white,
-                              fontSize: 24,
-                              height: 1.0,
-                              fontWeight: FontWeight.w700,
-                            ),
+                        child: ClipRRect(
+                          borderRadius: BorderRadius.circular(14),
+                          child: Image.asset(
+                            'assets/images/simrt_logo.png',
+                            width: 72,
+                            height: 72,
+                            fit: BoxFit.contain,
                           ),
                         ),
                       ),

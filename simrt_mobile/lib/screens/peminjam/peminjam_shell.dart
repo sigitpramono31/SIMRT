@@ -8,6 +8,7 @@ import 'peminjam_booking_form_tab.dart';
 import 'peminjam_dashboard_tab.dart';
 import 'peminjam_my_bookings_tab.dart';
 import 'peminjam_rooms_tab.dart';
+import 'peminjam_schedule_tab.dart';
 
 class PeminjamShell extends StatefulWidget {
   final AppState appState;
@@ -33,7 +34,7 @@ class _PeminjamShellState extends State<PeminjamShell> {
       _preselectedRoomId = room.id;
       _preselectedDate = date;
       _preselectedSession = session;
-      _index = 2;
+      _index = 3;
     });
   }
 
@@ -42,6 +43,7 @@ class _PeminjamShellState extends State<PeminjamShell> {
     final titles = [
       'Dashboard',
       'Daftar Ruangan',
+      'Jadwal',
       'Ajukan Peminjaman',
       'Pengajuan Saya',
     ];
@@ -110,6 +112,11 @@ class _PeminjamShellState extends State<PeminjamShell> {
                 label: 'Ruangan',
               ),
               NavigationDestination(
+                icon: Icon(Icons.calendar_month_outlined),
+                selectedIcon: Icon(Icons.calendar_month),
+                label: 'Jadwal',
+              ),
+              NavigationDestination(
                 icon: Icon(Icons.add_circle_outline),
                 selectedIcon: Icon(Icons.add_circle),
                 label: 'Ajukan',
@@ -131,10 +138,11 @@ class _PeminjamShellState extends State<PeminjamShell> {
       case 0:
         return PeminjamDashboardTab(
           appState: widget.appState,
-          onQuickBook: (room) => _openQuickBook(room),
+          onQuickBook: _openQuickBook,
           onOpenRoomsTab: () => setState(() => _index = 1),
-          onOpenBookTab: () => setState(() => _index = 2),
-          onOpenMyBookingsTab: () => setState(() => _index = 3),
+          onOpenScheduleTab: () => setState(() => _index = 2),
+          onOpenBookTab: () => setState(() => _index = 3),
+          onOpenMyBookingsTab: () => setState(() => _index = 4),
         );
       case 1:
         return PeminjamRoomsTab(
@@ -142,12 +150,14 @@ class _PeminjamShellState extends State<PeminjamShell> {
           onQuickBook: _openQuickBook,
         );
       case 2:
+        return PeminjamScheduleTab(appState: widget.appState);
+      case 3:
         return PeminjamBookingFormTab(
           appState: widget.appState,
           preselectedRoomId: _preselectedRoomId,
           preselectedDate: _preselectedDate,
           preselectedSession: _preselectedSession,
-          onSubmitted: () => setState(() => _index = 3),
+          onSubmitted: () => setState(() => _index = 4),
         );
       default:
         return PeminjamMyBookingsTab(appState: widget.appState);
