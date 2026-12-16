@@ -1,0 +1,835 @@
+@font-face {
+  font-family: 'Inter';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url('../fonts/inter-400.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'Inter';
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url('../fonts/inter-500.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'Inter';
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url('../fonts/inter-600.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'Inter';
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url('../fonts/inter-700.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'Plus Jakarta Sans';
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url('../fonts/plus-jakarta-sans-600.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'Plus Jakarta Sans';
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url('../fonts/plus-jakarta-sans-700.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'Plus Jakarta Sans';
+  font-style: normal;
+  font-weight: 800;
+  font-display: swap;
+  src: url('../fonts/plus-jakarta-sans-800.woff2') format('woff2');
+}
+
+/* Override app-shell sidebar offset for Peminjam */
+.simrt-peminjam-shell {
+  display: block !important;
+  padding-left: 0 !important;
+  background-color: #f3f7fa !important;
+}
+
+.simrt-peminjam-shell .main-container {
+  margin-left: 0 !important;
+  margin-right: 0 !important;
+  max-width: 100% !important;
+  width: 100% !important;
+  padding: 20px 16px 96px !important;
+}
+
+@media (min-width: 640px) {
+  .simrt-peminjam-shell .main-container {
+    padding: 24px 32px 96px !important;
+  }
+}
+
+/* SIMRT Modern Peminjam UI — 100% Local Assets (Offline/Intranet) */
+.simrt-peminjam-app {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  background-color: #f3f7fa;
+  color: #17283d;
+  font-family: 'Inter', 'Segoe UI', Arial, sans-serif;
+  padding-bottom: 96px;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.simrt-peminjam-app h1,
+.simrt-peminjam-app h2,
+.simrt-peminjam-app h3,
+.simrt-peminjam-app .font-heading {
+  font-family: 'Plus Jakarta Sans', 'Inter', 'Segoe UI', Arial, sans-serif;
+}
+
+/* Sticky Top Header */
+.simrt-peminjam-header {
+  position: sticky;
+  top: 0;
+  z-index: 30;
+  background: rgba(255, 255, 255, 0.96);
+  backdrop-filter: blur(8px);
+  border-bottom: 1px solid #dce4ec;
+}
+
+.simrt-peminjam-header-inner {
+  max-width: 100%;
+  margin: 0 auto;
+  padding: 0 16px;
+  height: 56px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+@media (min-width: 640px) {
+  .simrt-peminjam-header-inner {
+    padding: 0 32px;
+    height: 64px;
+  }
+}
+
+.simrt-brand-wrap {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.simrt-brand-logo {
+  width: 36px;
+  height: 36px;
+  border-radius: 12px;
+  background: linear-gradient(135deg, #1958bd, #159b83);
+  color: #ffffff;
+  font-weight: 800;
+  font-size: 16px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 1px 2px rgba(23, 40, 61, 0.08);
+}
+
+.simrt-brand-title {
+  font-weight: 700;
+  font-size: 17px;
+  color: #17283d;
+  letter-spacing: -0.01em;
+}
+
+.simrt-header-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.simrt-notif-btn {
+  position: relative;
+  padding: 10px;
+  border-radius: 12px;
+  color: #41556b;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: background-color 0.15s ease;
+}
+
+.simrt-notif-btn:hover {
+  background-color: #edf3f9;
+}
+
+.simrt-notif-dot {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  width: 8px;
+  height: 8px;
+  border-radius: 9999px;
+  background-color: #d97706;
+  border: 2px solid #ffffff;
+}
+
+.simrt-user-pill {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding-left: 10px;
+  border-left: 1px solid #dce4ec;
+  cursor: pointer;
+}
+
+.simrt-user-name {
+  font-size: 14px;
+  font-weight: 600;
+  color: #17283d;
+  display: none;
+}
+
+@media (min-width: 640px) {
+  .simrt-user-name {
+    display: block;
+  }
+}
+
+.simrt-user-avatar {
+  width: 36px;
+  height: 36px;
+  border-radius: 9999px;
+  background-color: #eaf2fd;
+  color: #1959bd;
+  border: 1px solid #cddff6;
+  font-weight: 700;
+  font-size: 13px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* Main Workspace */
+.simrt-peminjam-main {
+  flex: 1;
+  width: 100%;
+  max-width: 1152px;
+  margin: 0 auto;
+  padding: 20px 16px 0;
+}
+
+@media (min-width: 640px) {
+  .simrt-peminjam-main {
+    padding: 28px 24px 0;
+  }
+}
+
+/* Toast Banner */
+.simrt-toast-banner {
+  margin-bottom: 16px;
+  padding: 12px 16px;
+  border-radius: 12px;
+  background-color: #e5f7ef;
+  border: 1px solid #b9ead8;
+  color: #157451;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 14px;
+  font-weight: 500;
+}
+
+/* Page Header & Quick Stats */
+.simrt-page-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+
+.simrt-page-title {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 700;
+  color: #17283d;
+  letter-spacing: -0.01em;
+}
+
+@media (min-width: 640px) {
+  .simrt-page-title {
+    font-size: 24px;
+  }
+}
+
+.simrt-page-sub {
+  margin: 2px 0 0;
+  font-size: 13px;
+  color: #66778a;
+}
+
+.simrt-desktop-stats {
+  display: none;
+  align-items: center;
+  gap: 8px;
+}
+
+@media (min-width: 768px) {
+  .simrt-desktop-stats {
+    display: flex;
+  }
+}
+
+.simrt-stat-pill {
+  padding: 6px 12px;
+  border-radius: 12px;
+  background: #ffffff;
+  border: 1px solid #dce4ec;
+  font-size: 12px;
+  color: #41556b;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.simrt-stat-pill-action {
+  padding: 6px 12px;
+  border-radius: 12px;
+  background: #eaf2fd;
+  border: 1px solid #cddff6;
+  color: #1959bd;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+/* Segmented Sub-tabs */
+.simrt-subtabs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  background-color: #e5edf5;
+  padding: 4px;
+  border-radius: 12px;
+  border: 1px solid #dce4ec;
+  margin-bottom: 14px;
+}
+
+@media (min-width: 640px) {
+  .simrt-subtabs {
+    display: inline-grid;
+    grid-template-columns: auto auto;
+    width: fit-content;
+  }
+}
+
+.simrt-subtab-btn {
+  padding: 8px 16px;
+  border-radius: 8px;
+  font-size: 13px;
+  font-weight: 600;
+  color: #41556b;
+  background: transparent;
+  border: none;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+
+.simrt-subtab-btn-active {
+  background: #ffffff;
+  color: #1959bd;
+  font-weight: 700;
+  box-shadow: 0 1px 2px rgba(23, 40, 61, 0.06);
+}
+
+.simrt-badge-green {
+  padding: 2px 8px;
+  border-radius: 9999px;
+  font-size: 11px;
+  font-weight: 700;
+  background-color: #e5f7ef;
+  color: #167957;
+  border: 1px solid #b9ead8;
+}
+
+.simrt-badge-orange {
+  padding: 2px 8px;
+  border-radius: 9999px;
+  font-size: 11px;
+  font-weight: 700;
+  background-color: #fff0de;
+  color: #a36217;
+  border: 1px solid #f1d4b1;
+}
+
+.simrt-badge-blue {
+  padding: 2px 8px;
+  border-radius: 9999px;
+  font-size: 11px;
+  font-weight: 700;
+  background-color: #eaf2fd;
+  color: #1959bd;
+  border: 1px solid #cddff6;
+}
+
+/* Compact Filter Bar */
+.simrt-filter-card {
+  background: #ffffff;
+  border: 1px solid #dce4ec;
+  border-radius: 16px;
+  padding: 12px 16px;
+  margin-bottom: 14px;
+}
+
+.simrt-filter-grid {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  gap: 10px;
+  align-items: end;
+}
+
+.simrt-col-date { grid-column: span 12 / span 12; }
+.simrt-col-room { grid-column: span 12 / span 12; }
+
+@media (min-width: 640px) {
+  .simrt-col-date { grid-column: span 6 / span 6; }
+  .simrt-col-room { grid-column: span 6 / span 6; }
+}
+
+/* Adaptive Lists: Mobile Cards (<768px) vs Desktop Table (>=768px) */
+.simrt-mobile-only {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.simrt-desktop-only {
+  display: none;
+}
+
+@media (min-width: 768px) {
+  .simrt-mobile-only {
+    display: none !important;
+  }
+  .simrt-desktop-only {
+    display: block !important;
+  }
+}
+
+.simrt-room-card {
+  background: #ffffff;
+  border: 1px solid #dce4ec;
+  border-radius: 16px;
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.simrt-nearest-box {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 12px;
+  border-radius: 12px;
+  background-color: rgba(237, 243, 249, 0.75);
+  border: 1px solid #dce4ec;
+}
+
+.simrt-btn-primary {
+  min-height: 40px;
+  padding: 8px 14px;
+  border-radius: 12px;
+  background-color: #1959bd;
+  color: #ffffff !important;
+  border: none;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.simrt-btn-primary:hover {
+  background-color: #14489b;
+}
+
+.simrt-btn-primary:disabled,
+.simrt-btn-primary[disabled] {
+  background-color: #edf3f9;
+  color: #66778a !important;
+  border: 1px solid #dce4ec;
+  cursor: not-allowed;
+}
+
+.simrt-btn-outline {
+  min-height: 40px;
+  padding: 8px 14px;
+  border-radius: 12px;
+  background-color: #ffffff;
+  color: #17283d !important;
+  border: 1px solid #dce4ec;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.simrt-btn-danger-outline {
+  min-height: 40px;
+  padding: 8px 14px;
+  border-radius: 12px;
+  background-color: #fff5f5;
+  color: #b33c3c !important;
+  border: 1px solid #e9c4c4;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.simrt-btn-danger-solid {
+  min-height: 40px;
+  padding: 8px 16px;
+  border-radius: 12px;
+  background-color: #b33c3c;
+  color: #ffffff !important;
+  border: none;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+/* Desktop Table */
+.simrt-table-card {
+  background: #ffffff;
+  border: 1px solid #dce4ec;
+  border-radius: 16px;
+  overflow: hidden;
+}
+
+.simrt-table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.simrt-table th,
+.simrt-table .z-listheader {
+  background-color: #edf3f9 !important;
+  color: #51657a !important;
+  border: none !important;
+  border-bottom: 1px solid #dce4ec !important;
+  padding: 0 !important;
+}
+
+.simrt-table .z-listheader-content {
+  background-color: #edf3f9 !important;
+  color: #51657a !important;
+  font-size: 12px !important;
+  font-weight: 600 !important;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  padding: 13px 14px !important;
+  white-space: nowrap;
+}
+
+.simrt-table .z-listitem:hover > .z-listcell {
+  background-color: #f3f7fa !important;
+  transition: background-color 0.15s ease;
+}
+
+/* Modern Elevation, Smooth Transitions & Input Polish */
+.simrt-filter-card,
+.simrt-table-card,
+.simrt-room-card {
+  box-shadow: 0 1px 3px rgba(23, 40, 61, 0.04), 0 6px 18px rgba(23, 40, 61, 0.03);
+  transition: box-shadow 0.2s ease, transform 0.2s ease;
+}
+
+.simrt-room-card:hover {
+  box-shadow: 0 4px 12px rgba(23, 40, 61, 0.07);
+}
+
+.simrt-btn-primary,
+.simrt-btn-outline,
+.simrt-btn-danger-outline,
+.simrt-subtab-btn,
+.simrt-bottom-item {
+  transition: all 0.18s ease !important;
+}
+
+.simrt-btn-primary:hover:not(:disabled) {
+  transform: translateY(-1px);
+  box-shadow: 0 4px 12px rgba(25, 89, 189, 0.22);
+}
+
+.simrt-btn-outline:hover {
+  background-color: #f8fafc !important;
+  border-color: #cbd5e1 !important;
+}
+
+.simrt-table .z-listcell-content {
+  padding: 14px 14px !important;
+  font-size: 14px !important;
+}
+
+.simrt-peminjam-app .z-datebox-input:focus,
+.simrt-peminjam-app .z-combobox-input:focus {
+  border-color: #1959bd !important;
+  box-shadow: 0 0 0 3px rgba(25, 89, 189, 0.14) !important;
+}
+
+/* Cool Alabaster & Floating Glass Pill Upgrade */
+.simrt-peminjam-shell {
+  background-color: #f6f8fb !important;
+  background-image: radial-gradient(ellipse at top, rgba(25, 89, 189, 0.045), transparent 60%) !important;
+  color: #0f172a !important;
+}
+
+.simrt-peminjam-shell .main-container {
+  padding-bottom: 104px !important;
+}
+
+.simrt-top-nav {
+  display: none !important;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+}
+
+.simrt-mobile-only-nav {
+  display: block;
+}
+
+@media (min-width: 768px) {
+  .simrt-top-nav {
+    display: inline-flex !important;
+  }
+  .simrt-mobile-only-nav {
+    display: none !important;
+  }
+}
+
+@media (max-width: 767px) {
+  .simrt-peminjam-shell .main-container {
+    padding-bottom: 96px !important;
+  }
+}
+
+.simrt-top-nav-item {
+  padding: 7px 12px;
+  border-radius: 10px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  font-weight: 600;
+  color: #475569;
+  border: 1px solid transparent;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: all 0.18s ease;
+}
+
+.simrt-top-nav-item:hover {
+  background-color: #f1f5f9;
+  color: #0f172a;
+}
+
+.simrt-top-nav-item-active {
+  background-color: #eff5ff;
+  color: #1959bd;
+  border-color: #bfdbfe;
+  font-weight: 700;
+}
+
+.simrt-user-pill {
+  background-color: #f8fafc;
+  border: 1px solid rgba(226, 232, 240, 0.8);
+  border-radius: 9999px;
+  padding: 4px 6px 4px 12px;
+}
+
+.simrt-user-avatar {
+  background-color: #eff5ff;
+  color: #1959bd;
+  border-color: #bfdbfe;
+}
+
+.simrt-bottom-nav {
+  left: 12px;
+  right: 12px;
+  bottom: max(12px, env(safe-area-inset-bottom));
+  max-width: 448px;
+  margin: 0 auto;
+  border-radius: 16px;
+  background: rgba(255, 255, 255, 0.9);
+  backdrop-filter: blur(16px);
+  border: 1px solid rgba(226, 232, 240, 0.9);
+  box-shadow: 0 10px 25px -5px rgba(15, 23, 42, 0.1), 0 4px 10px -4px rgba(15, 23, 42, 0.05);
+  padding: 6px;
+}
+
+@media (min-width: 640px) {
+  .simrt-bottom-nav {
+    bottom: 20px;
+  }
+}
+
+.simrt-bottom-item-active {
+  background-color: #eff5ff;
+  color: #1959bd;
+  border-color: #bfdbfe;
+}
+
+.simrt-filter-card,
+.simrt-table-card,
+.simrt-room-card {
+  border-color: #e2e8f0 !important;
+  box-shadow: 0 2px 10px -3px rgba(15, 23, 42, 0.04) !important;
+}
+
+.simrt-table th,
+.simrt-table .z-listheader,
+.simrt-table .z-listheader-content {
+  background-color: #f8fafc !important;
+  color: #64748b !important;
+}
+
+.simrt-badge-green {
+  background-color: #ecfdf5;
+  color: #065f46;
+  border-color: #a7f3d0;
+}
+
+.simrt-badge-orange {
+  background-color: #fffbeb;
+  color: #92400e;
+  border-color: #fde68a;
+}
+
+.simrt-btn-primary:active:not(:disabled),
+.simrt-btn-outline:active {
+  transform: scale(0.98);
+}
+
+/* Fluid & Dynamic Typography + Spacing */
+.simrt-peminjam-app .simrt-page-title {
+  font-size: clamp(1.25rem, 1.1rem + 0.8vw, 1.5rem);
+}
+
+.simrt-peminjam-app .simrt-page-sub {
+  font-size: clamp(0.75rem, 0.72rem + 0.2vw, 0.875rem);
+}
+
+.simrt-peminjam-app .simrt-subtab-btn {
+  font-size: clamp(0.75rem, 0.72rem + 0.2vw, 0.875rem);
+  padding: clamp(6px, 1.2vw, 9px) clamp(12px, 2vw, 16px);
+}
+
+.simrt-peminjam-app .simrt-room-card {
+  padding: clamp(12px, 2vw, 18px);
+}
+
+/* Prevent ZK listbox row selection/focus from sticking on click */
+.simrt-table .z-listitem-selected > .z-listcell,
+.simrt-table .z-listitem-selected:hover > .z-listcell,
+.simrs-table .z-listitem-selected > .z-listcell,
+.simrs-table .z-listitem-selected:hover > .z-listcell {
+  background-color: #ffffff !important;
+  color: inherit !important;
+}
+
+.simrt-table .z-listitem:focus,
+.simrs-table .z-listitem:focus {
+  outline: none !important;
+}
+
+.simrt-table td {
+  padding: 14px 16px;
+  border-bottom: 1px solid #e8edf2;
+  font-size: 14px;
+  color: #17283d;
+  vertical-align: middle;
+}
+
+/* Unified Bottom Navigation Bar */
+.simrt-bottom-nav {
+  position: fixed;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  z-index: 30;
+  background: rgba(255, 255, 255, 0.96);
+  backdrop-filter: blur(8px);
+  border-top: 1px solid #dce4ec;
+  padding: 8px 12px max(8px, env(safe-area-inset-bottom));
+  box-shadow: 0 -4px 16px -4px rgba(23, 40, 61, 0.06);
+}
+
+.simrt-bottom-nav-grid {
+  max-width: 512px;
+  margin: 0 auto;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.simrt-bottom-item {
+  min-height: 44px;
+  padding: 8px 12px;
+  border-radius: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  font-size: 13px;
+  font-weight: 700;
+  color: #41556b;
+  border: 1px solid transparent;
+  cursor: pointer;
+}
+
+.simrt-bottom-item-active {
+  background-color: #eaf2fd;
+  color: #1959bd;
+  border-color: #cddff6;
+}
+
+/* Peminjaman Saya 2-column grid */
+.simrt-mine-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 14px;
+}
+
+@media (min-width: 768px) {
+  .simrt-mine-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* Mobile Bottom Sheet Modal for Peminjam */
+@media (max-width: 639px) {
+  .simrt-peminjam-shell .modal-backdrop {
+    align-items: flex-end !important;
+    padding: 0 !important;
+  }
+  .simrt-peminjam-shell .modal-panel {
+    border-radius: 24px 24px 0 0 !important;
+    max-height: 88vh !important;
+    width: 100% !important;
+    margin: 0 !important;
+  }
+}
+
+/* Mobile-friendly input font >= 16px to prevent iOS/Android auto-zoom */
+@media (max-width: 767px) {
+  .simrt-peminjam-app .z-textbox,
+  .simrt-peminjam-app .z-datebox-input,
+  .simrt-peminjam-app .z-combobox-input {
+    font-size: 16px !important;
+  }
+}

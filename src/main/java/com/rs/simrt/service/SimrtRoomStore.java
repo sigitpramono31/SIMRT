@@ -1058,4 +1058,52 @@ public class SimrtRoomStore {
         }
         return created;
     }
+
+    private void ensureUnitsTable(Connection conn) throws SQLException {
+        try (java.sql.Statement st = conn.createStatement()) {
+            st.execute("CREATE TABLE IF NOT EXISTS units (id INT AUTO_INCREMENT PRIMARY KEY, name VARCHAR(120) NOT NULL UNIQUE, created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP)");
+        }
+    }
+
+    public List<String> getAllUnits() {
+        List<String> units = new ArrayList<>();
+        try (Connection conn = DatabaseHelper.getConnection()) {
+            ensureUnitsTable(conn);
+            try (PreparedStatement ps = conn.prepareStatement("SELECT name FROM units ORDER BY name ASC");
+                 ResultSet rs = ps.executeQuery()) {
+                while (rs.next()) {
+                    units.add(rs.getString("name"));
+                }
+            }
+        } catch (SQLException e) {
+            LOGGER.log(Level.WARNING, "Unable to load units", e);
+        }
+        return units;
+    }
+
+    public synchronized void addUnit(String name) {
+        if (name == null || name.trim().isEmpty()) throw new IllegalArgumentException("Nama unit wajib diisi.");
+        try (Connection conn = DatabaseHelper.getConnection()) {
+            ensureUnitsTable(conn);
+            try (PreparedStatement ps = conn.prepareStatement("INSERT INTO units (name) VALUES (?)")) {
+                ps.setString(1, name.trim());
+                ps.executeUpdate();
+            }
+        } catch (SQLException e) {
+            throw new IllegalStateException("Unit sudah ada atau gagal disimpan.", e);
+        }
+    }
+
+    public synchronized void deleteUnit(String name) {
+        if (name == null || name.trim().isEmpty()) return;
+        try (Connection conn = DatabaseHelper.getConnection()) {
+            ensureUnitsTable(conn);
+            try (PreparedStatement ps = conn.prepareStatement("DELETE FROM units WHERE name = ?")) {
+                ps.setString(1, name.trim());
+                ps.executeUpdate();
+            }
+        } catch (SQLException e) {
+            throw new IllegalStateException("Gagal menghapus unit.", e);
+        }
+    }
 }

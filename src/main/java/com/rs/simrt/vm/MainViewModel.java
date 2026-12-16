@@ -71,6 +71,11 @@ public class MainViewModel implements Serializable {
     private Date formEndTime;
     private String selectedFormSession;
     private String selectedFormEndSession;
+    private String peminjamRoomTab = "avail";
+    private boolean onlyAvailableRooms = false;
+    private String peminjamToastMessage;
+    private String newUnitName;
+    private String selectedFormUnit;
     private String formTitle;
     private String formNote;
     private String formErrorField;
@@ -381,6 +386,31 @@ public class MainViewModel implements Serializable {
     }
 
     @Command
+    @NotifyChange({"filteredRooms", "availableRoomsNow", "formattedFilterDate", "usedBookingsForFilterDate"})
+    public void refreshRooms() {
+    }
+
+    @Command
+    @NotifyChange({"roomScheduleModalOpen", "selectedRoomForModal", "modalSelectedDate", "modalHourlySlots", "hasAvailableModalSlots"})
+    public void openRoomScheduleModal(@BindingParam("room") RoomItem room) {
+        if (room == null) return;
+        this.selectedRoomForModal = room;
+        this.modalSelectedDate = this.filterDate != null ? this.filterDate : new Date();
+        this.roomScheduleModalOpen = true;
+    }
+
+    @Command
+    @NotifyChange({"activeMenu", "activePageUri", "activePageTitle", "activePageSubtitle", "formRoomId", "selectedFormRoom", "formDate", "formStartTime", "formEndTime", "selectedFormSession", "selectedFormEndSession", "roomScheduleModalOpen", "profileMenuOpen"})
+    public void bookRoomFromCard(@BindingParam("room") RoomItem room) {
+        if (room == null) return;
+        String nearest = getNearestAvailableSession(room);
+        openQuickBook(room.getId());
+        if (nearest != null && nearest.contains(" - ")) {
+            setSelectedFormSession(nearest);
+        }
+    }
+
+    @Command
     @NotifyChange({"activeMenu", "activePageUri", "activePageTitle", "activePageSubtitle", "formRoomId", "selectedFormRoom", "formDate", "formStartTime", "formEndTime", "selectedFormSession", "roomScheduleModalOpen", "profileMenuOpen"})
     public void openQuickBook(@BindingParam("roomId") String roomId) {
         if (SimrtRoomStore.getInstance().isRoomUnderMaintenance(roomId)) {
@@ -592,17 +622,20 @@ public class MainViewModel implements Serializable {
         }
 
         if (store.hasApprovedRoomConflict(formRoomId, cleanDate, cleanStart, cleanEnd, null)) {
-            setFormError("start", "Jadwal ruangan bertabrakan. Pilih waktu lain atau cek sesi ruangan.");
+            setFormError("start", "Ruangan sudah dipinjam. Pilih waktu lain atau cek sesi ruangan.");
             return;
         }
 
         String id = "BK-" + (System.currentTimeMillis() % 1000000);
+        String unitOrBorrower = (selectedFormUnit != null && !selectedFormUnit.trim().isEmpty())
+            ? selectedFormUnit.trim()
+            : currentUserName;
         BookingItem newBooking = new BookingItem(
-            id, room.getId(), room.getName(), currentUserNip, currentUserName,
+            id, room.getId(), room.getName(), currentUserNip, unitOrBorrower,
             formTitle.trim(), cleanDate, cleanStart, cleanEnd,
             "RUTIN", "DISETUJUI", formNote.trim()
         );
-        if (!store.addBooking(newBooking, currentUserNip, currentUserName, currentUserRole)) {
+        if (!store.addBooking(newBooking, currentUserNip, unitOrBorrower, currentUserRole)) {
             setFormError("start", "Jadwal sudah diambil atau ruangan sedang ditutup. Pilih sesi lain.");
             return;
         }
@@ -966,6 +999,7 @@ public class MainViewModel implements Serializable {
                 case "monitoring": return "/admin/monitoring.zul";
                 case "jadwal": return "/peminjam/jadwal.zul";
                 case "laporan": return "/admin/laporan.zul";
+                case "unit": return "/admin/unit.zul";
                 default: return "/admin/dashboard.zul";
             }
         }
@@ -974,7 +1008,7 @@ public class MainViewModel implements Serializable {
             case "ajukan": return "/peminjam/ajukan.zul";
             case "pengajuan_saya": return "/peminjam/pengajuan_saya.zul";
             case "jadwal": return "/peminjam/jadwal.zul";
-            default: return "/peminjam/dashboard.zul";
+            default: return "/peminjam/ruangan.zul";
         }
     }
 
@@ -988,6 +1022,7 @@ public class MainViewModel implements Serializable {
                 case "monitoring": return "Monitoring / Log Peminjaman";
                 case "jadwal": return "Jadwal Lintas Gedung";
                 case "laporan": return "Laporan Pemakaian Ruangan";
+                case "unit": return "Master Unit";
                 default: return "Dashboard Admin";
             }
         }
@@ -1010,6 +1045,7 @@ public class MainViewModel implements Serializable {
                 case "monitoring": return "Telusuri perubahan status dan detail seluruh peminjaman";
                 case "jadwal": return "Lihat agenda peminjaman seluruh ruangan";
                 case "laporan": return "Rekap peminjaman terkonfirmasi berdasarkan ruangan dan unit";
+                case "unit": return "Kelola daftar unit penanggung jawab peminjaman";
                 default: return "Ringkasan sistem dan jadwal peminjaman ruangan";
             }
         }
@@ -1382,6 +1418,45 @@ public class MainViewModel implements Serializable {
         }
     }
 
+    public String getSelectedFormUnit() { return selectedFormUnit; }
+    public void setSelectedFormUnit(String selectedFormUnit) { this.selectedFormUnit = selectedFormUnit; }
+
+    public List<String> getUnitOptions() {
+        return SimrtRoomStore.getInstance().getAllUnits();
+    }
+
+    public String getNewUnitName() { return newUnitName; }
+    public void setNewUnitName(String newUnitName) { this.newUnitName = newUnitName; }
+
+    public List<String> getAllUnits() {
+        return "ADMIN".equals(currentUserRole)
+            ? SimrtRoomStore.getInstance().getAllUnits()
+            : Collections.emptyList();
+    }
+
+    @Command
+    @NotifyChange({"allUnits", "newUnitName"})
+    public void addUnit() {
+        if (newUnitName == null || newUnitName.trim().isEmpty()) {
+            Clients.showNotification("Nama unit wajib diisi.", "warning", null, "top_center", 2500);
+            return;
+        }
+        try {
+            SimrtRoomStore.getInstance().addUnit(newUnitName);
+            this.newUnitName = "";
+            Clients.showNotification("Unit berhasil ditambahkan.", "info", null, "top_center", 2000);
+        } catch (IllegalStateException e) {
+            Clients.showNotification(e.getMessage(), "error", null, "top_center", 3000);
+        }
+    }
+
+    @Command
+    @NotifyChange({"allUnits"})
+    public void deleteUnit(@BindingParam("unit") String unit) {
+        SimrtRoomStore.getInstance().deleteUnit(unit);
+        Clients.showNotification("Unit dihapus.", "info", null, "top_center", 2000);
+    }
+
     public List<UserItem> getAllUsers() {
         return "ADMIN".equals(currentUserRole)
             ? SimrtRoomStore.getInstance().getAllUsers()
@@ -1530,6 +1605,86 @@ public class MainViewModel implements Serializable {
             sessions.add(session);
         }
         return sessions;
+    }
+
+    public String getPeminjamRoomTab() { return peminjamRoomTab; }
+    public boolean isOnlyAvailableRooms() { return onlyAvailableRooms; }
+    public String getPeminjamToastMessage() { return peminjamToastMessage; }
+
+    public String getUserInitials() {
+        if (currentUserName == null || currentUserName.trim().isEmpty()) return "U";
+        String[] parts = currentUserName.trim().split("\\s+");
+        if (parts.length == 1) {
+            return parts[0].substring(0, Math.min(2, parts[0].length())).toUpperCase();
+        }
+        return (parts[0].substring(0, 1) + parts[parts.length - 1].substring(0, 1)).toUpperCase();
+    }
+
+    @Command
+    @NotifyChange({"peminjamRoomTab"})
+    public void switchPeminjamRoomTab(@BindingParam("tab") String tab) {
+        if ("avail".equals(tab) || "used".equals(tab)) {
+            this.peminjamRoomTab = tab;
+        }
+    }
+
+    @Command
+    @NotifyChange({"onlyAvailableRooms", "filteredRooms"})
+    public void toggleOnlyAvailableRooms() {
+        this.onlyAvailableRooms = !this.onlyAvailableRooms;
+    }
+
+    @Command
+    @NotifyChange({"peminjamToastMessage"})
+    public void dismissPeminjamToast() {
+        this.peminjamToastMessage = null;
+    }
+
+    public String getNearestAvailableSession(RoomItem room) {
+        if (room == null || room.isMaintenanceMode()) return "Penuh";
+        String isoDate = filterDate != null ? formatDateToIso(filterDate) : LocalDate.now(APP_ZONE).toString();
+        List<BookingItem> dayBookings = SimrtRoomStore.getInstance().getBookingsByRoom(room.getId());
+        for (String session : getSessionOptions()) {
+            String[] times = session.split(" - ");
+            if (isPastSession(isoDate, times[0])) continue;
+            LocalTime sStart = LocalTime.parse(times[0]);
+            LocalTime sEnd = LocalTime.parse(times[1]);
+            boolean taken = false;
+            for (BookingItem b : dayBookings) {
+                if (!isoDate.equals(b.getDate())) continue;
+                if (!"DISETUJUI".equals(b.getStatus()) && !"BERLANGSUNG".equals(b.getStatus()) && !"MENUNGGU".equals(b.getStatus())) continue;
+                try {
+                    LocalTime bStart = LocalTime.parse(b.getStartTime());
+                    LocalTime bEnd = LocalTime.parse(b.getEndTime());
+                    if (sStart.isBefore(bEnd) && sEnd.isAfter(bStart)) {
+                        taken = true;
+                        break;
+                    }
+                } catch (Exception ignored) {}
+            }
+            if (!taken) return session;
+        }
+        return "Penuh";
+    }
+
+    public boolean isRoomAvailableForNearest(RoomItem room) {
+        return !"Penuh".equals(getNearestAvailableSession(room));
+    }
+
+    public String getFormattedFilterDate() {
+        LocalDate d = filterDate != null
+            ? LocalDate.parse(formatDateToIso(filterDate))
+            : LocalDate.now(APP_ZONE);
+        return d.format(DateTimeFormatter.ofPattern("EEEE, d MMMM yyyy", new Locale("id", "ID")));
+    }
+
+    public List<BookingItem> getUsedBookingsForFilterDate() {
+        String isoDate = filterDate != null ? formatDateToIso(filterDate) : LocalDate.now(APP_ZONE).toString();
+        return SimrtRoomStore.getInstance().getAllBookings().stream()
+            .filter(b -> isoDate.equals(b.getDate()))
+            .filter(b -> !"DIBATALKAN".equals(b.getStatus()) && !"DITOLAK".equals(b.getStatus()))
+            .filter(b -> filterRoomId == null || "ALL".equals(filterRoomId) || filterRoomId.equals(b.getRoomId()))
+            .collect(Collectors.toList());
     }
 
     public String getSelectedFormSession() { return selectedFormSession; }

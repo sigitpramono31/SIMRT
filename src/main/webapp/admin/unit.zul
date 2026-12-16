@@ -1,0 +1,34 @@
+<zk xmlns:n="native">
+    <div sclass="simrs-preview-wrap">
+        <n:div class="card" style="margin-bottom:14px;">
+            <n:div class="form-grid form-grid-2" style="align-items:end;">
+                <n:div class="field-group">
+                    <n:label class="field-label">Nama Unit</n:label>
+                    <textbox value="@bind(vm.newUnitName)" width="100%" placeholder="Contoh: IGD, Poli Umum, Diklat"
+                             onOK="@command('addUnit')" />
+                </n:div>
+                <n:div>
+                    <button label="+ Tambah Unit" onClick="@command('addUnit')" sclass="btn btn-primary" />
+                </n:div>
+            </n:div>
+        </n:div>
+
+        <n:div class="card">
+            <listbox model="@load(vm.allUnits)" sclass="simrs-table" mold="paging" pageSize="20"
+                     emptyMessage="Belum ada data unit.">
+                <listhead>
+                    <listheader label="Nama Unit" />
+                    <listheader label="Aksi" width="120px" align="center" />
+                </listhead>
+                <template name="model" var="u">
+                    <listitem>
+                        <listcell label="@load(u)" style="font-weight:600;" />
+                        <listcell>
+                            <button label="Hapus" onClick="@command('deleteUnit', unit=u)" sclass="simrs-tool-btn simrs-tool-btn-danger" />
+                        </listcell>
+                    </listitem>
+                </template>
+            </listbox>
+        </n:div>
+    </div>
+</zk>

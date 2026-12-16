@@ -75,8 +75,8 @@
                         <listcell sclass="room-data-cell-center">
                             <n:div class="room-data-actions room-admin-actions">
                                 <button label="Ubah" onClick="@command('openEditRoomModal', room=r)" sclass="simrs-tool-btn" />
-                                <button label="Tutup" onClick="@command('openMaintenanceModal', room=r)" visible="@load(not r.maintenanceMode)" sclass="simrs-tool-btn" />
-                                <button label="Buka" onClick="@command('clearRoomMaintenance', room=r)" visible="@load(r.maintenanceMode)" sclass="simrs-tool-btn" />
+                                <span visible="@load(not r.maintenanceMode)"><button label="Tutup" onClick="@command('openMaintenanceModal', room=r)" sclass="simrs-tool-btn" /></span>
+                                <span visible="@load(r.maintenanceMode)"><button label="Buka" onClick="@command('clearRoomMaintenance', room=r)" sclass="simrs-tool-btn" /></span>
                                 <button label="Hapus" onClick="@command('deleteAdminRoom', room=r)" sclass="simrs-tool-btn simrs-tool-btn-danger" />
                             </n:div>
                         </listcell>

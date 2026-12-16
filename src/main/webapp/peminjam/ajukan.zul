@@ -43,6 +43,16 @@
                     <n:div class="form-field-error" style="@load(vm.timeFieldError ? 'display:block' : 'display:none')"><label value="@load(vm.formErrorMessage)" /></n:div>
                 </n:div>
 
+                <n:span class="simrs-form-label">Unit</n:span>
+                <n:div>
+                    <combobox model="@load(vm.unitOptions)" selectedItem="@bind(vm.selectedFormUnit)"
+                              readonly="true" width="100%" placeholder="Pilih unit...">
+                        <template name="model" var="u">
+                            <comboitem label="@load(u)" value="@load(u)" />
+                        </template>
+                    </combobox>
+                </n:div>
+
                 <n:span class="simrs-form-label">Nama Kegiatan <n:span class="required-mark">*</n:span></n:span>
                 <n:div>
                     <textbox value="@bind(vm.formTitle)" width="100%" placeholder="Contoh: Rapat Koordinasi Unit"
