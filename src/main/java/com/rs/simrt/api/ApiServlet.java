@@ -109,6 +109,11 @@ public class ApiServlet extends HttpServlet {
             write(response, HttpServletResponse.SC_OK, true, "OK", store.getAllBuildings());
             return;
         }
+        if ("GET".equals(method) && "/units".equals(path)) {
+            requireDatabase();
+            write(response, HttpServletResponse.SC_OK, true, "OK", store.getAllUnits());
+            return;
+        }
         if ("GET".equals(method) && "/rooms".equals(path)) {
             getRooms(request, response);
             return;
@@ -246,6 +251,7 @@ public class ApiServlet extends HttpServlet {
         String dateValue = requiredString(body, "date", 10);
         String startValue = requiredString(body, "startTime", 5);
         String endValue = requiredString(body, "endTime", 5);
+        String unit = optionalString(body, "unit", "", 120);
         String urgency = optionalString(body, "urgency", "RUTIN", 20).toUpperCase(Locale.ROOT);
         if (!"RUTIN".equals(urgency) && !"DARURAT".equals(urgency)) {
             throw new ApiException(HttpServletResponse.SC_BAD_REQUEST, "Prioritas peminjaman tidak valid.");
@@ -276,12 +282,13 @@ public class ApiServlet extends HttpServlet {
         }
 
         String bookingId = "BK-" + UUID.randomUUID().toString().substring(0, 12).toUpperCase(Locale.ROOT);
+        String borrowerOrUnit = !unit.isEmpty() ? unit : user.getFullName();
         BookingItem booking = new BookingItem(
-            bookingId, room.getId(), room.getName(), user.getNip(), user.getFullName(),
+            bookingId, room.getId(), room.getName(), user.getNip(), borrowerOrUnit,
             title, date.toString(), TIME_FORMAT.format(start), TIME_FORMAT.format(end),
             urgency, "DISETUJUI", note
         );
-        if (!store.addBooking(booking, user.getNip(), user.getFullName(), user.getRole())) {
+        if (!store.addBooking(booking, user.getNip(), borrowerOrUnit, user.getRole())) {
             throw new ApiException(HttpServletResponse.SC_CONFLICT,
                 "Slot sudah digunakan atau ruangan sedang ditutup. Pilih waktu lain.");
         }

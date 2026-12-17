@@ -4,7 +4,7 @@ Dokumen ini menjadi **antarmuka integrasi (CPMK-TIO5023-2)** antara:
 - **Backend Java (Anggota 1):** Apache Tomcat 9 (`http://<host>:8080/SIMRT/api/*`) menggunakan [`SimrtRoomStore.java`](../src/main/java/com/rs/simrt/service/SimrtRoomStore.java) & MySQL `db_simrt` (termasuk migrasi `V20261210__personalize_bookings_and_notifications.sql`, `V20261214__archive_booking_history.sql`, `V20261215__notification_reminder_dedupe.sql`, dan `V20261216__master_unit.sql`).
 - **Mobile Flutter (Anggota 2 & Anggota 1):** `simrt_mobile/` melalui HTTP JSON.
 
-> **Status implementasi:** Servlet REST dan filter CORS kini dipetakan pada `/api/*`. Endpoint perubahan maintenance (`PUT /api/rooms/maintenance`) serta endpoint Master Unit (`GET /api/units` dan field opsional `unit` pada `POST /api/bookings`) masih berupa kontrak untuk diimplementasikan oleh **Anggota 1** pada `ApiServlet.java`. Build serta uji runtime perlu dijalankan sebelum endpoint dianggap siap digunakan.
+> **Status implementasi:** Servlet REST dan filter CORS kini dipetakan pada `/api/*`, termasuk endpoint Master Unit (`GET /api/units` dan field opsional `unit` pada `POST /api/bookings`). Endpoint perubahan maintenance (`PUT /api/rooms/maintenance`) masih berupa kontrak dan belum tersedia di mobile. Build serta uji runtime perlu dijalankan sebelum endpoint dianggap siap digunakan.
 
 ---
 
@@ -167,7 +167,7 @@ Memanggil `setRoomMaintenance(roomId, reason)` atau `clearRoomMaintenance(roomId
 #### `POST /api/bookings`
 Memanggil `SimrtRoomStore.addBooking(item, borrowerNip, borrowerName, actorRole)` yang otomatis mengecek lock ruangan, status maintenance, bentrok jadwal, mencatat `booking_status_history`, dan mengirim notifikasi personal ke `borrowerNip`.
 - Identitas peminjam dan role diambil dari token; field identitas dalam body diabaikan.
-- **Permintaan update untuk Anggota 1 (selaras commit `0510226`):** dukung field opsional `"unit"` (string, maks. 120 karakter). Jika `"unit"` diisi, gunakan nilainya sebagai `borrowerName` / penanggung jawab saat membuat `BookingItem` dan memanggil `SimrtRoomStore.addBooking(...)` (sama seperti `MainViewModel.java`). Jika kosong atau tidak dikirim, fallback ke `user.getFullName()`.
+- Field opsional `"unit"` (string, maks. 120 karakter): jika diisi, digunakan sebagai `borrowerName` / penanggung jawab saat membuat `BookingItem` dan memanggil `SimrtRoomStore.addBooking(...)` (selaras dengan `MainViewModel.java`). Jika kosong atau tidak dikirim, fallback ke `user.getFullName()`.
 - **Request:**
   ```json
   {
@@ -225,11 +225,9 @@ Sebelum deploy versi ini, terapkan migrasi `V20261215__notification_reminder_ded
 
 ---
 
-### E. Master Unit *(Catatan / Permintaan Implementasi untuk Anggota 1 — pasca commit `0510226`)*
+### E. Master Unit *(Selaras commit `0510226`)*
 
-> **Catatan untuk Anggota 1:** Method `SimrtRoomStore.getAllUnits()` sudah tersedia di commit `0510226`. Mohon tambahkan endpoint berikut pada `ApiServlet.java` agar form pengajuan di `simrt_mobile/` bisa menampilkan dropdown **Unit** yang sinkron dengan Web SIMRT.
-
-#### `GET /api/units` *(kontrak saja, belum diimplementasikan)*
+#### `GET /api/units`
 Memanggil `SimrtRoomStore.getAllUnits()`. Memerlukan `Authorization: Bearer <token>` (berlaku untuk role `PEMINJAM` maupun `ADMIN`, sama seperti `GET /api/buildings`).
 - **Response `200 OK`:**
   ```json
