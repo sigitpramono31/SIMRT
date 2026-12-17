@@ -506,16 +506,11 @@
                                 </n:div>
                                 <n:div class="text-sub" style="margin-top:6px;"><label value="@load(event.description)" /></n:div>
                                 <n:div class="text-muted" style="margin-top:4px;">
-                                    Oleh <label value="@load(event.actorName)" /> · <label value="@load(event.actorRole)" />
-                                    <span visible="@load(not empty event.actorNip)"> · NIP <label value="@load(event.actorNip)" /></span>
+                                    Unit Peminjam: <label value="@load(event.actorName)" />
                                 </n:div>
                             </n:div>
                         </template>
                     </div>
-                </n:div>
-                <n:div class="modal-footer">
-                    <n:div class="text-muted" style="margin-right:auto;">Riwayat status disimpan hingga 365 hari setelah status akhir.</n:div>
-                    <button label="Tutup" onClick="@command('closeBookingHistory')" sclass="btn btn-secondary" />
                 </n:div>
             </n:div>
         </div>

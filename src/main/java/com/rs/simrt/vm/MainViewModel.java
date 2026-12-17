@@ -76,10 +76,12 @@ public class MainViewModel implements Serializable {
     private String peminjamToastMessage;
     private String newUnitName;
     private String selectedFormUnit;
+    private String roomSearchQuery;
     private String formTitle;
     private String formNote;
     private String formErrorField;
     private String formErrorMessage;
+    private boolean bookingConfirmModalOpen = false;
 
     // Pop-up Daftar Penggunaan Ruangan (Per Sesi 07:00 - 16:00)
     private boolean roomScheduleModalOpen = false;
@@ -386,8 +388,14 @@ public class MainViewModel implements Serializable {
     }
 
     @Command
-    @NotifyChange({"filteredRooms", "availableRoomsNow", "formattedFilterDate", "usedBookingsForFilterDate"})
+    @NotifyChange({"filteredRooms", "sortedFilteredRooms", "availableRoomsNow", "formattedFilterDate", "usedBookingsForFilterDate"})
     public void refreshRooms() {
+    }
+
+    @Command
+    @NotifyChange({"filterRoomId", "filteredRooms", "sortedFilteredRooms", "usedBookingsForFilterDate"})
+    public void selectFilterRoom(@BindingParam("roomId") String roomId) {
+        this.filterRoomId = (roomId == null || roomId.trim().isEmpty()) ? "ALL" : roomId;
     }
 
     @Command
@@ -557,9 +565,45 @@ public class MainViewModel implements Serializable {
         return formatDateToIso(modalSelectedDate);
     }
 
+    public boolean isBookingConfirmModalOpen() { return bookingConfirmModalOpen; }
+
     @Command
-    @NotifyChange({"activeMenu", "activePageUri", "activePageTitle", "activePageSubtitle", "formTitle", "formNote", "formErrorMessage", "roomFieldError", "dateFieldError", "timeFieldError", "titleFieldError", "noteFieldError", "myBookings", "myActiveBookings", "pendingMyBookingsCount", "filteredMyBookings", "ongoingBooking", "upcomingBooking", "filteredRooms", "availableRoomsNow", "currentRealtimeWindowLabel", "scheduleCards", "modalHourlySlots", "roleNotifications", "unreadNotificationCount"})
+    @NotifyChange({"bookingConfirmModalOpen", "formErrorMessage", "roomFieldError", "dateFieldError", "timeFieldError", "titleFieldError", "noteFieldError"})
+    public void requestSubmitBooking() {
+        clearFormErrorState();
+        if (formRoomId == null || formRoomId.trim().isEmpty()) {
+            setFormError("room", "Pilih ruangan terlebih dahulu.");
+            return;
+        }
+        if (formDate == null) {
+            setFormError("date", "Pilih tanggal peminjaman.");
+            return;
+        }
+        if (formStartTime == null || formEndTime == null) {
+            setFormError("start", "Pilih sesi peminjaman.");
+            return;
+        }
+        if (formTitle == null || formTitle.trim().isEmpty()) {
+            setFormError("title", "Nama kegiatan wajib diisi.");
+            return;
+        }
+        if (formNote == null || formNote.trim().isEmpty()) {
+            setFormError("note", "Keterangan / keperluan wajib diisi.");
+            return;
+        }
+        this.bookingConfirmModalOpen = true;
+    }
+
+    @Command
+    @NotifyChange({"bookingConfirmModalOpen"})
+    public void closeBookingConfirmModal() {
+        this.bookingConfirmModalOpen = false;
+    }
+
+    @Command
+    @NotifyChange({"bookingConfirmModalOpen", "activeMenu", "activePageUri", "activePageTitle", "activePageSubtitle", "formTitle", "formNote", "formErrorMessage", "roomFieldError", "dateFieldError", "timeFieldError", "titleFieldError", "noteFieldError", "myBookings", "myActiveBookings", "pendingMyBookingsCount", "filteredMyBookings", "ongoingBooking", "upcomingBooking", "filteredRooms", "availableRoomsNow", "currentRealtimeWindowLabel", "scheduleCards", "modalHourlySlots", "roleNotifications", "unreadNotificationCount"})
     public void submitBooking() {
+        this.bookingConfirmModalOpen = false;
         clearFormErrorState();
         if (formRoomId == null || formRoomId.trim().isEmpty()) {
             setFormError("room", "Pilih ruangan terlebih dahulu.");
@@ -1418,6 +1462,12 @@ public class MainViewModel implements Serializable {
         }
     }
 
+    public String getRoomSearchQuery() { return roomSearchQuery; }
+    @NotifyChange({"roomSearchQuery", "filteredRooms", "usedBookingsForFilterDate"})
+    public void setRoomSearchQuery(String roomSearchQuery) {
+        this.roomSearchQuery = roomSearchQuery;
+    }
+
     public String getSelectedFormUnit() { return selectedFormUnit; }
     public void setSelectedFormUnit(String selectedFormUnit) { this.selectedFormUnit = selectedFormUnit; }
 
@@ -1641,7 +1691,8 @@ public class MainViewModel implements Serializable {
     }
 
     public String getNearestAvailableSession(RoomItem room) {
-        if (room == null || room.isMaintenanceMode()) return "Penuh";
+        if (room == null) return "Penuh";
+        if (room.isMaintenanceMode()) return "Perbaikan";
         String isoDate = filterDate != null ? formatDateToIso(filterDate) : LocalDate.now(APP_ZONE).toString();
         List<BookingItem> dayBookings = SimrtRoomStore.getInstance().getBookingsByRoom(room.getId());
         for (String session : getSessionOptions()) {
@@ -1668,7 +1719,27 @@ public class MainViewModel implements Serializable {
     }
 
     public boolean isRoomAvailableForNearest(RoomItem room) {
-        return !"Penuh".equals(getNearestAvailableSession(room));
+        return room != null && !room.isMaintenanceMode() && !"Penuh".equals(getNearestAvailableSession(room));
+    }
+
+    public String getRoomDisplayStatus(RoomItem room) {
+        if (room == null) return "Penuh";
+        if (room.isMaintenanceMode()) return "Perbaikan";
+        return isRoomAvailableForNearest(room) ? "Tersedia" : "Penuh";
+    }
+
+    public List<RoomItem> getSortedFilteredRooms() {
+        String q = roomSearchQuery != null ? roomSearchQuery.trim().toLowerCase() : "";
+        return getFilteredRooms().stream()
+            .filter(r -> q.isEmpty()
+                || (r.getName() != null && r.getName().toLowerCase().contains(q))
+                || (r.getLocation() != null && r.getLocation().toLowerCase().contains(q)))
+            .sorted((a, b) -> {
+                int rankA = a.isMaintenanceMode() ? 2 : (isRoomAvailableForNearest(a) ? 0 : 1);
+                int rankB = b.isMaintenanceMode() ? 2 : (isRoomAvailableForNearest(b) ? 0 : 1);
+                return Integer.compare(rankA, rankB);
+            })
+            .collect(Collectors.toList());
     }
 
     public String getFormattedFilterDate() {
@@ -1680,10 +1751,14 @@ public class MainViewModel implements Serializable {
 
     public List<BookingItem> getUsedBookingsForFilterDate() {
         String isoDate = filterDate != null ? formatDateToIso(filterDate) : LocalDate.now(APP_ZONE).toString();
+        String q = roomSearchQuery != null ? roomSearchQuery.trim().toLowerCase() : "";
         return SimrtRoomStore.getInstance().getAllBookings().stream()
             .filter(b -> isoDate.equals(b.getDate()))
             .filter(b -> !"DIBATALKAN".equals(b.getStatus()) && !"DITOLAK".equals(b.getStatus()))
             .filter(b -> filterRoomId == null || "ALL".equals(filterRoomId) || filterRoomId.equals(b.getRoomId()))
+            .filter(b -> q.isEmpty() || (b.getRoomName() != null && b.getRoomName().toLowerCase().contains(q))
+                || (b.getTitle() != null && b.getTitle().toLowerCase().contains(q))
+                || (b.getBorrowerName() != null && b.getBorrowerName().toLowerCase().contains(q)))
             .collect(Collectors.toList());
     }
 

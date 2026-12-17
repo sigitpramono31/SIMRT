@@ -394,12 +394,32 @@
   align-items: end;
 }
 
-.simrt-col-date { grid-column: span 12 / span 12; }
-.simrt-col-room { grid-column: span 12 / span 12; }
+.simrt-col-search { grid-column: span 12 / span 12; }
+.simrt-col-date { grid-column: span 6 / span 6; }
+.simrt-col-room { grid-column: span 6 / span 6; }
 
-@media (min-width: 640px) {
-  .simrt-col-date { grid-column: span 6 / span 6; }
-  .simrt-col-room { grid-column: span 6 / span 6; }
+@media (min-width: 768px) {
+  .simrt-col-search { grid-column: span 6 / span 6; }
+  .simrt-col-date { grid-column: span 3 / span 3; }
+  .simrt-col-room { grid-column: span 3 / span 3; }
+}
+
+.simrt-search-wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.simrt-search-icon {
+  position: absolute;
+  left: 12px;
+  color: #94a3b8;
+  pointer-events: none;
+  z-index: 2;
+}
+
+.simrt-search-input {
+  padding-left: 36px !important;
 }
 
 /* Adaptive Lists: Mobile Cards (<768px) vs Desktop Table (>=768px) */
@@ -745,6 +765,55 @@
 .simrt-table .z-listitem:focus,
 .simrs-table .z-listitem:focus {
   outline: none !important;
+}
+
+/* Semantic Colors & Floating Card Elevation */
+.simrt-peminjam-shell {
+  background: linear-gradient(180deg, #eef2f7 0%, #f6f8fb 45%, #f1f5f9 100%) !important;
+}
+
+.simrt-filter-card,
+.simrt-table-card,
+.simrt-room-card {
+  background-color: #ffffff !important;
+  border: 1px solid rgba(203, 213, 225, 0.75) !important;
+  box-shadow: 0 4px 16px -2px rgba(15, 23, 42, 0.06), 0 1px 4px -1px rgba(15, 23, 42, 0.04) !important;
+}
+
+.simrt-btn-primary {
+  background-color: #3730a3 !important;
+  box-shadow: 0 2px 8px rgba(55, 48, 163, 0.22);
+}
+
+.simrt-btn-primary:hover:not(:disabled) {
+  background-color: #312e81 !important;
+  box-shadow: 0 4px 14px rgba(49, 46, 129, 0.3) !important;
+}
+
+.simrt-subtab-btn-active,
+.simrt-top-nav-item-active,
+.simrt-bottom-item-active {
+  color: #3730a3 !important;
+  background-color: #eef2ff !important;
+  border-color: #c7d2fe !important;
+}
+
+.simrt-badge-green {
+  background-color: #ecfdf5 !important;
+  color: #047857 !important;
+  border-color: #a7f3d0 !important;
+}
+
+.simrt-badge-amber {
+  background-color: #fffbeb !important;
+  color: #b45309 !important;
+  border-color: #fde68a !important;
+}
+
+.simrt-badge-orange {
+  background-color: #fef2f2 !important;
+  color: #b91c1c !important;
+  border-color: #fecaca !important;
 }
 
 .simrt-table td {

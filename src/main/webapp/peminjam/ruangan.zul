@@ -7,10 +7,14 @@
                 <n:p class="simrt-page-sub"><label value="@load(vm.formattedFilterDate)" /></n:p>
             </n:div>
             <n:div class="simrt-desktop-stats">
-                <n:div class="simrt-stat-pill">
+                <div visible="@load(vm.peminjamRoomTab eq 'avail')" sclass="simrt-stat-pill">
                     <n:span>Tersedia:</n:span>
                     <n:strong><label value="@load(vm.availableRoomsNow.size())" /></n:strong>
-                </n:div>
+                </div>
+                <div visible="@load(vm.peminjamRoomTab eq 'used')" sclass="simrt-stat-pill">
+                    <n:span>Terpakai:</n:span>
+                    <n:strong><label value="@load(vm.usedBookingsForFilterDate.size())" /></n:strong>
+                </div>
             </n:div>
         </n:div>
 
@@ -27,17 +31,26 @@
         </n:div>
 
         <!-- Filter Bar Kompak -->
-        <n:div class="simrt-filter-card">
-            <n:div class="simrt-filter-grid">
+        <n:div class="simrt-filter-card" style="padding:10px 14px;">
+            <n:div class="simrt-filter-grid" style="align-items:center;">
+                <n:div class="simrt-col-search">
+                    <n:div class="simrt-search-wrap">
+                        <n:svg class="simrt-search-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                            <n:circle cx="11" cy="11" r="8"/><n:path d="m21 21-4.3-4.3"/>
+                        </n:svg>
+                        <textbox value="@bind(vm.roomSearchQuery)" instant="true" width="100%"
+                                 sclass="simrt-search-input"
+                                 placeholder="Cari ruangan atau lokasi..."
+                                 onChange="@command('refreshRooms')" />
+                    </n:div>
+                </n:div>
                 <n:div class="simrt-col-date">
-                    <n:label class="field-label">Tanggal</n:label>
                     <datebox value="@bind(vm.filterDate)" format="dd/MM/yyyy" width="100%"
                              onChange="@command('refreshRooms')" />
                 </n:div>
                 <n:div class="simrt-col-room">
-                    <n:label class="field-label">Ruangan</n:label>
                     <combobox readonly="true" width="100%" value="Semua Ruangan"
-                              onSelect="@command('refreshRooms')">
+                              onSelect="@command('selectFilterRoom', roomId=self.selectedItem.value)">
                         <comboitem label="Semua Ruangan" value="ALL" />
                         <comboitem forEach="${vm.bookableRooms}" label="${each.name}" value="${each.id}" />
                     </combobox>
@@ -49,7 +62,7 @@
         <div visible="@load(vm.peminjamRoomTab eq 'avail')">
             <!-- Mobile Cards (< 768px) -->
             <div sclass="simrt-mobile-only">
-                <div children="@load(vm.filteredRooms)" sclass="card-stack">
+                <div children="@load(vm.sortedFilteredRooms)" sclass="card-stack">
                     <template name="children" var="r">
                         <n:article class="simrt-room-card">
                             <n:div class="row-between">
@@ -59,13 +72,9 @@
                                         <label value="@load(r.location)" /> · <label value="@load(r.capacity)" /> org
                                     </n:p>
                                 </n:div>
-                                <span sclass="@load(vm.isRoomAvailableForNearest(r) ? 'simrt-badge-green' : 'simrt-badge-orange')">
-                                    <label value="@load(vm.isRoomAvailableForNearest(r) ? 'Tersedia' : 'Penuh')" />
+                                <span sclass="@load(r.maintenanceMode ? 'simrt-badge-amber' : (vm.isRoomAvailableForNearest(r) ? 'simrt-badge-green' : 'simrt-badge-orange'))">
+                                    <label value="@load(vm.getRoomDisplayStatus(r))" />
                                 </span>
-                            </n:div>
-                            <n:div class="simrt-nearest-box">
-                                <n:span style="font-size:12px; color:#66778a;">Waktu Terdekat</n:span>
-                                <n:span style="font-size:12px; font-weight:700; color:#17283d;"><label value="@load(vm.getNearestAvailableSession(r))" /></n:span>
                             </n:div>
                             <n:div style="display:grid; grid-template-columns:2fr 3fr; gap:8px;">
                                 <button label="Sesi" onClick="@command('openRoomScheduleModal', room=r)" sclass="simrt-btn-outline" />
@@ -80,24 +89,22 @@
 
             <!-- Desktop Table (>= 768px) -->
             <div sclass="simrt-desktop-only simrt-table-card">
-                <listbox model="@load(vm.filteredRooms)" sclass="simrt-table" mold="paging" pageSize="20" emptyMessage="Tidak ada ruangan tersedia.">
+                <listbox model="@load(vm.sortedFilteredRooms)" sclass="simrt-table" mold="paging" pageSize="20" emptyMessage="Tidak ada ruangan tersedia.">
                     <listhead>
-                        <listheader label="Nama Ruangan" />
-                        <listheader label="Lokasi" />
-                        <listheader label="Kapasitas" width="105px" align="center" />
-                        <listheader label="Waktu Terdekat" width="150px" align="center" />
-                        <listheader label="Status" width="120px" align="center" />
-                        <listheader label="Aksi" width="210px" align="center" />
+                        <listheader label="Nama Ruangan" width="26%" />
+                        <listheader label="Lokasi" width="28%" />
+                        <listheader label="Kapasitas" width="12%" align="center" />
+                        <listheader label="Status" width="14%" align="center" />
+                        <listheader label="Aksi" width="20%" align="center" />
                     </listhead>
                     <template name="model" var="r">
                         <listitem>
                             <listcell label="@load(r.name)" style="font-weight:600;" />
                             <listcell label="@load(r.location)" />
                             <listcell label="@load(r.capacity.toString().concat(' org'))" />
-                            <listcell label="@load(vm.getNearestAvailableSession(r))" style="font-weight:700;" />
                             <listcell>
-                                <span sclass="@load(vm.isRoomAvailableForNearest(r) ? 'simrt-badge-green' : 'simrt-badge-orange')">
-                                    <label value="@load(vm.isRoomAvailableForNearest(r) ? 'Tersedia' : 'Penuh')" />
+                                <span sclass="@load(r.maintenanceMode ? 'simrt-badge-amber' : (vm.isRoomAvailableForNearest(r) ? 'simrt-badge-green' : 'simrt-badge-orange'))">
+                                    <label value="@load(vm.getRoomDisplayStatus(r))" />
                                 </span>
                             </listcell>
                             <listcell>

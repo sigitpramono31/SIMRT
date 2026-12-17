@@ -12,14 +12,14 @@
                                        description="@load(r.location.concat(' (Kapasitas ').concat(r.capacity.toString()).concat(' org)'))" />
                         </template>
                     </combobox>
-                    <n:div class="form-field-error" style="@load(vm.roomFieldError ? 'display:block' : 'display:none')"><label value="@load(vm.formErrorMessage)" /></n:div>
+                    <div visible="@load(vm.roomFieldError)" sclass="form-field-error"><label value="@load(vm.formErrorMessage)" /></div>
                 </n:div>
 
                 <n:span class="simrs-form-label">Tanggal <n:span class="required-mark">*</n:span></n:span>
                 <n:div>
                     <datebox value="@bind(vm.formDate)" format="dd/MM/yyyy" width="100%" placeholder="Pilih tanggal"
                              onChange="@command('clearFormError', field='date')" />
-                    <n:div class="form-field-error" style="@load(vm.dateFieldError ? 'display:block' : 'display:none')"><label value="@load(vm.formErrorMessage)" /></n:div>
+                    <div visible="@load(vm.dateFieldError)" sclass="form-field-error"><label value="@load(vm.formErrorMessage)" /></div>
                 </n:div>
 
                 <n:span class="simrs-form-label">Pilih Sesi <n:span class="required-mark">*</n:span></n:span>
@@ -40,7 +40,7 @@
                             </template>
                         </combobox>
                     </n:div>
-                    <n:div class="form-field-error" style="@load(vm.timeFieldError ? 'display:block' : 'display:none')"><label value="@load(vm.formErrorMessage)" /></n:div>
+                    <div visible="@load(vm.timeFieldError)" sclass="form-field-error"><label value="@load(vm.formErrorMessage)" /></div>
                 </n:div>
 
                 <n:span class="simrs-form-label">Unit</n:span>
@@ -57,7 +57,7 @@
                 <n:div>
                     <textbox value="@bind(vm.formTitle)" width="100%" placeholder="Contoh: Rapat Koordinasi Unit"
                              onChange="@command('clearFormError', field='title')" />
-                    <n:div class="form-field-error" style="@load(vm.titleFieldError ? 'display:block' : 'display:none')"><label value="@load(vm.formErrorMessage)" /></n:div>
+                    <div visible="@load(vm.titleFieldError)" sclass="form-field-error"><label value="@load(vm.formErrorMessage)" /></div>
                 </n:div>
 
                 <n:span class="simrs-form-label" style="align-self:start; padding-top:6px;">Keterangan / Keperluan <n:span class="required-mark">*</n:span></n:span>
@@ -65,12 +65,33 @@
                     <textbox rows="3" value="@bind(vm.formNote)" width="100%"
                              placeholder="Jelaskan keperluan peminjaman"
                              onChange="@command('clearFormError', field='note')" />
-                    <n:div class="form-field-error" style="@load(vm.noteFieldError ? 'display:block' : 'display:none')"><label value="@load(vm.formErrorMessage)" /></n:div>
+                    <div visible="@load(vm.noteFieldError)" sclass="form-field-error"><label value="@load(vm.formErrorMessage)" /></div>
                 </n:div>
             </n:div>
             <n:div style="margin-top:16px;">
-                <button label="Jadwalkan Peminjaman" onClick="@command('submitBooking')" sclass="btn btn-primary btn-block" />
+                <button label="Jadwalkan Peminjaman" onClick="@command('requestSubmitBooking')" sclass="btn btn-primary btn-block" />
             </n:div>
         </n:div>
+
+        <!-- Pop-up Konfirmasi Peminjaman -->
+        <div visible="@load(vm.bookingConfirmModalOpen)" sclass="modal-backdrop">
+            <n:div class="modal-panel modal-panel-sm" role="dialog" aria-modal="true" aria-label="Konfirmasi Peminjaman">
+                <n:div class="modal-header">
+                    <n:h3 style="margin:0; font-size:17px; font-weight:700;">Konfirmasi Peminjaman</n:h3>
+                </n:div>
+                <n:div class="modal-body" style="padding:16px 20px; font-size:14px;">
+                    <n:p style="margin:0 0 10px; font-weight:600; color:#17283d;">Pastikan data peminjaman sudah benar sebelum dijadwalkan:</n:p>
+                    <n:div style="display:grid; gap:6px; color:#41556b;">
+                        <n:div>Ruangan: <n:strong><label value="@load(vm.selectedFormRoom.name)" /></n:strong></n:div>
+                        <n:div>Kegiatan: <n:strong><label value="@load(vm.formTitle)" /></n:strong></n:div>
+                        <div visible="@load(not empty vm.selectedFormUnit)">Unit: <n:strong><label value="@load(vm.selectedFormUnit)" /></n:strong></div>
+                    </n:div>
+                </n:div>
+                <n:div class="modal-footer">
+                    <button label="Batal" onClick="@command('closeBookingConfirmModal')" sclass="btn btn-secondary" />
+                    <button label="Ya, Jadwalkan" onClick="@command('submitBooking')" sclass="btn btn-primary" />
+                </n:div>
+            </n:div>
+        </div>
     </div>
 </zk>
