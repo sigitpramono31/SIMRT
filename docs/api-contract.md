@@ -1,10 +1,10 @@
-# Kontrak REST API — SIMRT Multiplatform (`v2` — Selaras Commit `c3ee24e`)
+# Kontrak REST API — SIMRT Multiplatform (`v2.1` — Selaras Commit `0510226`)
 
 Dokumen ini menjadi **antarmuka integrasi (CPMK-TIO5023-2)** antara:
-- **Backend Java (Anggota 1):** Apache Tomcat 9 (`http://<host>:8080/SIMRT/api/*`) menggunakan [`SimrtRoomStore.java`](../src/main/java/com/rs/simrt/service/SimrtRoomStore.java) & MySQL `db_simrt` (termasuk migrasi `V20261210__personalize_bookings_and_notifications.sql`, `V20261214__archive_booking_history.sql`, dan `V20261215__notification_reminder_dedupe.sql`).
+- **Backend Java (Anggota 1):** Apache Tomcat 9 (`http://<host>:8080/SIMRT/api/*`) menggunakan [`SimrtRoomStore.java`](../src/main/java/com/rs/simrt/service/SimrtRoomStore.java) & MySQL `db_simrt` (termasuk migrasi `V20261210__personalize_bookings_and_notifications.sql`, `V20261214__archive_booking_history.sql`, `V20261215__notification_reminder_dedupe.sql`, dan `V20261216__master_unit.sql`).
 - **Mobile Flutter (Anggota 2 & Anggota 1):** `simrt_mobile/` melalui HTTP JSON.
 
-> **Status implementasi:** Servlet REST dan filter CORS kini dipetakan pada `/api/*`. Endpoint perubahan maintenance masih berupa kontrak dan belum tersedia di mobile. Build serta uji runtime perlu dijalankan sebelum endpoint dianggap siap digunakan.
+> **Status implementasi:** Servlet REST dan filter CORS kini dipetakan pada `/api/*`. Endpoint perubahan maintenance (`PUT /api/rooms/maintenance`) serta endpoint Master Unit (`GET /api/units` dan field opsional `unit` pada `POST /api/bookings`) masih berupa kontrak untuk diimplementasikan oleh **Anggota 1** pada `ApiServlet.java`. Build serta uji runtime perlu dijalankan sebelum endpoint dianggap siap digunakan.
 
 ---
 
@@ -167,10 +167,12 @@ Memanggil `setRoomMaintenance(roomId, reason)` atau `clearRoomMaintenance(roomId
 #### `POST /api/bookings`
 Memanggil `SimrtRoomStore.addBooking(item, borrowerNip, borrowerName, actorRole)` yang otomatis mengecek lock ruangan, status maintenance, bentrok jadwal, mencatat `booking_status_history`, dan mengirim notifikasi personal ke `borrowerNip`.
 - Identitas peminjam dan role diambil dari token; field identitas dalam body diabaikan.
+- **Permintaan update untuk Anggota 1 (selaras commit `0510226`):** dukung field opsional `"unit"` (string, maks. 120 karakter). Jika `"unit"` diisi, gunakan nilainya sebagai `borrowerName` / penanggung jawab saat membuat `BookingItem` dan memanggil `SimrtRoomStore.addBooking(...)` (sama seperti `MainViewModel.java`). Jika kosong atau tidak dikirim, fallback ke `user.getFullName()`.
 - **Request:**
   ```json
   {
     "roomId": "R-01",
+    "unit": "IGD",
     "borrowerNip": "peminjam",
     "borrowerName": "Staf Peminjam",
     "actorRole": "PEMINJAM",
@@ -219,4 +221,26 @@ Memanggil `SimrtRoomStore.markAllNotificationsRead(nip, role)` memakai identitas
 
 Notifikasi jadwal Admin dibuat sekali per peminjaman, 60 menit sebelum mulai. Notifikasi peminjam tetap personal; perubahan status maintenance dikirim ke peminjam dengan jadwal mendatang di ruangan tersebut.
 
-Sebelum deploy versi ini, terapkan migrasi `V20261215__notification_reminder_dedupe.sql` pada database `db_simrt`.
+Sebelum deploy versi ini, terapkan migrasi `V20261215__notification_reminder_dedupe.sql` dan `V20261216__master_unit.sql` pada database `db_simrt`.
+
+---
+
+### E. Master Unit *(Catatan / Permintaan Implementasi untuk Anggota 1 — pasca commit `0510226`)*
+
+> **Catatan untuk Anggota 1:** Method `SimrtRoomStore.getAllUnits()` sudah tersedia di commit `0510226`. Mohon tambahkan endpoint berikut pada `ApiServlet.java` agar form pengajuan di `simrt_mobile/` bisa menampilkan dropdown **Unit** yang sinkron dengan Web SIMRT.
+
+#### `GET /api/units` *(kontrak saja, belum diimplementasikan)*
+Memanggil `SimrtRoomStore.getAllUnits()`. Memerlukan `Authorization: Bearer <token>` (berlaku untuk role `PEMINJAM` maupun `ADMIN`, sama seperti `GET /api/buildings`).
+- **Response `200 OK`:**
+  ```json
+  {
+    "success": true,
+    "message": "OK",
+    "data": [
+      "Diklat",
+      "IGD",
+      "Poli Umum"
+    ]
+  }
+  ```
+- **Catatan integrasi:** Digunakan bersama field opsional `"unit"` pada `POST /api/bookings` (lihat Bagian C di atas).
