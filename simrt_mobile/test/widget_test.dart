@@ -33,6 +33,7 @@ void main() {
         role: 'PEMINJAM',
         active: true,
       )
+      ..units = const ['Diklat', 'IGD', 'Unit Pelayanan']
       ..rooms = const [
         RoomModel(
           id: 'R-01',
@@ -73,40 +74,41 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    // Halaman awal langsung Ruangan dengan kartu nama biru + 2 sub-tab
-    expect(find.text('Staf Peminjam'), findsOneWidget);
-    expect(find.text('Ruang Tersedia'), findsOneWidget);
-    expect(find.text('Ruangan Terpakai'), findsOneWidget);
+    // Halaman awal langsung Ruangan dengan header Halo + 2 tab Tersedia/Terpakai + grup gedung
+    expect(find.text('Halo, Staf Peminjam'), findsOneWidget);
+    expect(find.text('Tersedia'), findsOneWidget);
+    expect(find.text('Terpakai'), findsOneWidget);
+    expect(find.text('Siti Bariyah'), findsOneWidget);
     await tester.scrollUntilVisible(
       find.text('Ruangan OK'),
       200,
       scrollable: find.byType(Scrollable).first,
     );
     expect(find.text('Ruangan OK'), findsOneWidget);
-    expect(find.text('Cek Sesi'), findsOneWidget);
 
-    // Cek sub-tab Ruangan Terpakai (scroll balik ke atas ke SegmentedButton)
+    // Cek sub-tab Terpakai
     await tester.scrollUntilVisible(
-      find.text('Ruangan Terpakai'),
+      find.text('Terpakai'),
       -200,
       scrollable: find.byType(Scrollable).first,
     );
-    await tester.tap(find.text('Ruangan Terpakai'));
+    await tester.tap(find.text('Terpakai'));
     await tester.pumpAndSettle();
     expect(find.textContaining('Ruangan Terpakai ·'), findsOneWidget);
 
-    // Pindah ke tab Peminjaman Saya dan pastikan booking & riwayat dibatalkan tampil
+    // Pindah ke tab Peminjaman Saya dan pastikan booking & arsip tampil
     await tester.tap(find.text('Peminjaman'));
     await tester.pumpAndSettle();
     expect(find.text('Rapat Evaluasi'), findsOneWidget);
     expect(find.text('Terjadwal'), findsOneWidget);
-    expect(find.text('Riwayat Status'), findsOneWidget);
+    expect(find.text('Log Status'), findsOneWidget);
     expect(find.text('Batalkan'), findsOneWidget);
-    expect(find.text('Riwayat dibatalkan (0)'), findsOneWidget);
+    expect(find.text('Selesai & Dibatalkan (0)'), findsOneWidget);
 
     // Tes validasi form PeminjamBookingFormTab
     await tester.pumpWidget(
       MaterialApp(
+        key: UniqueKey(),
         theme: AppTheme.lightTheme,
         home: Scaffold(
           body: PeminjamBookingFormTab(
@@ -117,7 +119,27 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    await tester.drag(find.byType(ListView), const Offset(0, -400));
+    expect(find.text('Unit', findRichText: true), findsOneWidget);
+    expect(find.text('Unit Pelayanan'), findsOneWidget);
+
+    // Uji buka dropdown Unit dan pilih opsi lain
+    await tester.scrollUntilVisible(
+      find.text('Unit Pelayanan'),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.tap(find.text('Unit Pelayanan'));
+    await tester.pumpAndSettle();
+    expect(find.text('IGD'), findsOneWidget);
+    await tester.tap(find.text('IGD'));
+    await tester.pumpAndSettle();
+    expect(find.text('IGD'), findsOneWidget);
+
+    await tester.scrollUntilVisible(
+      find.text('Jadwalkan Peminjaman'),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
     await tester.pumpAndSettle();
     await tester.tap(find.text('Jadwalkan Peminjaman'));
     await tester.pumpAndSettle();

@@ -16,20 +16,53 @@ class PeminjamMyBookingsTab extends StatefulWidget {
 }
 
 class _PeminjamMyBookingsTabState extends State<PeminjamMyBookingsTab> {
-  /// Selaras SIMRT Desktop V5: menampilkan peminjaman aktif
+  /// Peminjaman aktif diurutkan: BERLANGSUNG paling atas, lalu jadwal terdekat.
   List<BookingModel> _activeBookings() {
-    return widget.appState.bookings
+    final list = widget.appState.bookings
         .where((b) => b.status == 'DISETUJUI' || b.status == 'BERLANGSUNG')
-        .toList();
+        .toList()
+      ..sort((a, b) {
+        final aLive = a.status == 'BERLANGSUNG' ? 0 : 1;
+        final bLive = b.status == 'BERLANGSUNG' ? 0 : 1;
+        if (aLive != bLive) return aLive.compareTo(bLive);
+        final cmpDate = a.date.compareTo(b.date);
+        return cmpDate != 0 ? cmpDate : a.startTime.compareTo(b.startTime);
+      });
+    return list;
   }
 
-  List<BookingModel> _cancelledBookings() {
-    return widget.appState.bookings
+  /// Arsip selesai/dibatalkan diurutkan dari yang paling baru.
+  List<BookingModel> _archivedBookings() {
+    final list = widget.appState.bookings
         .where((b) => b.status == 'DIBATALKAN' || b.status == 'SELESAI')
-        .toList();
+        .toList()
+      ..sort((a, b) {
+        final cmpDate = b.date.compareTo(a.date);
+        return cmpDate != 0 ? cmpDate : b.startTime.compareTo(a.startTime);
+      });
+    return list;
   }
 
-  Future<void> _showCancelledModal(List<BookingModel> archived) async {
+  String _humanStatus(String raw) {
+    switch (raw.toUpperCase()) {
+      case 'DISETUJUI':
+        return 'Terjadwal';
+      case 'BERLANGSUNG':
+        return 'Berlangsung';
+      case 'DIBATALKAN':
+        return 'Dibatalkan';
+      case 'SELESAI':
+        return 'Selesai';
+      case 'DITOLAK':
+        return 'Ditolak';
+      case 'MENUNGGU':
+        return 'Menunggu';
+      default:
+        return raw;
+    }
+  }
+
+  Future<void> _showArchivedModal(List<BookingModel> archived) async {
     await showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
@@ -48,8 +81,10 @@ class _PeminjamMyBookingsTabState extends State<PeminjamMyBookingsTab> {
                 Padding(
                   padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
                   child: Text(
-                    'Riwayat Dibatalkan / Selesai (${archived.length})',
-                    style: textTheme.titleLarge,
+                    'Selesai & Dibatalkan (${archived.length})',
+                    style: textTheme.titleLarge?.copyWith(
+                      fontFeatures: AppTheme.tabularNums,
+                    ),
                   ),
                 ),
                 const Divider(),
@@ -57,51 +92,58 @@ class _PeminjamMyBookingsTabState extends State<PeminjamMyBookingsTab> {
                   child: archived.isEmpty
                       ? Center(
                           child: Text(
-                            'Belum ada data riwayat.',
+                            'Belum ada data arsip peminjaman.',
                             style: textTheme.bodySmall,
                           ),
                         )
-                      : ListView.separated(
+                      : ListView(
                           controller: controller,
                           padding: const EdgeInsets.all(16),
-                          itemCount: archived.length,
-                          separatorBuilder: (_, _) =>
-                              const SizedBox(height: 12),
-                          itemBuilder: (_, i) {
-                            final b = archived[i];
-                            return Card(
-                              child: Padding(
-                                padding: const EdgeInsets.all(14),
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Row(
-                                      children: [
-                                        Expanded(
-                                          child: Text(
-                                            b.title,
-                                            style: textTheme.titleSmall,
+                          children: [
+                            Card(
+                              clipBehavior: Clip.antiAlias,
+                              child: Column(
+                                children: [
+                                  for (int i = 0; i < archived.length; i++) ...[
+                                    if (i > 0) const Divider(indent: 16),
+                                    Padding(
+                                      padding: const EdgeInsets.all(14),
+                                      child: Column(
+                                        crossAxisAlignment:
+                                            CrossAxisAlignment.start,
+                                        children: [
+                                          Row(
+                                            children: [
+                                              Expanded(
+                                                child: Text(
+                                                  archived[i].title,
+                                                  style: textTheme.titleSmall,
+                                                ),
+                                              ),
+                                              const SizedBox(width: 8),
+                                              StatusBadge(
+                                                label: archived[i].statusLabel,
+                                                code: archived[i].status,
+                                              ),
+                                            ],
                                           ),
-                                        ),
-                                        const SizedBox(width: 8),
-                                        StatusBadge(
-                                          label: b.statusLabel,
-                                          code: b.status,
-                                        ),
-                                      ],
-                                    ),
-                                    const SizedBox(height: 4),
-                                    Text(
-                                      '${b.roomName} · ${DateTimeHelper.toReadableDate(b.date)} (${b.startTime}–${b.endTime} WIB)',
-                                      style: textTheme.labelSmall?.copyWith(
-                                        fontFeatures: AppTheme.tabularNums,
+                                          const SizedBox(height: 4),
+                                          Text(
+                                            '${archived[i].roomName} · ${DateTimeHelper.toReadableDate(archived[i].date)} (${archived[i].startTime}–${archived[i].endTime} WIB)',
+                                            style: textTheme.labelSmall
+                                                ?.copyWith(
+                                              fontFeatures:
+                                                  AppTheme.tabularNums,
+                                            ),
+                                          ),
+                                        ],
                                       ),
                                     ),
                                   ],
-                                ),
+                                ],
                               ),
-                            );
-                          },
+                            ),
+                          ],
                         ),
                 ),
               ],
@@ -137,7 +179,7 @@ class _PeminjamMyBookingsTabState extends State<PeminjamMyBookingsTab> {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            'Riwayat Status · ${booking.title}',
+                            'Log Status · ${booking.title}',
                             style: textTheme.titleMedium,
                           ),
                           const SizedBox(height: 4),
@@ -192,58 +234,65 @@ class _PeminjamMyBookingsTabState extends State<PeminjamMyBookingsTab> {
     if (items.isEmpty) {
       return Center(
         child: Text(
-          'Belum ada catatan riwayat untuk peminjaman ini.',
+          'Belum ada catatan log untuk peminjaman ini.',
           style: textTheme.bodySmall,
         ),
       );
     }
-    return ListView.separated(
+    return ListView(
       controller: controller,
       padding: const EdgeInsets.all(16),
-      itemCount: items.length,
-      separatorBuilder: (_, _) => const SizedBox(height: 12),
-      itemBuilder: (_, i) {
-        final h = items[i];
-        final transition = h.fromStatus.isEmpty
-            ? h.toStatus
-            : '${h.fromStatus} → ${h.toStatus}';
-        return Card(
-          child: Padding(
-            padding: const EdgeInsets.all(12),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  children: [
-                    Flexible(
-                      child: StatusBadge(label: transition, code: h.toStatus),
-                    ),
-                    const SizedBox(width: 8),
-                    Text(
-                      h.changedAt,
-                      style: textTheme.labelSmall?.copyWith(
-                        fontFeatures: AppTheme.tabularNums,
+      children: [
+        Card(
+          clipBehavior: Clip.antiAlias,
+          child: Column(
+            children: [
+              for (int i = 0; i < items.length; i++) ...[
+                if (i > 0) const Divider(indent: 16),
+                Padding(
+                  padding: const EdgeInsets.all(14),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: [
+                          Flexible(
+                            child: StatusBadge(
+                              label: items[i].fromStatus.isEmpty
+                                  ? _humanStatus(items[i].toStatus)
+                                  : '${_humanStatus(items[i].fromStatus)} → ${_humanStatus(items[i].toStatus)}',
+                              code: items[i].toStatus,
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                          Text(
+                            items[i].changedAt,
+                            style: textTheme.labelSmall?.copyWith(
+                              fontFeatures: AppTheme.tabularNums,
+                            ),
+                          ),
+                        ],
                       ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 8),
-                Text(
-                  h.description,
-                  style: textTheme.bodySmall?.copyWith(
-                    color: AppTheme.textPrimary,
+                      const SizedBox(height: 8),
+                      Text(
+                        items[i].description,
+                        style: textTheme.bodySmall?.copyWith(
+                          color: AppTheme.textPrimary,
+                        ),
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        'Oleh: ${items[i].actorName} (${items[i].actorRole})',
+                        style: textTheme.labelSmall,
+                      ),
+                    ],
                   ),
                 ),
-                const SizedBox(height: 4),
-                Text(
-                  'Oleh: ${h.actorName} (${h.actorRole})',
-                  style: textTheme.labelSmall,
-                ),
               ],
-            ),
+            ],
           ),
-        );
-      },
+        ),
+      ],
     );
   }
 
@@ -283,98 +332,183 @@ class _PeminjamMyBookingsTabState extends State<PeminjamMyBookingsTab> {
   Widget build(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
     final items = _activeBookings();
-    final archived = _cancelledBookings();
+    final archived = _archivedBookings();
 
     return ListView(
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
       children: [
         Text(
-          'Daftar ini hanya menampilkan peminjaman yang terjadwal atau sedang berlangsung.',
-          style: textTheme.bodySmall,
+          'Peminjaman Aktif (${items.length})',
+          style: textTheme.titleMedium?.copyWith(
+            fontFeatures: AppTheme.tabularNums,
+          ),
         ),
-        const SizedBox(height: 12),
-        if (items.isEmpty)
+        const SizedBox(height: 10),
+        if (widget.appState.loading && items.isEmpty)
+          const Padding(
+            padding: EdgeInsets.all(24),
+            child: Center(child: CircularProgressIndicator()),
+          )
+        else if (items.isEmpty)
           Card(
             child: Padding(
               padding: const EdgeInsets.all(20),
               child: Text(
-                'Tidak ada peminjaman aktif. Peminjaman selesai, ditolak, atau dibatalkan tidak ditampilkan.',
+                'Tidak ada peminjaman aktif.',
                 textAlign: TextAlign.center,
                 style: textTheme.bodySmall,
               ),
             ),
           )
         else
-          ...items.map((b) => _buildBookingCard(b, textTheme)),
-        const SizedBox(height: 8),
-        OutlinedButton.icon(
-          onPressed: () => _showCancelledModal(archived),
-          icon: const Icon(Icons.archive_outlined, size: 18),
-          label: Text('Riwayat dibatalkan (${archived.length})'),
+          Card(
+            clipBehavior: Clip.antiAlias,
+            child: Column(
+              children: [
+                for (int i = 0; i < items.length; i++) ...[
+                  if (i > 0) const Divider(indent: 16),
+                  _buildBookingRow(items[i], textTheme),
+                ],
+              ],
+            ),
+          ),
+        const SizedBox(height: 20),
+        Text('Arsip', style: textTheme.titleMedium),
+        const SizedBox(height: 10),
+        Card(
+          clipBehavior: Clip.antiAlias,
+          child: InkWell(
+            onTap: () => _showArchivedModal(archived),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
+              child: Row(
+                children: [
+                  Container(
+                    width: 40,
+                    height: 40,
+                    decoration: BoxDecoration(
+                      color: AppTheme.neutralSoft,
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                    alignment: Alignment.center,
+                    child: const Icon(
+                      Icons.archive_outlined,
+                      size: 20,
+                      color: AppTheme.textSecondary,
+                    ),
+                  ),
+                  const SizedBox(width: 14),
+                  Expanded(
+                    child: Text(
+                      'Selesai & Dibatalkan (${archived.length})',
+                      style: textTheme.titleSmall?.copyWith(
+                        fontFeatures: AppTheme.tabularNums,
+                      ),
+                    ),
+                  ),
+                  const Icon(
+                    Icons.chevron_right,
+                    color: AppTheme.textMuted,
+                    size: 22,
+                  ),
+                ],
+              ),
+            ),
+          ),
         ),
       ],
     );
   }
 
-  Widget _buildBookingCard(BookingModel b, TextTheme textTheme) {
+  Widget _buildBookingRow(BookingModel b, TextTheme textTheme) {
     return Padding(
-      padding: const EdgeInsets.only(bottom: 12),
-      child: Card(
-        child: Padding(
-          padding: const EdgeInsets.all(16),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
+      padding: const EdgeInsets.all(14),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Expanded(
-                    child: Column(
+              Container(
+                width: 40,
+                height: 40,
+                decoration: BoxDecoration(
+                  color: AppTheme.brandSoft,
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                alignment: Alignment.center,
+                child: const Icon(
+                  Icons.event_available_outlined,
+                  size: 20,
+                  color: AppTheme.brandPrimary,
+                ),
+              ),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text(b.roomName, style: textTheme.titleMedium),
-                        const SizedBox(height: 4),
-                        Text(b.title, style: textTheme.titleSmall),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(b.roomName, style: textTheme.titleSmall),
+                              const SizedBox(height: 2),
+                              Text(b.title, style: textTheme.bodySmall),
+                            ],
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        StatusBadge(label: b.statusLabel, code: b.status),
                       ],
                     ),
-                  ),
-                  const SizedBox(width: 8),
-                  StatusBadge(label: b.statusLabel, code: b.status),
-                ],
-              ),
-              const SizedBox(height: 8),
-              Text(
-                '${DateTimeHelper.toReadableDate(b.date)} · ${b.startTime}–${b.endTime} WIB',
-                style: textTheme.bodySmall?.copyWith(
-                  fontFeatures: AppTheme.tabularNums,
+                    const SizedBox(height: 6),
+                    Text(
+                      '${DateTimeHelper.toReadableDate(b.date)} · ${b.startTime}–${b.endTime} WIB',
+                      style: textTheme.labelSmall?.copyWith(
+                        fontFeatures: AppTheme.tabularNums,
+                      ),
+                    ),
+                    if (b.note.isNotEmpty) ...[
+                      const SizedBox(height: 2),
+                      Text(
+                        'Keterangan: ${b.note}',
+                        style: textTheme.labelSmall,
+                      ),
+                    ],
+                  ],
                 ),
-              ),
-              const SizedBox(height: 4),
-              Text(
-                'Keterangan: ${b.note.isEmpty ? '—' : b.note}',
-                style: textTheme.labelSmall,
-              ),
-              const SizedBox(height: 12),
-              OutlinedButton.icon(
-                onPressed: () => _showHistoryModal(b),
-                icon: const Icon(Icons.history, size: 16),
-                label: const Text('Riwayat Status'),
-              ),
-              const SizedBox(height: 8),
-              FilledButton.tonal(
-                style: FilledButton.styleFrom(
-                  backgroundColor: AppTheme.dangerSoft,
-                  foregroundColor: AppTheme.dangerPrimary,
-                  side: const BorderSide(color: AppTheme.dangerBorder),
-                ),
-                onPressed: widget.appState.submitting
-                    ? null
-                    : () => _confirmCancel(b),
-                child: const Text('Batalkan'),
               ),
             ],
           ),
-        ),
+          const SizedBox(height: 12),
+          Row(
+            children: [
+              Expanded(
+                child: OutlinedButton(
+                  onPressed: () => _showHistoryModal(b),
+                  child: const Text('Log Status'),
+                ),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: FilledButton.tonal(
+                  style: FilledButton.styleFrom(
+                    backgroundColor: AppTheme.dangerSoft,
+                    foregroundColor: AppTheme.dangerPrimary,
+                  ),
+                  onPressed: widget.appState.submitting
+                      ? null
+                      : () => _confirmCancel(b),
+                  child: const Text('Batalkan'),
+                ),
+              ),
+            ],
+          ),
+        ],
       ),
     );
   }

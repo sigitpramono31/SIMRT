@@ -1,6 +1,27 @@
 import 'package:flutter/material.dart';
 
 class DateTimeHelper {
+  /// Daftar jam mulai (07:00 - 15:00) untuk peminjaman kelipatan 1 jam hingga 16:00
+  static final List<String> startHourOptions = List.generate(9, (index) {
+    final hour = 7 + index;
+    return '${hour.toString().padLeft(2, '0')}:00';
+  });
+
+  /// Menghitung jam selesai dari jam mulai + durasi (jam), maksimal 16:00
+  static String addHours(String startTime, int hours) {
+    final start = parseTime24(startTime);
+    if (start == null) return '10:00';
+    final endHour = (start.hour + hours).clamp(8, 16);
+    return '${endHour.toString().padLeft(2, '0')}:00';
+  }
+
+  /// Maksimal durasi (jam) yang tersedia dari jam mulai hingga 16:00
+  static int maxDurationHours(String startTime) {
+    final start = parseTime24(startTime);
+    if (start == null) return 1;
+    return (16 - start.hour).clamp(1, 9);
+  }
+
   /// Daftar sesi 1 jam (07:00 - 16:00) selaras MainViewModel.getSessionOptions()
   static final List<String> sessionOptions = List.generate(9, (index) {
     final startHour = 7 + index;
@@ -16,6 +37,31 @@ class DateTimeHelper {
     'Jumat',
     'Sabtu',
     'Minggu',
+  ];
+
+  static const List<String> _shortWeekdays = [
+    'Sen',
+    'Sel',
+    'Rab',
+    'Kam',
+    'Jum',
+    'Sab',
+    'Min',
+  ];
+
+  static const List<String> _fullMonths = [
+    'Januari',
+    'Februari',
+    'Maret',
+    'April',
+    'Mei',
+    'Juni',
+    'Juli',
+    'Agustus',
+    'September',
+    'Oktober',
+    'November',
+    'Desember',
   ];
 
   static const List<String> _shortMonths = [
@@ -40,6 +86,27 @@ class DateTimeHelper {
     final dayName = _weekdays[parsed.weekday - 1];
     final monthName = _shortMonths[parsed.month - 1];
     return '$dayName, ${parsed.day} $monthName ${parsed.year}';
+  }
+
+  /// Mengubah DateTime menjadi "Kamis, 17 Desember 2026"
+  static String toFullReadableDate(DateTime date) {
+    final dayName = _weekdays[date.weekday - 1];
+    final monthName = _fullMonths[date.month - 1];
+    return '$dayName, ${date.day} $monthName ${date.year}';
+  }
+
+  /// Mengubah DateTime menjadi "Desember 2026"
+  static String toMonthYear(DateTime date) {
+    return '${_fullMonths[date.month - 1]} ${date.year}';
+  }
+
+  /// Mengubah DateTime menjadi singkatan hari 3 huruf: "Sen", "Sel", ...
+  static String toShortWeekday(DateTime date) {
+    return _shortWeekdays[date.weekday - 1];
+  }
+
+  static bool isSameDay(DateTime a, DateTime b) {
+    return a.year == b.year && a.month == b.month && a.day == b.day;
   }
 
   /// Format label tampilan sesi dengan en dash tipografis: "09:00–10:00 WIB"
