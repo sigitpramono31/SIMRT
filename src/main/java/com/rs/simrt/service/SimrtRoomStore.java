@@ -202,14 +202,26 @@ public class SimrtRoomStore {
             }
 
             if (activeBooking != null) {
+                String unitLabel = (activeBooking.getBorrowerName() != null
+                        && !activeBooking.getBorrowerName().trim().isEmpty())
+                    ? activeBooking.getBorrowerName().trim()
+                    : "-";
+                String titleLabel = (activeBooking.getTitle() != null
+                        && !activeBooking.getTitle().trim().isEmpty())
+                    ? activeBooking.getTitle().trim()
+                    : "";
+                String timeRange = activeBooking.getStartTime() + "–" + activeBooking.getEndTime();
+                String detail = "Unit: " + unitLabel
+                    + (titleLabel.isEmpty() ? "" : " · " + titleLabel)
+                    + " (" + timeRange + ")";
                 if ("BERLANGSUNG".equals(activeBooking.getStatus())) {
                     room.setStatusCode("TERISI");
                     room.setStatusLabel("Sedang Dipakai");
-                    room.setStatusDetail("Digunakan s/d " + activeBooking.getEndTime() + " (" + activeBooking.getTitle() + ")");
+                    room.setStatusDetail(detail);
                 } else {
                     room.setStatusCode("SUDAH_DIPINJAM");
                     room.setStatusLabel("Terjadwal (Terkunci)");
-                    room.setStatusDetail("Sudah dipesan pukul " + activeBooking.getStartTime() + "–" + activeBooking.getEndTime());
+                    room.setStatusDetail(detail);
                 }
             } else if (pendingCount > 0) {
                 room.setStatusCode("ANTREAN");
