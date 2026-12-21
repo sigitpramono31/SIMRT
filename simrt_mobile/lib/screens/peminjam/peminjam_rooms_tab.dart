@@ -9,6 +9,7 @@ import '../../widgets/status_badge.dart';
 
 class PeminjamRoomsTab extends StatefulWidget {
   final AppState appState;
+  final int refreshNonce;
   final void Function(
     RoomModel? room, {
     DateTime? date,
@@ -18,6 +19,7 @@ class PeminjamRoomsTab extends StatefulWidget {
   const PeminjamRoomsTab({
     super.key,
     required this.appState,
+    this.refreshNonce = 0,
     required this.onQuickBook,
   });
 
@@ -26,354 +28,330 @@ class PeminjamRoomsTab extends StatefulWidget {
 }
 
 class _PeminjamRoomsTabState extends State<PeminjamRoomsTab> {
-  int _subTab = 0; // 0: Ruang Tersedia, 1: Ruangan Terpakai
-  DateTime _selectedDate = DateTime.now();
-  late String _selectedSession;
-  String _selectedRoomId = 'ALL';
-  bool _filterApplied = false;
+  int _subTab = 0; // 0: Tersedia, 1: Terpakai
+  late DateTime _selectedDate;
+  late DateTime _stripStartDate;
+  bool _loadingCounts = false;
+  bool _loadingUsed = false;
+  Map<String, int> _availableCounts = {};
+  List<BookingModel> _usedBookings = [];
+
+  DateTime get _today {
+    final now = DateTime.now();
+    return DateTime(now.year, now.month, now.day);
+  }
 
   @override
   void initState() {
     super.initState();
-    _selectedSession = DateTimeHelper.defaultSessionForDate(_selectedDate);
+    final now = DateTime.now();
+    final today = DateTime(now.year, now.month, now.day);
+    // Jika semua sesi hari ini sudah lewat (>= 15:00), default ke besok agar langsung siap pilih sesi
+    _selectedDate = now.hour >= 15
+        ? DateTime(now.year, now.month, now.day + 1)
+        : today;
+    _stripStartDate = today;
+    _loadDailyCounts();
   }
 
-  Future<void> _pickDate() async {
-    final picked = await showDatePicker(
-      context: context,
-      initialDate: _selectedDate,
-      firstDate: DateTime.now().subtract(const Duration(days: 7)),
-      lastDate: DateTime.now().add(const Duration(days: 365)),
-    );
-    if (picked != null) {
-      setState(() => _selectedDate = picked);
-      if (_subTab == 0) {
-        await _applyFilter();
+  @override
+  void didUpdateWidget(covariant PeminjamRoomsTab oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.refreshNonce != widget.refreshNonce) {
+      _loadDailyCounts(forceRefresh: true);
+      if (_subTab == 1) {
+        _loadUsedBookings(forceRefresh: true);
       }
     }
   }
 
-  Future<void> _applyFilter() async {
-    final (start, end) = DateTimeHelper.splitSession(_selectedSession);
-    final err = await widget.appState.applyRoomFilter(
-      date: DateTimeHelper.toIsoDate(_selectedDate),
-      start: start,
-      end: end,
-      minCapacity: 0,
-      building: 'ALL',
-    );
+  List<DateTime> get _stripDates => List.generate(
+        5,
+        (i) => DateTime(
+          _stripStartDate.year,
+          _stripStartDate.month,
+          _stripStartDate.day + i,
+        ),
+      );
 
-    if (!mounted) return;
-    setState(() => _filterApplied = true);
-    if (err != null) {
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(err)));
+  Future<void> _loadDailyCounts({bool forceRefresh = false}) async {
+    final isoDate = DateTimeHelper.toIsoDate(_selectedDate);
+    final cached = widget.appState.cachedDailyAvailableCounts(isoDate);
+    if (!forceRefresh && cached != null) {
+      if (mounted) {
+        setState(() {
+          _availableCounts = cached;
+          _loadingCounts = false;
+        });
+      }
+      return;
     }
+
+    if (mounted) {
+      setState(() => _loadingCounts = true);
+    }
+    final counts = await widget.appState.fetchDailyAvailableCounts(
+      isoDate,
+      forceRefresh: forceRefresh,
+    );
+    if (!mounted) return;
+    if (DateTimeHelper.toIsoDate(_selectedDate) == isoDate) {
+      setState(() {
+        _availableCounts = counts;
+        _loadingCounts = false;
+      });
+    }
+  }
+
+  Future<void> _loadUsedBookings({bool forceRefresh = false}) async {
+    final isoDate = DateTimeHelper.toIsoDate(_selectedDate);
+    final cached = widget.appState.cachedUsedBookings(isoDate);
+    if (!forceRefresh && cached != null) {
+      if (mounted) {
+        setState(() {
+          _usedBookings = cached;
+          _loadingUsed = false;
+        });
+      }
+      return;
+    }
+
+    if (mounted) {
+      setState(() => _loadingUsed = true);
+    }
+    final list = await widget.appState.fetchUsedBookingsForDate(
+      isoDate,
+      forceRefresh: forceRefresh,
+    );
+    if (!mounted) return;
+    if (DateTimeHelper.toIsoDate(_selectedDate) == isoDate) {
+      setState(() {
+        _usedBookings = list;
+        _loadingUsed = false;
+      });
+    }
+  }
+
+  Future<void> _selectDate(DateTime date) async {
+    final normalized = DateTime(date.year, date.month, date.day);
+    if (DateTimeHelper.isSameDay(normalized, _selectedDate)) return;
+
+    final stripEnd = DateTime(
+      _stripStartDate.year,
+      _stripStartDate.month,
+      _stripStartDate.day + 4,
+    );
+    DateTime nextStripStart = _stripStartDate;
+    if (normalized.isBefore(_stripStartDate) || normalized.isAfter(stripEnd)) {
+      nextStripStart = normalized.isBefore(_today)
+          ? normalized
+          : (DateTimeHelper.isSameDay(normalized, _today)
+              ? _today
+              : DateTime(
+                  normalized.year,
+                  normalized.month,
+                  normalized.day - 1,
+                ));
+    }
+
+    setState(() {
+      _selectedDate = normalized;
+      _stripStartDate = nextStripStart;
+    });
+
+    await _loadDailyCounts();
+    if (_subTab == 1) {
+      await _loadUsedBookings();
+    }
+  }
+
+  Future<void> _pickDate() async {
+    final today = _today;
+    final picked = await showDatePicker(
+      context: context,
+      initialDate: _subTab == 0 && _selectedDate.isBefore(today)
+          ? today
+          : _selectedDate,
+      firstDate:
+          _subTab == 0 ? today : today.subtract(const Duration(days: 30)),
+      lastDate: today.add(const Duration(days: 365)),
+    );
+    if (picked != null) {
+      await _selectDate(picked);
+    }
+  }
+
+  Future<void> _switchSubTab(int index) async {
+    if (_subTab == index) return;
+    setState(() => _subTab = index);
+    if (index == 0 && _selectedDate.isBefore(_today)) {
+      await _selectDate(_today);
+    } else if (index == 1) {
+      await _loadUsedBookings();
+    }
+  }
+
+  /// Mengelompokkan ruangan per gedung urut abjad (A–Z), serta ruangan A–Z di tiap gedung (maintenance di bawah).
+  Map<String, List<RoomModel>> _groupRoomsByBuilding(List<RoomModel> rooms) {
+    final grouped = <String, List<RoomModel>>{};
+    for (final room in rooms) {
+      final key = room.building.trim().isEmpty
+          ? 'Lainnya'
+          : room.building.trim();
+      grouped.putIfAbsent(key, () => []).add(room);
+    }
+
+    final sortedKeys = grouped.keys.toList()
+      ..sort((a, b) {
+        if (a == 'Lainnya') return 1;
+        if (b == 'Lainnya') return -1;
+        return a.toLowerCase().compareTo(b.toLowerCase());
+      });
+
+    final sortedMap = <String, List<RoomModel>>{};
+    for (final key in sortedKeys) {
+      final list = grouped[key]!
+        ..sort((a, b) {
+          final aMaint = (a.maintenanceMode || a.statusCode == 'RUSAK') ? 1 : 0;
+          final bMaint = (b.maintenanceMode || b.statusCode == 'RUSAK') ? 1 : 0;
+          if (aMaint != bMaint) return aMaint.compareTo(bMaint);
+          return a.name.toLowerCase().compareTo(b.name.toLowerCase());
+        });
+      sortedMap[key] = list;
+    }
+    return sortedMap;
+  }
+
+  RoomModel? _findRoomById(String roomId) {
+    for (final r in widget.appState.rooms) {
+      if (r.id == roomId) return r;
+    }
+    return null;
   }
 
   @override
   Widget build(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
-    final user = widget.appState.currentUser;
-    final allRooms = widget.appState.rooms;
-    if (_selectedRoomId != 'ALL' &&
-        !allRooms.any((r) => r.id == _selectedRoomId)) {
-      _selectedRoomId = 'ALL';
-    }
-
-    final (startTime, _) = DateTimeHelper.splitSession(_selectedSession);
-    final pastSession = DateTimeHelper.isPastSession(_selectedDate, startTime);
-
-    final baseList = _filterApplied ? widget.appState.filteredRooms : allRooms;
-    final visibleRooms = (_selectedRoomId == 'ALL'
-            ? List<RoomModel>.from(baseList)
-            : baseList.where((r) => r.id == _selectedRoomId).toList())
-      ..sort((a, b) {
-        final aMaint = (a.maintenanceMode || a.statusCode == 'RUSAK') ? 1 : 0;
-        final bMaint = (b.maintenanceMode || b.statusCode == 'RUSAK') ? 1 : 0;
-        return aMaint.compareTo(bMaint);
-      });
-
+    final today = _today;
     final selectedIsoDate = DateTimeHelper.toIsoDate(_selectedDate);
-    final usedBookings = widget.appState.bookings.where((b) {
-      final active = b.status != 'DIBATALKAN';
-      final matchDate = b.date == selectedIsoDate;
-      final matchRoom =
-          _selectedRoomId == 'ALL' || b.roomId == _selectedRoomId;
-      return active && matchDate && matchRoom;
-    }).toList()
-      ..sort((a, b) => a.startTime.compareTo(b.startTime));
+    final groupedRooms = _groupRoomsByBuilding(widget.appState.rooms);
 
     return ListView(
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.fromLTRB(16, 14, 16, 24),
       children: [
-        if (user != null) ...[
-          ClipRRect(
-            borderRadius: BorderRadius.circular(10),
-            child: Container(
-              width: double.infinity,
-              color: AppTheme.brandPrimary,
-              child: Stack(
-                children: [
-                  Positioned(
-                    right: -24,
-                    top: -30,
-                    child: Container(
-                      width: 144,
-                      height: 144,
-                      decoration: BoxDecoration(
-                        shape: BoxShape.circle,
-                        color: Colors.white.withValues(alpha: 0.08),
-                      ),
-                    ),
-                  ),
-                  Positioned(
-                    right: 42,
-                    bottom: -48,
-                    child: Container(
-                      width: 112,
-                      height: 112,
-                      decoration: BoxDecoration(
-                        shape: BoxShape.circle,
-                        color: Colors.white.withValues(alpha: 0.06),
-                      ),
-                    ),
-                  ),
-                  Padding(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 18,
-                      vertical: 20,
-                    ),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          user.fullName,
-                          style: textTheme.titleLarge?.copyWith(
-                            color: Colors.white,
-                          ),
-                        ),
-                        const SizedBox(height: 6),
-                        Text(
-                          user.unit.isEmpty
-                              ? user.roleLabel
-                              : '${user.unit} · ${user.roleLabel}',
-                          style: textTheme.bodySmall?.copyWith(
-                            color: AppTheme.onBrandMuted,
-                          ),
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
+        // Baris Bulan & Tahun + ikon kalender
+        Row(
+          children: [
+            Expanded(
+              child: Text(
+                DateTimeHelper.toMonthYear(_selectedDate),
+                style: textTheme.titleLarge?.copyWith(
+                  fontFeatures: AppTheme.tabularNums,
+                ),
               ),
             ),
-          ),
-          const SizedBox(height: 14),
-        ],
+            IconButton(
+              tooltip: 'Pilih Tanggal Lain',
+              onPressed: _pickDate,
+              visualDensity: VisualDensity.compact,
+              icon: const Icon(
+                Icons.calendar_month_outlined,
+                color: AppTheme.brandPrimary,
+                size: 24,
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 10),
+        // Date Strip 5 Hari
+        Row(
+          children: [
+            for (int i = 0; i < _stripDates.length; i++) ...[
+              if (i > 0) const SizedBox(width: 8),
+              Expanded(
+                child: _DateStripCard(
+                  date: _stripDates[i],
+                  isSelected:
+                      DateTimeHelper.isSameDay(_stripDates[i], _selectedDate),
+                  isToday: DateTimeHelper.isSameDay(_stripDates[i], today),
+                  disabled: _subTab == 0 && _stripDates[i].isBefore(today),
+                  onTap: () => _selectDate(_stripDates[i]),
+                ),
+              ),
+            ],
+          ],
+        ),
+        const SizedBox(height: 16),
+        // Underline Sub-Tab: Tersedia | Terpakai
         Container(
-          padding: const EdgeInsets.all(4),
-          decoration: BoxDecoration(
-            color: AppTheme.neutralSoft,
-            borderRadius: BorderRadius.circular(10),
-            border: Border.all(color: AppTheme.borderColor),
+          decoration: const BoxDecoration(
+            border: Border(bottom: BorderSide(color: AppTheme.borderColor)),
           ),
           child: Row(
             children: [
               Expanded(
-                child: _SubTabButton(
-                  label: 'Ruang Tersedia',
+                child: _UnderlineTabItem(
+                  label: 'Tersedia',
                   selected: _subTab == 0,
-                  onTap: () => setState(() => _subTab = 0),
+                  onTap: () => _switchSubTab(0),
                 ),
               ),
-              const SizedBox(width: 4),
               Expanded(
-                child: _SubTabButton(
-                  label: 'Ruangan Terpakai',
+                child: _UnderlineTabItem(
+                  label: 'Terpakai',
                   selected: _subTab == 1,
-                  onTap: () => setState(() => _subTab = 1),
+                  onTap: () => _switchSubTab(1),
                 ),
               ),
             ],
           ),
         ),
-        const SizedBox(height: 12),
-        Card(
-          child: Padding(
-            padding: const EdgeInsets.all(16),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                if (_subTab == 0) ...[
-                  Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          children: [
-                            Text('Tanggal', style: textTheme.titleSmall),
-                            const SizedBox(height: 8),
-                            OutlinedButton.icon(
-                              onPressed: _pickDate,
-                              style: OutlinedButton.styleFrom(
-                                alignment: Alignment.centerLeft,
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 12,
-                                  vertical: 14,
-                                ),
-                              ),
-                              icon: const Icon(Icons.calendar_today, size: 16),
-                              label: Text(
-                                DateTimeHelper.toDisplayDate(_selectedDate),
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: textTheme.bodyMedium?.copyWith(
-                                  fontFeatures: AppTheme.tabularNums,
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          children: [
-                            Text('Sesi 1 jam', style: textTheme.titleSmall),
-                            const SizedBox(height: 8),
-                            DropdownButtonFormField<String>(
-                              initialValue: _selectedSession,
-                              isExpanded: true,
-                              decoration: const InputDecoration(
-                                contentPadding: EdgeInsets.symmetric(
-                                  horizontal: 12,
-                                  vertical: 14,
-                                ),
-                                hintText: 'Pilih sesi…',
-                              ),
-                              items: DateTimeHelper.sessionOptions
-                                  .map(
-                                    (s) => DropdownMenuItem(
-                                      value: s,
-                                      child: Text(
-                                        s.replaceAll(' - ', '–'),
-                                        maxLines: 1,
-                                        overflow: TextOverflow.ellipsis,
-                                        style: const TextStyle(
-                                          fontFeatures: AppTheme.tabularNums,
-                                        ),
-                                      ),
-                                    ),
-                                  )
-                                  .toList(),
-                              onChanged: (val) async {
-                                if (val != null) {
-                                  setState(() => _selectedSession = val);
-                                  await _applyFilter();
-                                }
-                              },
-                            ),
-                          ],
-                        ),
-                      ),
-                    ],
-                  ),
-                ] else ...[
-                  Text('Tanggal', style: textTheme.titleSmall),
-                  const SizedBox(height: 8),
-                  OutlinedButton.icon(
-                    onPressed: _pickDate,
-                    style: OutlinedButton.styleFrom(
-                      alignment: Alignment.centerLeft,
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 16,
-                        vertical: 14,
-                      ),
-                    ),
-                    icon: const Icon(Icons.calendar_today, size: 18),
-                    label: Text(
-                      DateTimeHelper.toReadableDate(selectedIsoDate),
-                      style: textTheme.bodyLarge?.copyWith(
-                        fontFeatures: AppTheme.tabularNums,
-                      ),
-                    ),
-                  ),
-                ],
-                const SizedBox(height: 16),
-                Text('Filter Ruangan', style: textTheme.titleSmall),
-                const SizedBox(height: 8),
-                DropdownButtonFormField<String>(
-                  initialValue: _selectedRoomId,
-                  isExpanded: true,
-                  decoration: const InputDecoration(
-                    prefixIcon: Icon(Icons.meeting_room_outlined),
-                  ),
-                  items: [
-                    const DropdownMenuItem(
-                      value: 'ALL',
-                      child: Text('Semua Ruangan'),
-                    ),
-                    ...allRooms.map(
-                      (r) => DropdownMenuItem(
-                        value: r.id,
-                        child: Text(r.name, overflow: TextOverflow.ellipsis),
-                      ),
-                    ),
-                  ],
-                  onChanged: (val) {
-                    if (val != null) setState(() => _selectedRoomId = val);
-                  },
-                ),
-              ],
-            ),
-          ),
-        ),
-        const SizedBox(height: 16),
+        const SizedBox(height: 18),
+
+        // KONTEN TAB 1: TERSEDIA (dikelompokkan per gedung urut A–Z)
         if (_subTab == 0) ...[
-          Text('Daftar Ruangan', style: textTheme.titleMedium),
-          if (pastSession) ...[
-            const SizedBox(height: 10),
-            Container(
-              padding: const EdgeInsets.all(12),
-              decoration: BoxDecoration(
-                color: AppTheme.warningSoft,
-                borderRadius: BorderRadius.circular(8),
-                border: Border.all(color: AppTheme.warningBorder),
-              ),
-              child: Text(
-                'Waktu mulai sesi sudah lewat. Pilih sesi berikutnya untuk meminjam.',
-                style: textTheme.bodySmall?.copyWith(
-                  color: AppTheme.warningPrimary,
-                ),
-              ),
-            ),
-          ],
-          const SizedBox(height: 12),
-          if (widget.appState.loading)
+          if (widget.appState.loading && groupedRooms.isEmpty)
             const Padding(
               padding: EdgeInsets.all(24),
               child: Center(child: CircularProgressIndicator()),
             )
-          else if (visibleRooms.isEmpty)
+          else if (groupedRooms.isEmpty)
             Card(
               child: Padding(
                 padding: const EdgeInsets.all(20),
                 child: Text(
-                  'Tidak ada ruangan yang sesuai filter.',
+                  'Belum ada data ruangan.',
                   textAlign: TextAlign.center,
                   style: textTheme.bodySmall,
                 ),
               ),
             )
           else
-            ...visibleRooms.map(
-              (r) => _buildRoomCard(r, textTheme, pastSession),
-            ),
+            for (final entry in groupedRooms.entries) ...[
+              Text(
+                entry.key,
+                style: textTheme.titleMedium,
+              ),
+              const SizedBox(height: 10),
+              Card(
+                clipBehavior: Clip.antiAlias,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(14),
+                  side: const BorderSide(color: AppTheme.borderColor),
+                ),
+                child: Column(
+                  children: [
+                    for (int i = 0; i < entry.value.length; i++) ...[
+                      if (i > 0) const Divider(indent: 16, endIndent: 16),
+                      _buildGroupedRoomRow(entry.value[i], textTheme),
+                    ],
+                  ],
+                ),
+              ),
+              const SizedBox(height: 20),
+            ],
         ] else ...[
+          // KONTEN TAB 2: TERPAKAI SEHARIAN (lengkap dengan Unit, Kegiatan, & Jam)
           Text(
             'Ruangan Terpakai · ${DateTimeHelper.toReadableDate(selectedIsoDate)}',
             style: textTheme.titleMedium?.copyWith(
@@ -381,122 +359,375 @@ class _PeminjamRoomsTabState extends State<PeminjamRoomsTab> {
             ),
           ),
           const SizedBox(height: 12),
-          if (usedBookings.isEmpty)
+          if (_loadingUsed && _usedBookings.isEmpty)
+            const Padding(
+              padding: EdgeInsets.all(24),
+              child: Center(child: CircularProgressIndicator()),
+            )
+          else if (_usedBookings.isEmpty)
             Card(
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(14),
+                side: const BorderSide(color: AppTheme.borderColor),
+              ),
               child: Padding(
                 padding: const EdgeInsets.all(20),
                 child: Text(
-                  'Tidak ada jadwal pada tanggal ini.',
+                  'Belum ada ruangan terpakai pada tanggal ini.',
                   textAlign: TextAlign.center,
                   style: textTheme.bodySmall,
                 ),
               ),
             )
           else
-            ...usedBookings.map((b) => _buildUsedBookingCard(b, textTheme)),
+            Card(
+              clipBehavior: Clip.antiAlias,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(14),
+                side: const BorderSide(color: AppTheme.borderColor),
+              ),
+              child: Column(
+                children: [
+                  for (int i = 0; i < _usedBookings.length; i++) ...[
+                    if (i > 0) const Divider(indent: 16, endIndent: 16),
+                    _buildUsedBookingRow(_usedBookings[i], textTheme),
+                  ],
+                ],
+              ),
+            ),
         ],
       ],
     );
   }
 
-  Widget _buildRoomCard(
-    RoomModel room,
-    TextTheme textTheme,
-    bool pastSession,
-  ) {
+  Widget _buildGroupedRoomRow(RoomModel room, TextTheme textTheme) {
     final isMaintenance = room.maintenanceMode || room.statusCode == 'RUSAK';
+    final hasCount = _availableCounts.containsKey(room.id);
+    final availCount = _availableCounts[room.id] ?? 0;
 
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 12),
-      child: Card(
-        child: Padding(
-          padding: const EdgeInsets.all(16),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Text(room.name, style: textTheme.titleMedium),
-              const SizedBox(height: 4),
-              Text(
-                '${room.location} · Kapasitas ${room.capacity} org',
-                style: textTheme.bodySmall?.copyWith(
-                  fontFeatures: AppTheme.tabularNums,
+    Color dotColor;
+    String statusText;
+    if (isMaintenance) {
+      dotColor = AppTheme.dangerPrimary;
+      statusText = room.maintenanceReason.isNotEmpty
+          ? 'Pemeliharaan: ${room.maintenanceReason}'
+          : 'Dalam pemeliharaan';
+    } else if (hasCount) {
+      if (availCount > 0) {
+        dotColor = AppTheme.successPrimary;
+        statusText = '$availCount sesi tersedia';
+      } else {
+        dotColor = AppTheme.warningPrimary;
+        statusText = 'Penuh pada tanggal ini';
+      }
+    } else if (_loadingCounts) {
+      dotColor = AppTheme.textMuted;
+      statusText = 'Memeriksa sesi…';
+    } else {
+      dotColor = AppTheme.successPrimary;
+      statusText = 'Ketuk untuk lihat sesi';
+    }
+
+    final floorCapacity = room.floor.trim().isEmpty
+        ? '${room.capacity} orang'
+        : '${room.floor} · ${room.capacity} orang';
+
+    return InkWell(
+      onTap: isMaintenance
+          ? null
+          : () => showRoomSessionSheet(
+                context: context,
+                appState: widget.appState,
+                room: room,
+                initialDate: _selectedDate,
+                onSelectSlot: (date, session) => widget.onQuickBook(
+                  room,
+                  date: date,
+                  session: session,
                 ),
               ),
-              if (isMaintenance) ...[
-                const SizedBox(height: 8),
-                Text(
-                  room.maintenanceReason.isNotEmpty
-                      ? 'Pemeliharaan: ${room.maintenanceReason}'
-                      : 'Ruangan sedang dalam pemeliharaan.',
-                  style: textTheme.bodySmall?.copyWith(
-                    color: AppTheme.dangerPrimary,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 15),
+        child: Row(
+          children: [
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    room.name,
+                    style: textTheme.titleSmall?.copyWith(
+                      fontWeight: FontWeight.w700,
+                      color: isMaintenance
+                          ? AppTheme.textMuted
+                          : AppTheme.textPrimary,
+                    ),
                   ),
-                ),
-              ] else if (!pastSession &&
-                  room.statusCode != 'TERSEDIA' &&
-                  room.statusDetail.isNotEmpty) ...[
-                const SizedBox(height: 8),
-                Text(
-                  room.statusDetail,
-                  style: textTheme.bodySmall,
-                ),
-              ],
-              const SizedBox(height: 12),
-              OutlinedButton(
-                onPressed: isMaintenance
-                    ? null
-                    : () => showRoomSessionSheet(
-                          context: context,
-                          appState: widget.appState,
-                          room: room,
-                          initialDate: _selectedDate,
-                          onSelectSlot: (date, session) => widget.onQuickBook(
-                            room,
-                            date: date,
-                            session: session,
+                  const SizedBox(height: 4),
+                  Text(
+                    floorCapacity,
+                    style: textTheme.bodySmall?.copyWith(
+                      fontFeatures: AppTheme.tabularNums,
+                    ),
+                  ),
+                  const SizedBox(height: 6),
+                  Row(
+                    children: [
+                      Container(
+                        width: 8,
+                        height: 8,
+                        decoration: BoxDecoration(
+                          color: dotColor,
+                          shape: BoxShape.circle,
+                        ),
+                      ),
+                      const SizedBox(width: 7),
+                      Expanded(
+                        child: Text(
+                          statusText,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontSize: 14.5,
+                            fontWeight: FontWeight.w600,
+                            color: dotColor,
+                            fontFeatures: AppTheme.tabularNums,
                           ),
                         ),
-                child: Text(isMaintenance ? 'Dalam Pemeliharaan' : 'Cek Sesi'),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+            if (!isMaintenance) ...[
+              const SizedBox(width: 8),
+              const Icon(
+                Icons.chevron_right_rounded,
+                color: AppTheme.textMuted,
+                size: 22,
               ),
             ],
-          ),
+          ],
         ),
       ),
     );
   }
 
-  Widget _buildUsedBookingCard(BookingModel b, TextTheme textTheme) {
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 12),
-      child: Card(
-        child: Padding(
-          padding: const EdgeInsets.all(16),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(b.roomName, style: textTheme.titleMedium),
-                        const SizedBox(height: 4),
-                        Text(b.title, style: textTheme.titleSmall),
-                      ],
+  Widget _buildUsedBookingRow(BookingModel booking, TextTheme textTheme) {
+    final currentNip = widget.appState.currentUser?.nip;
+    final isMine = currentNip != null &&
+        currentNip.isNotEmpty &&
+        currentNip == booking.borrowerNip;
+    final room = _findRoomById(booking.roomId);
+    final unitName = booking.borrowerName.trim().isEmpty
+        ? '-'
+        : booking.borrowerName.trim();
+
+    return InkWell(
+      onTap: room == null
+          ? null
+          : () => showRoomSessionSheet(
+                context: context,
+                appState: widget.appState,
+                room: room,
+                initialDate: _selectedDate,
+                onSelectSlot: (date, session) => widget.onQuickBook(
+                  room,
+                  date: date,
+                  session: session,
+                ),
+              ),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 15),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Expanded(
+                  child: Text(
+                    booking.roomName,
+                    style: textTheme.titleSmall?.copyWith(
+                      fontWeight: FontWeight.w700,
                     ),
                   ),
-                  const SizedBox(width: 8),
-                  StatusBadge(label: b.statusLabel, code: b.status),
+                ),
+                const SizedBox(width: 8),
+                isMine
+                    ? Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 10,
+                          vertical: 4,
+                        ),
+                        decoration: BoxDecoration(
+                          color: AppTheme.brandSoft,
+                          borderRadius: BorderRadius.circular(999),
+                          border: Border.all(color: AppTheme.brandBorder),
+                        ),
+                        child: const Text(
+                          'Jadwal Anda',
+                          style: TextStyle(
+                            fontSize: 12.5,
+                            fontWeight: FontWeight.w700,
+                            color: AppTheme.brandPrimary,
+                          ),
+                        ),
+                      )
+                    : StatusBadge(
+                        label: booking.statusLabel,
+                        code: booking.status,
+                      ),
+              ],
+            ),
+            const SizedBox(height: 4),
+            Text(
+              booking.title,
+              style: textTheme.bodyMedium?.copyWith(
+                fontWeight: FontWeight.w600,
+                color: AppTheme.textPrimary,
+              ),
+            ),
+            const SizedBox(height: 6),
+            Row(
+              children: [
+                const Icon(
+                  Icons.apartment_outlined,
+                  size: 17,
+                  color: AppTheme.textSecondary,
+                ),
+                const SizedBox(width: 6),
+                Expanded(
+                  child: Text(
+                    'Unit: $unitName',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: textTheme.bodySmall?.copyWith(
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 8),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+              decoration: BoxDecoration(
+                color: AppTheme.neutralSoft,
+                borderRadius: BorderRadius.circular(8),
+              ),
+              child: Row(
+                children: [
+                  const Icon(
+                    Icons.schedule_outlined,
+                    size: 16,
+                    color: AppTheme.brandPrimary,
+                  ),
+                  const SizedBox(width: 6),
+                  Text(
+                    'Waktu Terpakai',
+                    style: textTheme.labelSmall,
+                  ),
+                  const Spacer(),
+                  Text(
+                    '${booking.startTime}–${booking.endTime} WIB',
+                    style: textTheme.labelLarge?.copyWith(
+                      fontSize: 14.5,
+                      fontFeatures: AppTheme.tabularNums,
+                    ),
+                  ),
                 ],
               ),
-              const SizedBox(height: 8),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _DateStripCard extends StatelessWidget {
+  final DateTime date;
+  final bool isSelected;
+  final bool isToday;
+  final bool disabled;
+  final VoidCallback onTap;
+
+  const _DateStripCard({
+    required this.date,
+    required this.isSelected,
+    required this.isToday,
+    required this.disabled,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final bgColor = isSelected ? AppTheme.brandPrimary : AppTheme.surfaceCard;
+    final dayColor = isSelected
+        ? Colors.white.withValues(alpha: 0.85)
+        : (disabled
+            ? AppTheme.textMuted.withValues(alpha: 0.45)
+            : AppTheme.textMuted);
+    final numColor = isSelected
+        ? Colors.white
+        : (disabled
+            ? AppTheme.textMuted.withValues(alpha: 0.45)
+            : AppTheme.textPrimary);
+
+    return Material(
+      color: bgColor,
+      borderRadius: BorderRadius.circular(12),
+      child: InkWell(
+        onTap: disabled ? null : onTap,
+        borderRadius: BorderRadius.circular(12),
+        child: Container(
+          height: 78,
+          padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 4),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(12),
+            border: Border.all(
+              color: isSelected ? AppTheme.brandPrimary : AppTheme.borderColor,
+            ),
+          ),
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
               Text(
-                '${b.startTime}–${b.endTime} WIB · ${b.borrowerName}',
-                style: textTheme.bodySmall?.copyWith(
+                DateTimeHelper.toShortWeekday(date),
+                style: TextStyle(
+                  fontSize: 13.5,
+                  fontWeight: FontWeight.w600,
+                  color: dayColor,
+                ),
+              ),
+              const SizedBox(height: 4),
+              Text(
+                '${date.day}',
+                style: TextStyle(
+                  fontSize: 20,
+                  fontWeight: FontWeight.w700,
+                  color: numColor,
+                  height: 1.1,
                   fontFeatures: AppTheme.tabularNums,
                 ),
+              ),
+              const SizedBox(height: 4),
+              SizedBox(
+                height: 5,
+                child: isToday
+                    ? Container(
+                        width: 5,
+                        height: 5,
+                        decoration: BoxDecoration(
+                          color: isSelected
+                              ? Colors.white
+                              : AppTheme.brandPrimary,
+                          shape: BoxShape.circle,
+                        ),
+                      )
+                    : null,
               ),
             ],
           ),
@@ -506,12 +737,12 @@ class _PeminjamRoomsTabState extends State<PeminjamRoomsTab> {
   }
 }
 
-class _SubTabButton extends StatelessWidget {
+class _UnderlineTabItem extends StatelessWidget {
   final String label;
   final bool selected;
   final VoidCallback onTap;
 
-  const _SubTabButton({
+  const _UnderlineTabItem({
     required this.label,
     required this.selected,
     required this.onTap,
@@ -519,24 +750,25 @@ class _SubTabButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Material(
-      color: selected ? AppTheme.brandPrimary : Colors.transparent,
-      borderRadius: BorderRadius.circular(8),
-      child: InkWell(
-        borderRadius: BorderRadius.circular(8),
-        onTap: onTap,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(vertical: 11, horizontal: 8),
-          child: Text(
-            label,
-            textAlign: TextAlign.center,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: TextStyle(
-              fontSize: 15,
-              fontWeight: selected ? FontWeight.w700 : FontWeight.w600,
-              color: selected ? Colors.white : AppTheme.textSecondary,
+    return InkWell(
+      onTap: onTap,
+      child: Container(
+        padding: const EdgeInsets.symmetric(vertical: 12),
+        decoration: BoxDecoration(
+          border: Border(
+            bottom: BorderSide(
+              color: selected ? AppTheme.brandPrimary : Colors.transparent,
+              width: 2.5,
             ),
+          ),
+        ),
+        child: Text(
+          label,
+          textAlign: TextAlign.center,
+          style: TextStyle(
+            fontSize: 16,
+            fontWeight: selected ? FontWeight.w700 : FontWeight.w600,
+            color: selected ? AppTheme.brandPrimary : AppTheme.textMuted,
           ),
         ),
       ),

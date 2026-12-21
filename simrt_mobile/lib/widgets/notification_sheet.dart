@@ -61,13 +61,22 @@ Future<void> showNotificationSheet(BuildContext context, AppState appState) {
                               style: textTheme.bodySmall,
                             ),
                           )
-                        : ListView.separated(
+                        : ListView(
                             controller: scrollController,
                             padding: const EdgeInsets.all(16),
-                            itemCount: items.length,
-                            separatorBuilder: (_, _) =>
-                                const SizedBox(height: 12),
-                            itemBuilder: (_, i) => _NotificationTile(items[i]),
+                            children: [
+                              Card(
+                                clipBehavior: Clip.antiAlias,
+                                child: Column(
+                                  children: [
+                                    for (int i = 0; i < items.length; i++) ...[
+                                      if (i > 0) const Divider(indent: 36),
+                                      _NotificationTile(items[i]),
+                                    ],
+                                  ],
+                                ),
+                              ),
+                            ],
                           ),
                   ),
                 ],
@@ -91,14 +100,8 @@ class _NotificationTile extends StatelessWidget {
     final textTheme = Theme.of(context).textTheme;
 
     return Container(
-      padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(
-        color: item.read ? AppTheme.surfaceCard : AppTheme.brandSoft,
-        borderRadius: BorderRadius.circular(8),
-        border: Border.all(
-          color: item.read ? AppTheme.borderColor : AppTheme.brandBorder,
-        ),
-      ),
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+      color: item.read ? AppTheme.surfaceCard : AppTheme.brandSoft,
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [

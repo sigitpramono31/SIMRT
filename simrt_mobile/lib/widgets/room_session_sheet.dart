@@ -62,11 +62,13 @@ class _RoomSessionSheetBodyState extends State<_RoomSessionSheetBody> {
   }
 
   Future<void> _pickDate() async {
+    final now = DateTime.now();
+    final today = DateTime(now.year, now.month, now.day);
     final picked = await showDatePicker(
       context: context,
-      initialDate: _selectedDate,
-      firstDate: DateTime.now().subtract(const Duration(days: 1)),
-      lastDate: DateTime.now().add(const Duration(days: 365)),
+      initialDate: _selectedDate.isBefore(today) ? today : _selectedDate,
+      firstDate: today,
+      lastDate: now.add(const Duration(days: 365)),
     );
     if (picked != null) {
       setState(() {
@@ -193,8 +195,16 @@ class _RoomSessionSheetBodyState extends State<_RoomSessionSheetBody> {
 
                   final rawSlots = snapshot.data ?? const [];
                   final filtered = rawSlots.where((s) {
-                    if (_statusFilter == 'AVAILABLE') return s.isAvailable;
-                    if (_statusFilter == 'OCCUPIED') return !s.isAvailable;
+                    final past = DateTimeHelper.isPastSession(
+                      _selectedDate,
+                      s.startTime,
+                    );
+                    if (_statusFilter == 'AVAILABLE') {
+                      return s.isAvailable && !past;
+                    }
+                    if (_statusFilter == 'OCCUPIED') {
+                      return !s.isAvailable;
+                    }
                     return true;
                   }).toList();
 
@@ -207,83 +217,26 @@ class _RoomSessionSheetBodyState extends State<_RoomSessionSheetBody> {
                     );
                   }
 
-                  return ListView.separated(
+                  return ListView(
                     controller: scrollController,
                     padding: const EdgeInsets.all(16),
-                    itemCount: filtered.length,
-                    separatorBuilder: (_, _) => const SizedBox(height: 10),
-                    itemBuilder: (_, i) {
-                      final slot = filtered[i];
-                      final past = DateTimeHelper.isPastSession(
-                        _selectedDate,
-                        slot.startTime,
-                      );
-                      final canBook = slot.isAvailable && !past;
-
-                      return Card(
-                        child: Padding(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 14,
-                            vertical: 12,
-                          ),
-                          child: Row(
-                            children: [
-                              Expanded(
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Text(
-                                      DateTimeHelper.formatSessionLabel(
-                                        slot.session,
-                                      ),
-                                      style: textTheme.titleSmall?.copyWith(
-                                        fontFeatures: AppTheme.tabularNums,
-                                      ),
-                                    ),
-                                    const SizedBox(height: 6),
-                                    Row(
-                                      children: [
-                                        StatusBadge(
-                                          label: past && slot.isAvailable
-                                              ? 'Terlewat'
-                                              : (slot.isAvailable
-                                                    ? 'Tersedia'
-                                                    : slot.statusLabel),
-                                          code: past && slot.isAvailable
-                                              ? 'SELESAI_LEWAT'
-                                              : slot.statusCode,
-                                        ),
-                                      ],
-                                    ),
-                                    if (!slot.isAvailable &&
-                                        slot.detail.isNotEmpty) ...[
-                                      const SizedBox(height: 6),
-                                      Text(
-                                        slot.detail,
-                                        style: textTheme.labelSmall,
-                                      ),
-                                    ],
-                                  ],
-                                ),
+                    children: [
+                      Card(
+                        clipBehavior: Clip.antiAlias,
+                        child: Column(
+                          children: [
+                            for (int i = 0; i < filtered.length; i++) ...[
+                              if (i > 0) const Divider(indent: 64),
+                              _buildSlotRow(
+                                context,
+                                filtered[i],
+                                textTheme,
                               ),
-                              if (canBook) ...[
-                                const SizedBox(width: 12),
-                                FilledButton(
-                                  onPressed: () {
-                                    Navigator.pop(context);
-                                    widget.onSelectSlot(
-                                      _selectedDate,
-                                      slot.session,
-                                    );
-                                  },
-                                  child: const Text('Pinjam'),
-                                ),
-                              ],
                             ],
-                          ),
+                          ],
                         ),
-                      );
-                    },
+                      ),
+                    ],
                   );
                 },
               ),
@@ -291,6 +244,74 @@ class _RoomSessionSheetBodyState extends State<_RoomSessionSheetBody> {
           ],
         );
       },
+    );
+  }
+
+  Widget _buildSlotRow(
+    BuildContext context,
+    RoomSessionSlot slot,
+    TextTheme textTheme,
+  ) {
+    final past = DateTimeHelper.isPastSession(_selectedDate, slot.startTime);
+    final canBook = slot.isAvailable && !past;
+
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+      child: Row(
+        children: [
+          Container(
+            width: 36,
+            height: 36,
+            decoration: BoxDecoration(
+              color: canBook ? AppTheme.brandSoft : AppTheme.neutralSoft,
+              borderRadius: BorderRadius.circular(8),
+            ),
+            alignment: Alignment.center,
+            child: Icon(
+              Icons.schedule_outlined,
+              size: 18,
+              color: canBook ? AppTheme.brandPrimary : AppTheme.textMuted,
+            ),
+          ),
+          const SizedBox(width: 14),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  DateTimeHelper.formatSessionLabel(slot.session),
+                  style: textTheme.titleSmall?.copyWith(
+                    fontFeatures: AppTheme.tabularNums,
+                  ),
+                ),
+                const SizedBox(height: 6),
+                StatusBadge(
+                  label: past && slot.isAvailable
+                      ? 'Terlewat'
+                      : (slot.isAvailable ? 'Tersedia' : slot.statusLabel),
+                  code: past && slot.isAvailable
+                      ? 'SELESAI_LEWAT'
+                      : slot.statusCode,
+                ),
+                if (!slot.isAvailable && slot.detail.isNotEmpty) ...[
+                  const SizedBox(height: 4),
+                  Text(slot.detail, style: textTheme.labelSmall),
+                ],
+              ],
+            ),
+          ),
+          if (canBook) ...[
+            const SizedBox(width: 10),
+            FilledButton(
+              onPressed: () {
+                Navigator.pop(context);
+                widget.onSelectSlot(_selectedDate, slot.session);
+              },
+              child: const Text('Pinjam'),
+            ),
+          ],
+        ],
+      ),
     );
   }
 }

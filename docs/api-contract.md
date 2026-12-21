@@ -138,7 +138,8 @@ Memanggil `setRoomMaintenance(roomId, reason)` atau `clearRoomMaintenance(roomId
 #### `GET /api/bookings`
 - Peminjam selalu mendapat booking miliknya berdasarkan token.
 - Admin mendapat semua booking; admin dapat memakai `borrowerNip` untuk filter.
-- **Query Params (opsional):** `borrowerNip`, `roomId`, `status`
+- Mode jadwal terpakai harian (`scope=used&date=YYYY-MM-DD`): mengembalikan seluruh jadwal aktif/terjadwal/selesai pada tanggal tersebut (kecuali `DIBATALKAN` dan `DITOLAK`) termasuk `roomName`, `title`, `borrowerName` (Unit), `startTime`, `endTime`, dan `status` — untuk role `PEMINJAM`, `borrowerNip` dan `note` milik pengguna lain disembunyikan.
+- **Query Params (opsional):** `borrowerNip`, `roomId`, `status`, `scope` (`used`), `date` (`YYYY-MM-DD`)
 - **Response `200 OK`:**
   ```json
   {

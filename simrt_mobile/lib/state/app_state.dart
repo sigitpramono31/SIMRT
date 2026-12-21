@@ -22,50 +22,21 @@ class AppState extends ChangeNotifier {
 
   UserModel? currentUser;
   List<BuildingModel> buildings = [];
+  List<String> units = [];
   List<RoomModel> rooms = [];
   List<RoomModel> filteredRooms = [];
   List<BookingModel> bookings = [];
   List<NotificationModel> notifications = [];
+  final Map<String, Map<String, int>> _dailyAvailableCountCache = {};
+  final Map<String, List<BookingModel>> _usedBookingsCache = {};
 
   int get unreadNotificationCount =>
       notifications.where((n) => !n.read).length;
 
-  List<String> get activeBuildingNames {
-    final fromBuildings = buildings
-        .where((b) => b.active)
-        .map((b) => b.name)
-        .toList();
-    if (fromBuildings.isNotEmpty) return fromBuildings;
-    return rooms.map((r) => r.building).toSet().toList()..sort();
-  }
-
-  List<RoomModel> get bookableRooms =>
-      rooms.where((r) => !r.maintenanceMode).toList();
-
-  List<RoomModel> get availableRoomsNow => rooms
-      .where((r) => !r.maintenanceMode && r.statusCode == 'TERSEDIA')
-      .toList();
-
-  int get activeBookingsCount => bookings
-      .where((b) => b.status == 'DISETUJUI' || b.status == 'BERLANGSUNG')
-      .length;
-
-  BookingModel? get ongoingBooking {
-    for (final b in bookings) {
-      if (b.status == 'BERLANGSUNG') return b;
-    }
-    return null;
-  }
-
-  BookingModel? get upcomingBooking {
-    final upcoming = bookings
-        .where((b) => b.status == 'DISETUJUI')
-        .toList()
-      ..sort((a, b) {
-        final cmpDate = a.date.compareTo(b.date);
-        return cmpDate != 0 ? cmpDate : a.startTime.compareTo(b.startTime);
-      });
-    return upcoming.isEmpty ? null : upcoming.first;
+  List<RoomModel> get bookableRooms {
+    final list = rooms.where((r) => !r.maintenanceMode).toList()
+      ..sort((a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()));
+    return list;
   }
 
   Future<void> bootstrap() async {
@@ -151,10 +122,13 @@ class AppState extends ChangeNotifier {
     api.authToken = null;
     currentUser = null;
     buildings = [];
+    units = [];
     rooms = [];
     filteredRooms = [];
     bookings = [];
     notifications = [];
+    _dailyAvailableCountCache.clear();
+    _usedBookingsCache.clear();
     errorMessage = logoutError;
     final prefs = await SharedPreferences.getInstance();
     await prefs.remove(AppConfig.prefUserJson);
@@ -195,11 +169,22 @@ class AppState extends ChangeNotifier {
         // Fallback otomatis memakai daftar gedung dari rooms jika /buildings belum tersedia
       }
 
+      List<String> fetchedUnits = units;
+      try {
+        fetchedUnits = await api.fetchUnits();
+        fetchedUnits.sort((a, b) => a.toLowerCase().compareTo(b.toLowerCase()));
+      } catch (_) {
+        // Fallback aman jika /units belum tersedia di server lama
+      }
+
       buildings = fetchedBuildings;
+      units = fetchedUnits;
       rooms = fetchedRooms;
       filteredRooms = List<RoomModel>.from(fetchedRooms);
       bookings = fetchedBookings;
       notifications = fetchedNotifs;
+      _dailyAvailableCountCache.clear();
+      _usedBookingsCache.clear();
       errorMessage = null;
     } catch (e) {
       if (!silent) {
@@ -247,6 +232,7 @@ class AppState extends ChangeNotifier {
     required String startTime,
     required String endTime,
     required String note,
+    String? unit,
     String urgency = 'RUTIN',
   }) async {
     final user = currentUser;
@@ -265,6 +251,7 @@ class AppState extends ChangeNotifier {
         startTime: startTime,
         endTime: endTime,
         note: note.trim(),
+        unit: unit,
         urgency: urgency,
       );
       await refreshAllData(silent: true);
@@ -307,6 +294,90 @@ class AppState extends ChangeNotifier {
       bookingId,
       borrowerNip: (user != null && !user.isAdmin) ? user.nip : null,
     );
+  }
+
+  /// Mengambil seluruh jadwal terpakai seharian untuk 1 tanggal (tab Terpakai).
+  List<BookingModel>? cachedUsedBookings(String isoDate) =>
+      _usedBookingsCache[isoDate];
+
+  Future<List<BookingModel>> fetchUsedBookingsForDate(
+    String isoDate, {
+    bool forceRefresh = false,
+  }) async {
+    if (!forceRefresh && _usedBookingsCache.containsKey(isoDate)) {
+      return _usedBookingsCache[isoDate]!;
+    }
+    try {
+      final fetched = await api.fetchBookings(scope: 'used', date: isoDate);
+      _usedBookingsCache[isoDate] = fetched;
+      return fetched;
+    } catch (_) {
+      final fallback = bookings
+          .where(
+            (b) =>
+                b.date == isoDate &&
+                b.status != 'DIBATALKAN' &&
+                b.status != 'DITOLAK',
+          )
+          .toList()
+        ..sort((a, b) {
+          final cmp = a.startTime.compareTo(b.startTime);
+          return cmp != 0
+              ? cmp
+              : a.roomName.toLowerCase().compareTo(b.roomName.toLowerCase());
+        });
+      return fallback;
+    }
+  }
+
+  /// Menghitung jumlah sesi tersedia (07:00–16:00) per ruangan pada 1 tanggal.
+  Map<String, int>? cachedDailyAvailableCounts(String isoDate) =>
+      _dailyAvailableCountCache[isoDate];
+
+  Future<Map<String, int>> fetchDailyAvailableCounts(
+    String isoDate, {
+    bool forceRefresh = false,
+  }) async {
+    if (!forceRefresh && _dailyAvailableCountCache.containsKey(isoDate)) {
+      return _dailyAvailableCountCache[isoDate]!;
+    }
+    final parsedDate = DateTimeHelper.parseIsoDate(isoDate);
+    if (parsedDate == null) return const {};
+
+    final upcomingSessions = DateTimeHelper.sessionOptions.where((session) {
+      final (start, _) = DateTimeHelper.splitSession(session);
+      return !DateTimeHelper.isPastSession(parsedDate, start);
+    }).toList();
+
+    final counts = <String, int>{
+      for (final r in rooms) r.id: 0,
+    };
+    if (upcomingSessions.isEmpty) {
+      _dailyAvailableCountCache[isoDate] = counts;
+      return counts;
+    }
+
+    try {
+      final results = await Future.wait(
+        upcomingSessions.map((session) {
+          final (start, end) = DateTimeHelper.splitSession(session);
+          return api.fetchRooms(date: isoDate, start: start, end: end);
+        }),
+      );
+      for (final slotRooms in results) {
+        for (final r in slotRooms) {
+          if (!r.maintenanceMode && r.statusCode == 'TERSEDIA') {
+            counts[r.id] = (counts[r.id] ?? 0) + 1;
+          } else {
+            counts.putIfAbsent(r.id, () => 0);
+          }
+        }
+      }
+      _dailyAvailableCountCache[isoDate] = counts;
+      return counts;
+    } catch (_) {
+      return const {};
+    }
   }
 
   /// Mengecek ketersediaan 9 sesi 1 jam (07:00–16:00) untuk 1 ruangan pada tanggal tertentu.

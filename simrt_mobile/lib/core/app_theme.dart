@@ -1,15 +1,15 @@
 import 'package:flutter/material.dart';
 
 class AppTheme {
-  // Brand tokens (SIMRT Royal Blue — kontras >= 4.5:1 WCAG AA)
-  static const Color brandPrimary = Color(0xFF1859C9);
-  static const Color brandSoft = Color(0xFFEBF3FF);
-  static const Color brandBorder = Color(0xFFD3E4FF);
-  static const Color onBrandMuted = Color(0xFFDBEAFE);
+  // Brand tokens selaras warna biru logo SIMRT (#005090–#0070B0)
+  static const Color brandPrimary = Color(0xFF005A9C);
+  static const Color brandSoft = Color(0xFFEAF4FB);
+  static const Color brandBorder = Color(0xFFC2DDF2);
+  static const Color onBrandMuted = Color(0xFFD4ECFA);
   static const Color onBrandBorder = Color(0x8CFFFFFF);
 
   // Neutral surface & text tokens
-  static const Color surfaceBg = Color(0xFFF8F9FA);
+  static const Color surfaceBg = Color(0xFFF3F5F8);
   static const Color surfaceCard = Color(0xFFFFFFFF);
   static const Color neutralSoft = Color(0xFFF1F5F9);
   static const Color borderColor = Color(0xFFE4E7EC);
@@ -159,7 +159,7 @@ class AppTheme {
         margin: EdgeInsets.zero,
         surfaceTintColor: Colors.transparent,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(10),
+          borderRadius: BorderRadius.circular(12),
           side: const BorderSide(color: borderColor),
         ),
       ),

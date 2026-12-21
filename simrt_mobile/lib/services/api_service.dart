@@ -136,6 +136,20 @@ class ApiService {
     });
   }
 
+  Future<List<String>> fetchUnits() {
+    return _safeCall(() async {
+      final res = await http
+          .get(_uri('/units'), headers: _headers())
+          .timeout(timeout);
+      final env = _decodeEnvelope(res);
+      final list = (env['data'] as List<dynamic>? ?? const []);
+      return list
+          .map((e) => e.toString().trim())
+          .where((e) => e.isNotEmpty)
+          .toList();
+    });
+  }
+
   Future<List<RoomModel>> fetchRooms({
     String? date,
     String? start,
@@ -171,11 +185,15 @@ class ApiService {
     String? borrowerNip,
     String? roomId,
     String? status,
+    String? scope,
+    String? date,
   }) {
     final query = <String, String>{};
     if (borrowerNip != null) query['borrowerNip'] = borrowerNip;
     if (roomId != null) query['roomId'] = roomId;
     if (status != null) query['status'] = status;
+    if (scope != null) query['scope'] = scope;
+    if (date != null) query['date'] = date;
 
     return _safeCall(() async {
       final res = await http
@@ -202,25 +220,30 @@ class ApiService {
     required String startTime,
     required String endTime,
     required String note,
+    String? unit,
     String urgency = 'RUTIN',
   }) {
+    final payload = <String, dynamic>{
+      'roomId': roomId,
+      'borrowerNip': borrowerNip,
+      'borrowerName': borrowerName,
+      'actorRole': actorRole,
+      'title': title,
+      'date': date,
+      'startTime': startTime,
+      'endTime': endTime,
+      'urgency': urgency,
+      'note': note,
+    };
+    if (unit != null && unit.trim().isNotEmpty) {
+      payload['unit'] = unit.trim();
+    }
     return _safeCall(() async {
       final res = await http
           .post(
             _uri('/bookings'),
             headers: _headers(json: true),
-            body: jsonEncode({
-              'roomId': roomId,
-              'borrowerNip': borrowerNip,
-              'borrowerName': borrowerName,
-              'actorRole': actorRole,
-              'title': title,
-              'date': date,
-              'startTime': startTime,
-              'endTime': endTime,
-              'urgency': urgency,
-              'note': note,
-            }),
+            body: jsonEncode(payload),
           )
           .timeout(timeout);
       final env = _decodeEnvelope(res);

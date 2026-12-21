@@ -219,6 +219,47 @@ public class ApiServlet extends HttpServlet {
     private void getBookings(HttpServletRequest request, HttpServletResponse response, UserItem user)
             throws ApiException, IOException {
         requireDatabase();
+        String scope = request.getParameter("scope");
+        String dateParam = request.getParameter("date");
+        if ("used".equalsIgnoreCase(scope)) {
+            LocalDate targetDate = parseDate(dateParam,
+                LocalDate.now(APP_ZONE).format(DateTimeFormatter.ISO_LOCAL_DATE));
+            String isoDate = targetDate.toString();
+            String roomId = request.getParameter("roomId");
+            boolean isAdmin = "ADMIN".equalsIgnoreCase(user.getRole());
+            List<Map<String, Object>> used = new ArrayList<>();
+            for (BookingItem b : store.getAllBookings()) {
+                if (!isoDate.equals(b.getDate())) continue;
+                if ("DIBATALKAN".equalsIgnoreCase(b.getStatus())
+                        || "DITOLAK".equalsIgnoreCase(b.getStatus())) continue;
+                if (roomId != null && !roomId.equals(b.getRoomId())) continue;
+                boolean owned = user.getNip() != null && user.getNip().equals(b.getBorrowerNip());
+                Map<String, Object> item = new LinkedHashMap<>();
+                item.put("id", b.getId());
+                item.put("roomId", b.getRoomId());
+                item.put("roomName", b.getRoomName());
+                item.put("borrowerNip", (isAdmin || owned) ? b.getBorrowerNip() : "");
+                item.put("borrowerName", b.getBorrowerName());
+                item.put("title", b.getTitle());
+                item.put("date", b.getDate());
+                item.put("startTime", b.getStartTime());
+                item.put("endTime", b.getEndTime());
+                item.put("urgency", b.getUrgency());
+                item.put("status", b.getStatus());
+                item.put("note", (isAdmin || owned) ? b.getNote() : "");
+                used.add(item);
+            }
+            used.sort((a, b) -> {
+                int cmpTime = String.valueOf(a.get("startTime"))
+                    .compareTo(String.valueOf(b.get("startTime")));
+                if (cmpTime != 0) return cmpTime;
+                return String.valueOf(a.get("roomName"))
+                    .compareToIgnoreCase(String.valueOf(b.get("roomName")));
+            });
+            write(response, HttpServletResponse.SC_OK, true, "OK", used);
+            return;
+        }
+
         List<BookingItem> bookings = "ADMIN".equalsIgnoreCase(user.getRole())
             ? store.getAllBookings()
             : store.getBookingsByBorrowerNip(user.getNip());
