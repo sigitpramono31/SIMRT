@@ -8,8 +8,8 @@
             </n:div>
             <n:div class="simrt-desktop-stats">
                 <div visible="@load(vm.peminjamRoomTab eq 'avail')" sclass="simrt-stat-pill">
-                    <n:span>Tersedia:</n:span>
-                    <n:strong><label value="@load(vm.availableRoomsNow.size())" /></n:strong>
+                    <n:span>Ruangan:</n:span>
+                    <n:strong><label value="@load(vm.sortedFilteredRooms.size())" /></n:strong>
                 </div>
                 <div visible="@load(vm.peminjamRoomTab eq 'used')" sclass="simrt-stat-pill">
                     <n:span>Terpakai:</n:span>
@@ -30,7 +30,7 @@
             </div>
         </n:div>
 
-        <!-- Filter Bar Kompak -->
+        <!-- Filter Bar Kompak (Search + Cari menyatu, Reset di ujung kanan) -->
         <n:div class="simrt-filter-card" style="padding:10px 14px;">
             <n:div class="simrt-filter-grid" style="align-items:center;">
                 <n:div class="simrt-col-search">
@@ -38,22 +38,27 @@
                         <n:svg class="simrt-search-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
                             <n:circle cx="11" cy="11" r="8"/><n:path d="m21 21-4.3-4.3"/>
                         </n:svg>
-                        <textbox value="@bind(vm.roomSearchQuery)" instant="true" width="100%"
+                        <textbox value="@bind(vm.roomSearchQuery)" width="100%"
                                  sclass="simrt-search-input"
                                  placeholder="Cari ruangan atau lokasi..."
-                                 onChange="@command('refreshRooms')" />
+                                 onOK="@command('applyRoomFilters')" />
+                        <button label="Cari" onClick="@command('applyRoomFilters')" sclass="simrt-btn-primary simrt-search-btn" />
                     </n:div>
                 </n:div>
                 <n:div class="simrt-col-date">
                     <datebox value="@bind(vm.filterDate)" format="dd/MM/yyyy" width="100%"
-                             onChange="@command('refreshRooms')" />
+                             onChange="@command('applyRoomFilters')"
+                             onOK="@command('applyRoomFilters')" />
                 </n:div>
                 <n:div class="simrt-col-room">
-                    <combobox readonly="true" width="100%" value="Semua Ruangan"
-                              onSelect="@command('selectFilterRoom', roomId=self.selectedItem.value)">
+                    <combobox readonly="true" width="100%" value="@load(vm.filterRoomLabel)"
+                              onSelect="@command('selectFilterRoom', roomId=self.selectedItem.value, label=self.selectedItem.label)">
                         <comboitem label="Semua Ruangan" value="ALL" />
                         <comboitem forEach="${vm.bookableRooms}" label="${each.name}" value="${each.id}" />
                     </combobox>
+                </n:div>
+                <n:div class="simrt-col-actions">
+                    <button label="↻ Reset" onClick="@command('resetRoomFilters')" sclass="simrt-btn-outline simrt-reset-btn" />
                 </n:div>
             </n:div>
         </n:div>
@@ -62,6 +67,9 @@
         <div visible="@load(vm.peminjamRoomTab eq 'avail')">
             <!-- Mobile Cards (< 768px) -->
             <div sclass="simrt-mobile-only">
+                <div visible="@load(empty vm.sortedFilteredRooms)" sclass="simrt-room-card" style="text-align:center; padding:24px 16px; color:#64748b; font-size:13px;">
+                    Tidak ada ruangan tersedia.
+                </div>
                 <div children="@load(vm.sortedFilteredRooms)" sclass="card-stack">
                     <template name="children" var="r">
                         <n:article class="simrt-room-card">
@@ -125,6 +133,9 @@
         <div visible="@load(vm.peminjamRoomTab eq 'used')">
             <!-- Mobile Cards (< 768px) -->
             <div sclass="simrt-mobile-only">
+                <div visible="@load(empty vm.usedBookingsForFilterDate)" sclass="simrt-room-card" style="text-align:center; padding:24px 16px; color:#64748b; font-size:13px;">
+                    Belum ada ruangan terpakai pada tanggal ini.
+                </div>
                 <div children="@load(vm.usedBookingsForFilterDate)" sclass="card-stack">
                     <template name="children" var="b">
                         <n:article class="simrt-room-card">

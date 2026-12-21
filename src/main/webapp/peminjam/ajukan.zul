@@ -1,95 +1,137 @@
 <zk xmlns:n="native">
-    <div sclass="simrs-preview-wrap pull-refresh-disabled">
-        <n:div class="simrs-form-box">
-            <n:div class="simrs-form-grid">
-                <n:span class="simrs-form-label">Ruangan <n:span class="required-mark">*</n:span></n:span>
+    <div sclass="simrt-peminjam-app pull-refresh-disabled" style="min-height:auto; padding-bottom:0; background:transparent;">
+        <n:div class="simrt-form-container">
+            <!-- Header Halaman -->
+            <n:div class="simrt-page-head">
                 <n:div>
-                    <combobox model="@load(vm.bookableRooms)" selectedItem="@bind(vm.selectedFormRoom)"
-                              onSelect="@command('clearFormError', field='room')" readonly="true" width="100%"
-                              placeholder="Pilih ruangan...">
-                        <template name="model" var="r">
-                            <comboitem label="@load(r.name)"
-                                       description="@load(r.location.concat(' (Kapasitas ').concat(r.capacity.toString()).concat(' org)'))" />
-                        </template>
-                    </combobox>
-                    <div visible="@load(vm.roomFieldError)" sclass="form-field-error"><label value="@load(vm.formErrorMessage)" /></div>
+                    <n:h1 class="simrt-page-title">Ajukan Peminjaman</n:h1>
+                    <n:p class="simrt-page-sub">Lengkapi detail ruangan, tanggal, sesi, dan keperluan kegiatan</n:p>
                 </n:div>
+                <button label="← Kembali" onClick="@command('switchMenu', menu='ruangan')" sclass="simrt-btn-outline" />
+            </n:div>
 
-                <n:span class="simrs-form-label">Tanggal <n:span class="required-mark">*</n:span></n:span>
-                <n:div>
-                    <datebox value="@bind(vm.formDate)" format="dd/MM/yyyy" width="100%" placeholder="Pilih tanggal"
-                             onChange="@command('clearFormError', field='date')" />
-                    <div visible="@load(vm.dateFieldError)" sclass="form-field-error"><label value="@load(vm.formErrorMessage)" /></div>
-                </n:div>
-
-                <n:span class="simrs-form-label">Pilih Sesi <n:span class="required-mark">*</n:span></n:span>
-                <n:div>
-                    <n:div class="form-grid form-grid-2">
-                        <combobox model="@load(vm.availableStartSessions)" selectedItem="@bind(vm.selectedFormSession)"
-                                  readonly="true" width="100%" placeholder="Sesi mulai..."
-                                  onSelect="@command('clearFormError', field='start')">
-                            <template name="model" var="sessionOption">
-                                <comboitem label="@load(sessionOption)" value="@load(sessionOption)" />
+            <!-- Kartu Form Pengajuan -->
+            <n:div class="simrt-room-card simrt-form-card">
+                <n:div class="simrt-form-grid">
+                    <!-- Ruangan -->
+                    <n:div class="simrt-form-field">
+                        <n:label class="simrt-form-label">Ruangan <n:span class="required-mark">*</n:span></n:label>
+                        <combobox model="@load(vm.bookableRooms)" selectedItem="@bind(vm.selectedFormRoom)"
+                                  onSelect="@command('clearFormError', field='room')" readonly="true" width="100%"
+                                  placeholder="Pilih ruangan...">
+                            <template name="model" var="r">
+                                <comboitem label="@load(r.name)"
+                                           description="@load(r.location.concat(' (Kapasitas ').concat(r.capacity.toString()).concat(' org)'))" />
                             </template>
                         </combobox>
-                        <combobox model="@load(vm.availableEndSessions)" selectedItem="@bind(vm.selectedFormEndSession)"
-                                  readonly="true" width="100%" placeholder="Sesi selesai (opsional)..."
-                                  onSelect="@command('clearFormError', field='end')">
-                            <template name="model" var="sessionOption">
-                                <comboitem label="@load(sessionOption)" value="@load(sessionOption)" />
+                        <div visible="@load(vm.roomFieldError)" sclass="form-field-error">
+                            <label value="@load(vm.formErrorMessage)" />
+                        </div>
+                    </n:div>
+
+                    <!-- Tanggal -->
+                    <n:div class="simrt-form-field">
+                        <n:label class="simrt-form-label">Tanggal <n:span class="required-mark">*</n:span></n:label>
+                        <datebox value="@bind(vm.formDate)" format="dd/MM/yyyy" width="100%" placeholder="Pilih tanggal"
+                                 onChange="@command('clearFormError', field='date')" />
+                        <div visible="@load(vm.dateFieldError)" sclass="form-field-error">
+                            <label value="@load(vm.formErrorMessage)" />
+                        </div>
+                    </n:div>
+
+                    <!-- Pilih Sesi -->
+                    <n:div class="simrt-form-field">
+                        <n:label class="simrt-form-label">Pilih Sesi <n:span class="required-mark">*</n:span></n:label>
+                        <n:div class="simrt-session-pair">
+                            <combobox model="@load(vm.availableStartSessions)" selectedItem="@bind(vm.selectedFormSession)"
+                                      readonly="true" width="100%" placeholder="Sesi mulai..."
+                                      onSelect="@command('clearFormError', field='start')">
+                                <template name="model" var="sessionOption">
+                                    <comboitem label="@load(sessionOption)" value="@load(sessionOption)" />
+                                </template>
+                            </combobox>
+                            <combobox model="@load(vm.availableEndSessions)" selectedItem="@bind(vm.selectedFormEndSession)"
+                                      readonly="true" width="100%" placeholder="Sesi selesai (opsional)..."
+                                      onSelect="@command('clearFormError', field='end')">
+                                <template name="model" var="sessionOption">
+                                    <comboitem label="@load(sessionOption)" value="@load(sessionOption)" />
+                                </template>
+                            </combobox>
+                        </n:div>
+                        <div visible="@load(vm.timeFieldError)" sclass="form-field-error">
+                            <label value="@load(vm.formErrorMessage)" />
+                        </div>
+                    </n:div>
+
+                    <!-- Unit -->
+                    <n:div class="simrt-form-field">
+                        <n:label class="simrt-form-label">Unit</n:label>
+                        <combobox model="@load(vm.unitOptions)" selectedItem="@bind(vm.selectedFormUnit)"
+                                  readonly="true" width="100%" placeholder="Pilih unit...">
+                            <template name="model" var="u">
+                                <comboitem label="@load(u)" value="@load(u)" />
                             </template>
                         </combobox>
                     </n:div>
-                    <div visible="@load(vm.timeFieldError)" sclass="form-field-error"><label value="@load(vm.formErrorMessage)" /></div>
+
+                    <!-- Nama Kegiatan -->
+                    <n:div class="simrt-form-field">
+                        <n:label class="simrt-form-label">Nama Kegiatan <n:span class="required-mark">*</n:span></n:label>
+                        <textbox value="@bind(vm.formTitle)" width="100%" placeholder="Contoh: Rapat Koordinasi Unit"
+                                 onChange="@command('clearFormError', field='title')" />
+                        <div visible="@load(vm.titleFieldError)" sclass="form-field-error">
+                            <label value="@load(vm.formErrorMessage)" />
+                        </div>
+                    </n:div>
+
+                    <!-- Keterangan / Keperluan -->
+                    <n:div class="simrt-form-field">
+                        <n:label class="simrt-form-label">Keterangan / Keperluan <n:span class="required-mark">*</n:span></n:label>
+                        <textbox rows="3" value="@bind(vm.formNote)" width="100%"
+                                 placeholder="Jelaskan keperluan peminjaman"
+                                 onChange="@command('clearFormError', field='note')" />
+                        <div visible="@load(vm.noteFieldError)" sclass="form-field-error">
+                            <label value="@load(vm.formErrorMessage)" />
+                        </div>
+                    </n:div>
                 </n:div>
 
-                <n:span class="simrs-form-label">Unit</n:span>
-                <n:div>
-                    <combobox model="@load(vm.unitOptions)" selectedItem="@bind(vm.selectedFormUnit)"
-                              readonly="true" width="100%" placeholder="Pilih unit...">
-                        <template name="model" var="u">
-                            <comboitem label="@load(u)" value="@load(u)" />
-                        </template>
-                    </combobox>
+                <!-- Aksi Form -->
+                <n:div class="simrt-form-actions">
+                    <button label="Batal" onClick="@command('switchMenu', menu='ruangan')" sclass="simrt-btn-outline" />
+                    <button label="Jadwalkan Peminjaman" onClick="@command('requestSubmitBooking')" sclass="simrt-btn-primary simrt-btn-submit" />
                 </n:div>
-
-                <n:span class="simrs-form-label">Nama Kegiatan <n:span class="required-mark">*</n:span></n:span>
-                <n:div>
-                    <textbox value="@bind(vm.formTitle)" width="100%" placeholder="Contoh: Rapat Koordinasi Unit"
-                             onChange="@command('clearFormError', field='title')" />
-                    <div visible="@load(vm.titleFieldError)" sclass="form-field-error"><label value="@load(vm.formErrorMessage)" /></div>
-                </n:div>
-
-                <n:span class="simrs-form-label" style="align-self:start; padding-top:6px;">Keterangan / Keperluan <n:span class="required-mark">*</n:span></n:span>
-                <n:div>
-                    <textbox rows="3" value="@bind(vm.formNote)" width="100%"
-                             placeholder="Jelaskan keperluan peminjaman"
-                             onChange="@command('clearFormError', field='note')" />
-                    <div visible="@load(vm.noteFieldError)" sclass="form-field-error"><label value="@load(vm.formErrorMessage)" /></div>
-                </n:div>
-            </n:div>
-            <n:div style="margin-top:16px;">
-                <button label="Jadwalkan Peminjaman" onClick="@command('requestSubmitBooking')" sclass="btn btn-primary btn-block" />
             </n:div>
         </n:div>
 
         <!-- Pop-up Konfirmasi Peminjaman -->
         <div visible="@load(vm.bookingConfirmModalOpen)" sclass="modal-backdrop">
-            <n:div class="modal-panel modal-panel-sm" role="dialog" aria-modal="true" aria-label="Konfirmasi Peminjaman">
-                <n:div class="modal-header">
-                    <n:h3 style="margin:0; font-size:17px; font-weight:700;">Konfirmasi Peminjaman</n:h3>
+            <n:div class="modal-panel modal-panel-sm" role="dialog" aria-modal="true" aria-label="Konfirmasi Peminjaman"
+                   style="overflow:hidden; border-radius:18px; padding:0;">
+                <n:div class="simrt-session-modal-head">
+                    <n:h3 class="simrt-session-modal-title">Konfirmasi Peminjaman</n:h3>
+                    <button label="✕" onClick="@command('closeBookingConfirmModal')" sclass="simrt-session-close-btn" />
                 </n:div>
-                <n:div class="modal-body" style="padding:16px 20px; font-size:14px;">
-                    <n:p style="margin:0 0 10px; font-weight:600; color:#17283d;">Pastikan data peminjaman sudah benar sebelum dijadwalkan:</n:p>
-                    <n:div style="display:grid; gap:6px; color:#41556b;">
-                        <n:div>Ruangan: <n:strong><label value="@load(vm.selectedFormRoom.name)" /></n:strong></n:div>
-                        <n:div>Kegiatan: <n:strong><label value="@load(vm.formTitle)" /></n:strong></n:div>
-                        <div visible="@load(not empty vm.selectedFormUnit)">Unit: <n:strong><label value="@load(vm.selectedFormUnit)" /></n:strong></div>
+                <n:div style="padding:18px 20px; font-size:14px;">
+                    <n:p style="margin:0 0 12px; font-weight:600; color:#102a3c;">Pastikan data peminjaman sudah benar sebelum dijadwalkan:</n:p>
+                    <n:div class="simrt-confirm-summary">
+                        <n:div>
+                            <n:span>Ruangan</n:span>
+                            <n:strong><label value="@load(vm.selectedFormRoom.name)" /></n:strong>
+                        </n:div>
+                        <n:div>
+                            <n:span>Kegiatan</n:span>
+                            <n:strong><label value="@load(vm.formTitle)" /></n:strong>
+                        </n:div>
+                        <div visible="@load(not empty vm.selectedFormUnit)" sclass="simrt-confirm-row">
+                            <n:span>Unit</n:span>
+                            <n:strong><label value="@load(vm.selectedFormUnit)" /></n:strong>
+                        </div>
                     </n:div>
                 </n:div>
-                <n:div class="modal-footer">
-                    <button label="Batal" onClick="@command('closeBookingConfirmModal')" sclass="btn btn-secondary" />
-                    <button label="Ya, Jadwalkan" onClick="@command('submitBooking')" sclass="btn btn-primary" />
+                <n:div class="simrt-session-modal-foot">
+                    <button label="Batal" onClick="@command('closeBookingConfirmModal')" sclass="simrt-btn-outline" />
+                    <button label="Ya, Jadwalkan" onClick="@command('submitBooking')" sclass="simrt-btn-primary" />
                 </n:div>
             </n:div>
         </div>

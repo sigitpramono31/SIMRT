@@ -3,14 +3,24 @@
     <div sclass="simrt-peminjam-app" style="min-height:auto; padding-bottom:0; background:transparent;">
         <!-- Header -->
         <n:div class="simrt-page-head">
-            <n:h1 class="simrt-page-title">Peminjaman Saya</n:h1>
-            <button label="+ Pinjam Ruangan" onClick="@command('switchMenu', menu='ruangan')" sclass="simrt-btn-primary" />
+            <n:div>
+                <n:h1 class="simrt-page-title">Peminjaman Saya</n:h1>
+                <n:p class="simrt-page-sub">Jadwal peminjaman ruangan aktif Anda</n:p>
+            </n:div>
+            <n:div style="display:flex; align-items:center; gap:10px;">
+                <div sclass="simrt-stat-pill">
+                    <n:span>Aktif:</n:span>
+                    <n:strong><label value="@load(vm.filteredMyBookings.size())" /></n:strong>
+                </div>
+                <button label="+ Pinjam Ruangan" onClick="@command('switchMenu', menu='ruangan')" sclass="simrt-btn-primary" />
+            </n:div>
         </n:div>
 
         <!-- Empty State -->
         <div visible="@load(empty vm.filteredMyBookings)" sclass="simrt-room-card" style="text-align:center; padding:32px;">
-            <n:p style="margin:0; font-size:14px; font-weight:600; color:#17283d;">Belum ada jadwal peminjaman aktif.</n:p>
-            <n:div style="margin-top:12px;">
+            <n:p style="margin:0; font-size:14px; font-weight:600; color:#102a3c;">Belum ada jadwal peminjaman aktif.</n:p>
+            <n:p style="margin:4px 0 0; font-size:12px; color:#4b6570;">Pilih ruangan yang tersedia untuk membuat peminjaman baru.</n:p>
+            <n:div style="margin-top:14px;">
                 <button label="Pilih Ruangan" onClick="@command('switchMenu', menu='ruangan')" sclass="simrt-btn-primary" />
             </n:div>
         </div>
@@ -20,15 +30,25 @@
             <template name="children" var="b">
                 <n:div class="simrt-room-card" style="padding:18px; justify-content:space-between; gap:14px;">
                     <n:div>
-                        <n:span class="simrt-badge-blue"><label value="@load(b.statusDisplay)" /></n:span>
-                        <n:h3 style="margin:10px 0 0; font-size:16px; font-weight:700; color:#17283d;"><label value="@load(b.title)" /></n:h3>
-                        <n:p style="margin:4px 0 0; font-size:14px; font-weight:600; color:#1959bd;"><label value="@load(b.roomName)" /></n:p>
-                        <n:div style="margin-top:8px; font-size:12px; color:#66778a; line-height:1.5;">
-                            <n:div><label value="@load(b.date)" /></n:div>
-                            <n:div>Pukul <label value="@load(b.startTime)" /> - <label value="@load(b.endTime)" /> WIB</n:div>
+                        <span sclass="@load(b.status eq 'BERLANGSUNG' ? 'simrt-badge-green' : 'simrt-badge-blue')">
+                            <label value="@load(b.statusDisplay)" />
+                        </span>
+                        <n:h3 style="margin:10px 0 0; font-size:16px; font-weight:700; color:#102a3c;">
+                            <label value="@load(b.title)" />
+                        </n:h3>
+                        <n:p style="margin:4px 0 0; font-size:14px; font-weight:700; color:#1682ab;">
+                            <label value="@load(b.roomName)" />
+                        </n:p>
+                        <n:div class="simrt-nearest-box" style="margin-top:12px; flex-wrap:wrap; gap:6px;">
+                            <n:span style="font-size:12px; font-weight:600; color:#4b6570;">
+                                <label value="@load(b.date)" />
+                            </n:span>
+                            <n:span style="font-size:12px; font-weight:700; color:#102a3c;">
+                                Pukul <label value="@load(b.startTime)" /> - <label value="@load(b.endTime)" /> WIB
+                            </n:span>
                         </n:div>
                     </n:div>
-                    <n:div style="padding-top:12px; border-top:1px solid #e8edf2; display:flex; justify-content:flex-end; gap:8px;">
+                    <n:div style="padding-top:12px; border-top:1px solid #dcebf3; display:flex; justify-content:flex-end; gap:8px;">
                         <button label="Riwayat Status" onClick="@command('openBookingHistory', booking=b)" sclass="simrt-btn-outline" />
                         <button label="Batalkan" onClick="@command('cancelBooking', booking=b)" sclass="simrt-btn-danger-outline" />
                     </n:div>

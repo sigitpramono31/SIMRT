@@ -48,11 +48,14 @@
   src: url('../fonts/plus-jakarta-sans-800.woff2') format('woff2');
 }
 
-/* Override app-shell sidebar offset for Peminjam */
+/* =========================================================
+   SIMRT Modern — Medical Cerulean / Cyan-Blue Theme (Local)
+   ========================================================= */
 .simrt-peminjam-shell {
   display: block !important;
   padding-left: 0 !important;
-  background-color: #f3f7fa !important;
+  background: linear-gradient(180deg, #e6f1f7 0%, #f3f7fa 45%, #edf4f8 100%) !important;
+  color: #102a3c !important;
 }
 
 .simrt-peminjam-shell .main-container {
@@ -65,17 +68,16 @@
 
 @media (min-width: 640px) {
   .simrt-peminjam-shell .main-container {
-    padding: 24px 32px 96px !important;
+    padding: 24px 32px 104px !important;
   }
 }
 
-/* SIMRT Modern Peminjam UI — 100% Local Assets (Offline/Intranet) */
 .simrt-peminjam-app {
   min-height: 100vh;
   display: flex;
   flex-direction: column;
-  background-color: #f3f7fa;
-  color: #17283d;
+  background: transparent;
+  color: #102a3c;
   font-family: 'Inter', 'Segoe UI', Arial, sans-serif;
   padding-bottom: 96px;
   -webkit-tap-highlight-color: transparent;
@@ -88,21 +90,21 @@
   font-family: 'Plus Jakarta Sans', 'Inter', 'Segoe UI', Arial, sans-serif;
 }
 
-/* Sticky Top Header */
+/* Top Header — Medical Cerulean / Cyan-Blue */
 .simrt-peminjam-header {
   position: sticky;
   top: 0;
   z-index: 30;
-  background: rgba(255, 255, 255, 0.96);
-  backdrop-filter: blur(8px);
-  border-bottom: 1px solid #dce4ec;
+  background: linear-gradient(90deg, #1682ab 0%, #229ec4 100%) !important;
+  border-bottom: 1px solid #126d90 !important;
+  box-shadow: 0 3px 12px rgba(22, 130, 171, 0.2) !important;
 }
 
 .simrt-peminjam-header-inner {
   max-width: 100%;
   margin: 0 auto;
   padding: 0 16px;
-  height: 56px;
+  height: 58px;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -125,22 +127,71 @@
 .simrt-brand-logo {
   width: 36px;
   height: 36px;
-  border-radius: 12px;
-  background: linear-gradient(135deg, #1958bd, #159b83);
-  color: #ffffff;
+  border-radius: 11px;
+  background: #ffffff;
+  color: #1682ab;
   font-weight: 800;
   font-size: 16px;
   display: flex;
   align-items: center;
   justify-content: center;
-  box-shadow: 0 1px 2px rgba(23, 40, 61, 0.08);
+  box-shadow: 0 2px 6px rgba(16, 42, 60, 0.14);
 }
 
 .simrt-brand-title {
-  font-weight: 700;
+  font-weight: 800;
   font-size: 17px;
-  color: #17283d;
-  letter-spacing: -0.01em;
+  color: #ffffff;
+  letter-spacing: 0.01em;
+}
+
+/* Desktop Center Nav */
+.simrt-top-nav {
+  display: none !important;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+
+.simrt-mobile-only-nav {
+  display: block;
+}
+
+@media (min-width: 768px) {
+  .simrt-top-nav {
+    display: inline-flex !important;
+  }
+  .simrt-mobile-only-nav {
+    display: none !important;
+  }
+}
+
+.simrt-top-nav-item {
+  padding: 7px 14px;
+  border-radius: 10px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  font-weight: 600;
+  color: rgba(255, 255, 255, 0.88);
+  border: 1px solid transparent;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: all 0.18s ease;
+}
+
+.simrt-top-nav-item:hover {
+  background-color: rgba(255, 255, 255, 0.14);
+  color: #ffffff;
+}
+
+.simrt-top-nav-item-active {
+  background-color: rgba(255, 255, 255, 0.22);
+  color: #ffffff;
+  border-color: rgba(255, 255, 255, 0.36);
+  font-weight: 700;
+  box-shadow: 0 1px 4px rgba(16, 42, 60, 0.1);
 }
 
 .simrt-header-actions {
@@ -153,7 +204,7 @@
   position: relative;
   padding: 10px;
   border-radius: 12px;
-  color: #41556b;
+  color: #ffffff;
   cursor: pointer;
   display: inline-flex;
   align-items: center;
@@ -162,7 +213,7 @@
 }
 
 .simrt-notif-btn:hover {
-  background-color: #edf3f9;
+  background-color: rgba(255, 255, 255, 0.16);
 }
 
 .simrt-notif-dot {
@@ -172,23 +223,30 @@
   width: 8px;
   height: 8px;
   border-radius: 9999px;
-  background-color: #d97706;
-  border: 2px solid #ffffff;
+  background-color: #fbbf24;
+  border: 2px solid #1682ab;
 }
 
 .simrt-user-pill {
   display: flex;
   align-items: center;
   gap: 10px;
-  padding-left: 10px;
-  border-left: 1px solid #dce4ec;
+  background-color: rgba(255, 255, 255, 0.16);
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  border-radius: 9999px;
+  padding: 4px 6px 4px 12px;
   cursor: pointer;
+  transition: background-color 0.15s ease;
+}
+
+.simrt-user-pill:hover {
+  background-color: rgba(255, 255, 255, 0.24);
 }
 
 .simrt-user-name {
   font-size: 14px;
   font-weight: 600;
-  color: #17283d;
+  color: #ffffff;
   display: none;
 }
 
@@ -199,13 +257,13 @@
 }
 
 .simrt-user-avatar {
-  width: 36px;
-  height: 36px;
+  width: 34px;
+  height: 34px;
   border-radius: 9999px;
-  background-color: #eaf2fd;
-  color: #1959bd;
-  border: 1px solid #cddff6;
-  font-weight: 700;
+  background-color: #ffffff;
+  color: #1682ab;
+  border: 1px solid rgba(255, 255, 255, 0.9);
+  font-weight: 800;
   font-size: 13px;
   display: flex;
   align-items: center;
@@ -232,15 +290,15 @@
   margin-bottom: 16px;
   padding: 12px 16px;
   border-radius: 12px;
-  background-color: #e5f7ef;
-  border: 1px solid #b9ead8;
-  color: #157451;
+  background-color: #e6f7f1;
+  border: 1px solid #99e2c7;
+  color: #065f46;
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 12px;
   font-size: 14px;
-  font-weight: 500;
+  font-weight: 600;
 }
 
 /* Page Header & Quick Stats */
@@ -254,22 +312,17 @@
 
 .simrt-page-title {
   margin: 0;
-  font-size: 20px;
-  font-weight: 700;
-  color: #17283d;
-  letter-spacing: -0.01em;
-}
-
-@media (min-width: 640px) {
-  .simrt-page-title {
-    font-size: 24px;
-  }
+  font-size: clamp(1.25rem, 1.1rem + 0.8vw, 1.55rem);
+  font-weight: 800;
+  color: #102a3c;
+  letter-spacing: -0.015em;
 }
 
 .simrt-page-sub {
   margin: 2px 0 0;
-  font-size: 13px;
-  color: #66778a;
+  font-size: clamp(0.78rem, 0.74rem + 0.2vw, 0.875rem);
+  color: #4b6570;
+  font-weight: 500;
 }
 
 .simrt-desktop-stats {
@@ -285,25 +338,27 @@
 }
 
 .simrt-stat-pill {
-  padding: 6px 12px;
-  border-radius: 12px;
+  padding: 6px 14px;
+  border-radius: 9999px;
   background: #ffffff;
-  border: 1px solid #dce4ec;
+  border: 1px solid #c5dde9;
   font-size: 12px;
-  color: #41556b;
+  font-weight: 600;
+  color: #134e6a;
   display: inline-flex;
   align-items: center;
   gap: 6px;
+  box-shadow: 0 1px 4px rgba(16, 42, 60, 0.05);
 }
 
 .simrt-stat-pill-action {
   padding: 6px 12px;
-  border-radius: 12px;
-  background: #eaf2fd;
-  border: 1px solid #cddff6;
-  color: #1959bd;
+  border-radius: 9999px;
+  background: #e5f3f9;
+  border: 1px solid #a9d4e6;
+  color: #14749a;
   font-size: 12px;
-  font-weight: 600;
+  font-weight: 700;
   cursor: pointer;
 }
 
@@ -311,10 +366,10 @@
 .simrt-subtabs {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  background-color: #e5edf5;
+  background-color: #dcebf3;
   padding: 4px;
   border-radius: 12px;
-  border: 1px solid #dce4ec;
+  border: 1px solid #c5dde9;
   margin-bottom: 14px;
 }
 
@@ -327,99 +382,260 @@
 }
 
 .simrt-subtab-btn {
-  padding: 8px 16px;
-  border-radius: 8px;
-  font-size: 13px;
+  padding: clamp(7px, 1.2vw, 9px) clamp(14px, 2vw, 18px);
+  border-radius: 9px;
+  font-size: clamp(0.78rem, 0.74rem + 0.2vw, 0.875rem);
   font-weight: 600;
-  color: #41556b;
+  color: #365663;
   background: transparent;
-  border: none;
+  border: 1px solid transparent;
   cursor: pointer;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 8px;
+  transition: all 0.18s ease !important;
 }
 
 .simrt-subtab-btn-active {
-  background: #ffffff;
-  color: #1959bd;
+  background-color: #ffffff !important;
+  color: #14749a !important;
+  border-color: #a9d4e6 !important;
   font-weight: 700;
-  box-shadow: 0 1px 2px rgba(23, 40, 61, 0.06);
+  box-shadow: 0 2px 6px rgba(22, 130, 171, 0.12) !important;
 }
 
+/* Semantic Status Badges */
 .simrt-badge-green {
-  padding: 2px 8px;
+  padding: 3px 10px;
   border-radius: 9999px;
   font-size: 11px;
   font-weight: 700;
-  background-color: #e5f7ef;
-  color: #167957;
-  border: 1px solid #b9ead8;
+  background-color: #e6f7f0 !important;
+  color: #066f51 !important;
+  border: 1px solid #9be0c6 !important;
+}
+
+.simrt-badge-amber {
+  padding: 3px 10px;
+  border-radius: 9999px;
+  font-size: 11px;
+  font-weight: 700;
+  background-color: #fff7e6 !important;
+  color: #a85a08 !important;
+  border: 1px solid #f6cf8a !important;
 }
 
 .simrt-badge-orange {
-  padding: 2px 8px;
+  padding: 3px 10px;
   border-radius: 9999px;
   font-size: 11px;
   font-weight: 700;
-  background-color: #fff0de;
-  color: #a36217;
-  border: 1px solid #f1d4b1;
+  background-color: #fef0f0 !important;
+  color: #b4232c !important;
+  border: 1px solid #f6b8bc !important;
 }
 
 .simrt-badge-blue {
-  padding: 2px 8px;
+  padding: 3px 10px;
   border-radius: 9999px;
   font-size: 11px;
   font-weight: 700;
-  background-color: #eaf2fd;
-  color: #1959bd;
-  border: 1px solid #cddff6;
+  background-color: #e5f3f7;
+  color: #0e6378;
+  border: 1px solid #a8d8e6;
 }
 
-/* Compact Filter Bar */
+/* Floating Cards */
+.simrt-filter-card,
+.simrt-table-card,
+.simrt-room-card {
+  background-color: #ffffff !important;
+  border: 1px solid #d3e2e8 !important;
+  box-shadow: 0 4px 16px -4px rgba(16, 42, 60, 0.08), 0 1px 3px rgba(16, 42, 60, 0.04) !important;
+  transition: box-shadow 0.2s ease, transform 0.2s ease;
+}
+
+/* =========================================================
+   Filter Bar — 1 Baris Rapi (Desktop) & Responsif (Mobile)
+   ========================================================= */
 .simrt-filter-card {
-  background: #ffffff;
-  border: 1px solid #dce4ec;
-  border-radius: 16px;
-  padding: 12px 16px;
-  margin-bottom: 14px;
+  border-radius: 16px !important;
+  padding: 12px 14px !important;
+  margin-bottom: 16px !important;
 }
 
+/* Mobile (< 768px) */
 .simrt-filter-grid {
-  display: grid;
-  grid-template-columns: repeat(12, minmax(0, 1fr));
-  gap: 10px;
-  align-items: end;
+  display: flex !important;
+  flex-wrap: wrap !important;
+  align-items: center !important;
+  gap: 10px !important;
 }
 
-.simrt-col-search { grid-column: span 12 / span 12; }
-.simrt-col-date { grid-column: span 6 / span 6; }
-.simrt-col-room { grid-column: span 6 / span 6; }
+.simrt-col-search {
+  flex: 1 1 100%;
+  min-width: 0;
+}
 
+.simrt-col-date,
+.simrt-col-room {
+  flex: 1 1 calc(50% - 5px);
+  min-width: 140px;
+}
+
+.simrt-col-actions {
+  flex: 1 1 100%;
+  display: flex !important;
+  justify-content: flex-end !important;
+}
+
+/* Desktop (>= 768px): 1 baris sejajar, lega & tidak berdempetan */
 @media (min-width: 768px) {
-  .simrt-col-search { grid-column: span 6 / span 6; }
-  .simrt-col-date { grid-column: span 3 / span 3; }
-  .simrt-col-room { grid-column: span 3 / span 3; }
+  .simrt-filter-grid {
+    flex-wrap: nowrap !important;
+    gap: 12px !important;
+  }
+
+  .simrt-col-search {
+    flex: 1 1 auto !important;
+    min-width: 240px !important;
+  }
+
+  .simrt-col-date {
+    flex: 0 0 175px !important;
+    min-width: 175px !important;
+  }
+
+  .simrt-col-room {
+    flex: 0 0 210px !important;
+    min-width: 210px !important;
+  }
+
+  .simrt-col-actions {
+    flex: 0 0 auto !important;
+    width: auto !important;
+  }
 }
 
+/* Search Bar + Tombol Cari Menyatu */
 .simrt-search-wrap {
-  position: relative;
-  display: flex;
-  align-items: center;
+  display: flex !important;
+  align-items: center !important;
+  gap: 6px !important;
+  height: 42px !important;
+  background-color: #f8fbfd !important;
+  border: 1px solid #c5dde9 !important;
+  border-radius: 12px !important;
+  padding: 3px 4px 3px 12px !important;
+  box-sizing: border-box !important;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease, background-color 0.15s ease;
+}
+
+.simrt-search-wrap:focus-within {
+  background-color: #ffffff !important;
+  border-color: #198ab5 !important;
+  box-shadow: 0 0 0 3px rgba(25, 138, 181, 0.16) !important;
 }
 
 .simrt-search-icon {
-  position: absolute;
-  left: 12px;
-  color: #94a3b8;
+  position: static !important;
+  flex-shrink: 0 !important;
+  color: #5f808c !important;
   pointer-events: none;
-  z-index: 2;
 }
 
-.simrt-search-input {
-  padding-left: 36px !important;
+.simrt-peminjam-shell .simrt-search-wrap .simrt-search-input,
+.simrt-peminjam-shell .simrt-search-wrap .z-textbox,
+.simrt-peminjam-app .simrt-search-wrap .z-textbox {
+  flex: 1 1 auto !important;
+  min-width: 0 !important;
+  width: 100% !important;
+  height: 32px !important;
+  border: none !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  padding: 0 6px !important;
+  outline: none !important;
+  font-size: 14px !important;
+  color: #102a3c !important;
+}
+
+.simrt-search-wrap .simrt-search-btn,
+.simrt-search-wrap .simrt-search-btn.z-button {
+  flex: 0 0 auto !important;
+  height: 34px !important;
+  min-height: 34px !important;
+  padding: 0 18px !important;
+  margin: 0 !important;
+  border-radius: 9px !important;
+  background-color: #198ab5 !important;
+  color: #ffffff !important;
+  border: none !important;
+  font-size: 13px !important;
+  font-weight: 700 !important;
+  white-space: nowrap !important;
+  box-shadow: none !important;
+  cursor: pointer;
+}
+
+.simrt-search-wrap .simrt-search-btn:hover {
+  background-color: #14749a !important;
+}
+
+/* Datebox & Combobox Sejajar Tinggi 42px */
+.simrt-col-date .z-datebox,
+.simrt-col-room .z-combobox {
+  display: inline-flex !important;
+  width: 100% !important;
+  height: 42px !important;
+}
+
+.simrt-col-date .z-datebox-input,
+.simrt-col-room .z-combobox-input {
+  height: 42px !important;
+  border-radius: 12px 0 0 12px !important;
+  border: 1px solid #c5dde9 !important;
+  border-right: none !important;
+  font-size: 13px !important;
+  padding: 0 12px !important;
+  box-sizing: border-box !important;
+}
+
+.simrt-col-date .z-datebox-button,
+.simrt-col-room .z-combobox-button {
+  height: 42px !important;
+  width: 38px !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  border-radius: 0 12px 12px 0 !important;
+  border: 1px solid #c5dde9 !important;
+  background-color: #f4f9fc !important;
+  box-sizing: border-box !important;
+}
+
+/* Tombol Reset di Ujung Kanan */
+.simrt-reset-btn,
+.simrt-reset-btn.z-button {
+  height: 42px !important;
+  min-height: 42px !important;
+  padding: 0 16px !important;
+  margin: 0 !important;
+  border-radius: 12px !important;
+  background-color: #f4f9fc !important;
+  color: #155672 !important;
+  border: 1px solid #c4dce8 !important;
+  font-size: 13px !important;
+  font-weight: 700 !important;
+  white-space: nowrap !important;
+  box-shadow: none !important;
+  cursor: pointer;
+}
+
+.simrt-reset-btn:hover {
+  background-color: #e6f2f8 !important;
+  border-color: #9dc5da !important;
 }
 
 /* Adaptive Lists: Mobile Cards (<768px) vs Desktop Table (>=768px) */
@@ -443,13 +659,15 @@
 }
 
 .simrt-room-card {
-  background: #ffffff;
-  border: 1px solid #dce4ec;
   border-radius: 16px;
-  padding: 14px;
+  padding: clamp(12px, 2vw, 18px);
   display: flex;
   flex-direction: column;
   gap: 10px;
+}
+
+.simrt-room-card:hover {
+  box-shadow: 0 8px 22px -4px rgba(22, 130, 171, 0.12) !important;
 }
 
 .simrt-nearest-box {
@@ -458,53 +676,75 @@
   justify-content: space-between;
   padding: 8px 12px;
   border-radius: 12px;
-  background-color: rgba(237, 243, 249, 0.75);
-  border: 1px solid #dce4ec;
+  background-color: #edf5f9 !important;
+  border: 1px solid #cde1ec !important;
+}
+
+/* Buttons */
+.simrt-btn-primary,
+.simrt-btn-outline,
+.simrt-btn-danger-outline,
+.simrt-bottom-item {
+  transition: all 0.18s ease !important;
 }
 
 .simrt-btn-primary {
   min-height: 40px;
-  padding: 8px 14px;
-  border-radius: 12px;
-  background-color: #1959bd;
+  padding: 8px 16px;
+  border-radius: 11px;
+  background-color: #198ab5 !important;
   color: #ffffff !important;
   border: none;
   font-size: 13px;
   font-weight: 700;
   cursor: pointer;
+  box-shadow: 0 2px 8px rgba(25, 138, 181, 0.25) !important;
 }
 
-.simrt-btn-primary:hover {
-  background-color: #14489b;
+.simrt-btn-primary:hover:not(:disabled) {
+  background-color: #14749a !important;
+  transform: translateY(-1px);
+  box-shadow: 0 4px 14px rgba(20, 116, 154, 0.32) !important;
 }
 
 .simrt-btn-primary:disabled,
 .simrt-btn-primary[disabled] {
-  background-color: #edf3f9;
-  color: #66778a !important;
-  border: 1px solid #dce4ec;
+  background-color: #eaf2f5 !important;
+  color: #6f8892 !important;
+  border: 1px solid #cfe0e6;
+  box-shadow: none !important;
   cursor: not-allowed;
 }
 
 .simrt-btn-outline {
   min-height: 40px;
   padding: 8px 14px;
-  border-radius: 12px;
-  background-color: #ffffff;
-  color: #17283d !important;
-  border: 1px solid #dce4ec;
+  border-radius: 11px;
+  background-color: #f4f9fc !important;
+  color: #155672 !important;
+  border: 1px solid #c4dce8 !important;
   font-size: 13px;
   font-weight: 700;
   cursor: pointer;
 }
 
+.simrt-btn-outline:hover {
+  background-color: #e6f2f8 !important;
+  border-color: #9dc5da !important;
+}
+
+.simrt-btn-primary:active:not(:disabled),
+.simrt-btn-outline:active {
+  transform: scale(0.98);
+}
+
 .simrt-btn-danger-outline {
   min-height: 40px;
   padding: 8px 14px;
-  border-radius: 12px;
+  border-radius: 11px;
   background-color: #fff5f5;
-  color: #b33c3c !important;
-  border: 1px solid #e9c4c4;
+  color: #b4232c !important;
+  border: 1px solid #f6b8bc;
   font-size: 13px;
   font-weight: 600;
   cursor: pointer;
@@ -513,8 +753,8 @@
 .simrt-btn-danger-solid {
   min-height: 40px;
   padding: 8px 16px;
-  border-radius: 12px;
-  background-color: #b33c3c;
+  border-radius: 11px;
+  background-color: #b4232c;
   color: #ffffff !important;
   border: none;
   font-size: 13px;
@@ -522,10 +762,23 @@
   cursor: pointer;
 }
 
-/* Desktop Table */
+/* Override fallback .btn-primary inside peminjam shell */
+.simrt-peminjam-shell .btn-primary {
+  background-color: #198ab5 !important;
+  border-color: #198ab5 !important;
+  color: #ffffff !important;
+  border-radius: 11px !important;
+  font-weight: 700 !important;
+  box-shadow: 0 2px 8px rgba(25, 138, 181, 0.25) !important;
+}
+
+.simrt-peminjam-shell .btn-primary:hover:not(:disabled) {
+  background-color: #14749a !important;
+  border-color: #14749a !important;
+}
+
+/* Desktop Table — Ice-Blue Header */
 .simrt-table-card {
-  background: #ffffff;
-  border: 1px solid #dce4ec;
   border-radius: 16px;
   overflow: hidden;
 }
@@ -536,221 +789,45 @@
 }
 
 .simrt-table th,
+.simrt-table .z-listheader,
+.simrt-table .z-listheader-content {
+  background-color: #e1eff6 !important;
+  color: #134e6a !important;
+}
+
+.simrt-table th,
 .simrt-table .z-listheader {
-  background-color: #edf3f9 !important;
-  color: #51657a !important;
   border: none !important;
-  border-bottom: 1px solid #dce4ec !important;
+  border-bottom: 1px solid #c5dde9 !important;
   padding: 0 !important;
 }
 
 .simrt-table .z-listheader-content {
-  background-color: #edf3f9 !important;
-  color: #51657a !important;
   font-size: 12px !important;
-  font-weight: 600 !important;
+  font-weight: 700 !important;
   text-transform: uppercase;
   letter-spacing: 0.04em;
   padding: 13px 14px !important;
   white-space: nowrap;
 }
 
-.simrt-table .z-listitem:hover > .z-listcell {
-  background-color: #f3f7fa !important;
-  transition: background-color 0.15s ease;
-}
-
-/* Modern Elevation, Smooth Transitions & Input Polish */
-.simrt-filter-card,
-.simrt-table-card,
-.simrt-room-card {
-  box-shadow: 0 1px 3px rgba(23, 40, 61, 0.04), 0 6px 18px rgba(23, 40, 61, 0.03);
-  transition: box-shadow 0.2s ease, transform 0.2s ease;
-}
-
-.simrt-room-card:hover {
-  box-shadow: 0 4px 12px rgba(23, 40, 61, 0.07);
-}
-
-.simrt-btn-primary,
-.simrt-btn-outline,
-.simrt-btn-danger-outline,
-.simrt-subtab-btn,
-.simrt-bottom-item {
-  transition: all 0.18s ease !important;
-}
-
-.simrt-btn-primary:hover:not(:disabled) {
-  transform: translateY(-1px);
-  box-shadow: 0 4px 12px rgba(25, 89, 189, 0.22);
-}
-
-.simrt-btn-outline:hover {
-  background-color: #f8fafc !important;
-  border-color: #cbd5e1 !important;
-}
-
 .simrt-table .z-listcell-content {
   padding: 14px 14px !important;
   font-size: 14px !important;
+  color: #102a3c !important;
 }
 
-.simrt-peminjam-app .z-datebox-input:focus,
-.simrt-peminjam-app .z-combobox-input:focus {
-  border-color: #1959bd !important;
-  box-shadow: 0 0 0 3px rgba(25, 89, 189, 0.14) !important;
+.simrt-table td {
+  padding: 14px 16px;
+  border-bottom: 1px solid #e4eef2;
+  font-size: 14px;
+  color: #102a3c;
+  vertical-align: middle;
 }
 
-/* Cool Alabaster & Floating Glass Pill Upgrade */
-.simrt-peminjam-shell {
-  background-color: #f6f8fb !important;
-  background-image: radial-gradient(ellipse at top, rgba(25, 89, 189, 0.045), transparent 60%) !important;
-  color: #0f172a !important;
-}
-
-.simrt-peminjam-shell .main-container {
-  padding-bottom: 104px !important;
-}
-
-.simrt-top-nav {
-  display: none !important;
-  align-items: center;
-  justify-content: center;
-  gap: 12px;
-}
-
-.simrt-mobile-only-nav {
-  display: block;
-}
-
-@media (min-width: 768px) {
-  .simrt-top-nav {
-    display: inline-flex !important;
-  }
-  .simrt-mobile-only-nav {
-    display: none !important;
-  }
-}
-
-@media (max-width: 767px) {
-  .simrt-peminjam-shell .main-container {
-    padding-bottom: 96px !important;
-  }
-}
-
-.simrt-top-nav-item {
-  padding: 7px 12px;
-  border-radius: 10px;
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  font-size: 13px;
-  font-weight: 600;
-  color: #475569;
-  border: 1px solid transparent;
-  cursor: pointer;
-  white-space: nowrap;
-  transition: all 0.18s ease;
-}
-
-.simrt-top-nav-item:hover {
-  background-color: #f1f5f9;
-  color: #0f172a;
-}
-
-.simrt-top-nav-item-active {
-  background-color: #eff5ff;
-  color: #1959bd;
-  border-color: #bfdbfe;
-  font-weight: 700;
-}
-
-.simrt-user-pill {
-  background-color: #f8fafc;
-  border: 1px solid rgba(226, 232, 240, 0.8);
-  border-radius: 9999px;
-  padding: 4px 6px 4px 12px;
-}
-
-.simrt-user-avatar {
-  background-color: #eff5ff;
-  color: #1959bd;
-  border-color: #bfdbfe;
-}
-
-.simrt-bottom-nav {
-  left: 12px;
-  right: 12px;
-  bottom: max(12px, env(safe-area-inset-bottom));
-  max-width: 448px;
-  margin: 0 auto;
-  border-radius: 16px;
-  background: rgba(255, 255, 255, 0.9);
-  backdrop-filter: blur(16px);
-  border: 1px solid rgba(226, 232, 240, 0.9);
-  box-shadow: 0 10px 25px -5px rgba(15, 23, 42, 0.1), 0 4px 10px -4px rgba(15, 23, 42, 0.05);
-  padding: 6px;
-}
-
-@media (min-width: 640px) {
-  .simrt-bottom-nav {
-    bottom: 20px;
-  }
-}
-
-.simrt-bottom-item-active {
-  background-color: #eff5ff;
-  color: #1959bd;
-  border-color: #bfdbfe;
-}
-
-.simrt-filter-card,
-.simrt-table-card,
-.simrt-room-card {
-  border-color: #e2e8f0 !important;
-  box-shadow: 0 2px 10px -3px rgba(15, 23, 42, 0.04) !important;
-}
-
-.simrt-table th,
-.simrt-table .z-listheader,
-.simrt-table .z-listheader-content {
-  background-color: #f8fafc !important;
-  color: #64748b !important;
-}
-
-.simrt-badge-green {
-  background-color: #ecfdf5;
-  color: #065f46;
-  border-color: #a7f3d0;
-}
-
-.simrt-badge-orange {
-  background-color: #fffbeb;
-  color: #92400e;
-  border-color: #fde68a;
-}
-
-.simrt-btn-primary:active:not(:disabled),
-.simrt-btn-outline:active {
-  transform: scale(0.98);
-}
-
-/* Fluid & Dynamic Typography + Spacing */
-.simrt-peminjam-app .simrt-page-title {
-  font-size: clamp(1.25rem, 1.1rem + 0.8vw, 1.5rem);
-}
-
-.simrt-peminjam-app .simrt-page-sub {
-  font-size: clamp(0.75rem, 0.72rem + 0.2vw, 0.875rem);
-}
-
-.simrt-peminjam-app .simrt-subtab-btn {
-  font-size: clamp(0.75rem, 0.72rem + 0.2vw, 0.875rem);
-  padding: clamp(6px, 1.2vw, 9px) clamp(12px, 2vw, 16px);
-}
-
-.simrt-peminjam-app .simrt-room-card {
-  padding: clamp(12px, 2vw, 18px);
+.simrt-table .z-listitem:hover > .z-listcell {
+  background-color: #f0f7fa !important;
+  transition: background-color 0.15s ease;
 }
 
 /* Prevent ZK listbox row selection/focus from sticking on click */
@@ -767,80 +844,152 @@
   outline: none !important;
 }
 
-/* Semantic Colors & Floating Card Elevation */
-.simrt-peminjam-shell {
-  background: linear-gradient(180deg, #eef2f7 0%, #f6f8fb 45%, #f1f5f9 100%) !important;
+/* ZK Inputs inside Peminjam Shell */
+.simrt-peminjam-shell .z-textbox,
+.simrt-peminjam-shell .z-datebox-input,
+.simrt-peminjam-shell .z-combobox-input {
+  border-color: #c5dde9 !important;
+  border-radius: 10px !important;
+  color: #102a3c !important;
 }
 
-.simrt-filter-card,
-.simrt-table-card,
-.simrt-room-card {
-  background-color: #ffffff !important;
-  border: 1px solid rgba(203, 213, 225, 0.75) !important;
-  box-shadow: 0 4px 16px -2px rgba(15, 23, 42, 0.06), 0 1px 4px -1px rgba(15, 23, 42, 0.04) !important;
+.simrt-peminjam-shell .z-datebox-button,
+.simrt-peminjam-shell .z-combobox-button {
+  border-color: #c5dde9 !important;
+  background-color: #f4f9fc !important;
+  color: #155672 !important;
+  border-radius: 0 10px 10px 0 !important;
 }
 
-.simrt-btn-primary {
-  background-color: #3730a3 !important;
-  box-shadow: 0 2px 8px rgba(55, 48, 163, 0.22);
+.simrt-peminjam-shell .z-datebox-button:hover,
+.simrt-peminjam-shell .z-combobox-button:hover {
+  background-color: #e6f2f8 !important;
 }
 
-.simrt-btn-primary:hover:not(:disabled) {
-  background-color: #312e81 !important;
-  box-shadow: 0 4px 14px rgba(49, 46, 129, 0.3) !important;
+.simrt-peminjam-app .z-textbox:focus,
+.simrt-peminjam-app .z-datebox-input:focus,
+.simrt-peminjam-app .z-combobox-input:focus,
+.simrt-peminjam-shell .z-textbox:focus,
+.simrt-peminjam-shell .z-datebox-input:focus,
+.simrt-peminjam-shell .z-combobox-input:focus {
+  border-color: #198ab5 !important;
+  box-shadow: 0 0 0 3px rgba(25, 138, 181, 0.18) !important;
 }
 
-.simrt-subtab-btn-active,
-.simrt-top-nav-item-active,
-.simrt-bottom-item-active {
-  color: #3730a3 !important;
-  background-color: #eef2ff !important;
-  border-color: #c7d2fe !important;
+/* Pastikan input di dalam search bar tetap tanpa border & tanpa shadow ganda saat fokus */
+.simrt-peminjam-shell .simrt-search-wrap .z-textbox:focus,
+.simrt-peminjam-app .simrt-search-wrap .z-textbox:focus {
+  border: none !important;
+  box-shadow: none !important;
 }
 
-.simrt-badge-green {
-  background-color: #ecfdf5 !important;
-  color: #047857 !important;
-  border-color: #a7f3d0 !important;
+/* Halaman Ajukan Peminjaman */
+.simrt-form-container {
+  max-width: 820px;
+  margin: 0 auto;
 }
 
-.simrt-badge-amber {
-  background-color: #fffbeb !important;
-  color: #b45309 !important;
-  border-color: #fde68a !important;
+.simrt-form-card {
+  padding: 20px;
+  gap: 18px;
 }
 
-.simrt-badge-orange {
-  background-color: #fef2f2 !important;
-  color: #b91c1c !important;
-  border-color: #fecaca !important;
+@media (min-width: 640px) {
+  .simrt-form-card {
+    padding: 24px 28px;
+  }
 }
 
-.simrt-table td {
-  padding: 14px 16px;
-  border-bottom: 1px solid #e8edf2;
-  font-size: 14px;
-  color: #17283d;
-  vertical-align: middle;
+.simrt-form-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 16px;
 }
 
-/* Unified Bottom Navigation Bar */
+.simrt-form-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.simrt-form-label {
+  font-size: 13px;
+  font-weight: 600;
+  color: #102a3c;
+}
+
+.simrt-session-pair {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 10px;
+}
+
+@media (min-width: 640px) {
+  .simrt-session-pair {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+.simrt-form-actions {
+  padding-top: 16px;
+  border-top: 1px solid #dcebf3;
+  display: flex;
+  flex-direction: column-reverse;
+  gap: 10px;
+}
+
+@media (min-width: 640px) {
+  .simrt-form-actions {
+    flex-direction: row;
+    justify-content: flex-end;
+    align-items: center;
+  }
+  .simrt-btn-submit {
+    min-width: 200px;
+  }
+}
+
+.simrt-confirm-summary {
+  background-color: #edf5f9;
+  border: 1px solid #cde1ec;
+  border-radius: 12px;
+  padding: 12px 14px;
+  display: grid;
+  gap: 8px;
+}
+
+.simrt-confirm-summary > div,
+.simrt-confirm-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 13px;
+  color: #4b6570;
+}
+
+.simrt-confirm-summary strong {
+  color: #102a3c;
+  text-align: right;
+}
+
+/* Floating Glass Pill Bottom Navigation (Mobile) */
 .simrt-bottom-nav {
   position: fixed;
-  bottom: 0;
-  left: 0;
-  right: 0;
+  left: 12px;
+  right: 12px;
+  bottom: max(12px, env(safe-area-inset-bottom));
+  max-width: 448px;
+  margin: 0 auto;
   z-index: 30;
-  background: rgba(255, 255, 255, 0.96);
-  backdrop-filter: blur(8px);
-  border-top: 1px solid #dce4ec;
-  padding: 8px 12px max(8px, env(safe-area-inset-bottom));
-  box-shadow: 0 -4px 16px -4px rgba(23, 40, 61, 0.06);
+  border-radius: 16px;
+  background: rgba(255, 255, 255, 0.92);
+  backdrop-filter: blur(16px);
+  border: 1px solid #c5dde9;
+  box-shadow: 0 10px 25px -5px rgba(16, 42, 60, 0.12), 0 4px 10px -4px rgba(16, 42, 60, 0.06);
+  padding: 6px;
 }
 
 .simrt-bottom-nav-grid {
-  max-width: 512px;
-  margin: 0 auto;
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 8px;
@@ -856,15 +1005,15 @@
   gap: 8px;
   font-size: 13px;
   font-weight: 700;
-  color: #41556b;
+  color: #365663;
   border: 1px solid transparent;
   cursor: pointer;
 }
 
 .simrt-bottom-item-active {
-  background-color: #eaf2fd;
-  color: #1959bd;
-  border-color: #cddff6;
+  background-color: #e5f3f9 !important;
+  color: #14749a !important;
+  border-color: #a9d4e6 !important;
 }
 
 /* Peminjaman Saya 2-column grid */
@@ -878,6 +1027,138 @@
   .simrt-mine-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
+}
+
+/* Modal Popup Sesi — Grid Kartu */
+.simrt-session-modal-head {
+  background-color: #eef5f9;
+  border-bottom: 1px solid #d5e4ec;
+  padding: 16px 20px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.simrt-session-modal-title {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 800;
+  color: #0e3d54;
+}
+
+.simrt-session-close-btn {
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  border: 1px solid #cbdbe4;
+  background-color: #ffffff;
+  color: #102a3c;
+  font-size: 16px;
+  font-weight: 700;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: background-color 0.15s ease;
+}
+
+.simrt-session-close-btn:hover {
+  background-color: #f1f6f9;
+}
+
+.simrt-session-meta {
+  font-size: 13px;
+  color: #4b6570;
+  margin-bottom: 14px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.simrt-session-meta strong {
+  color: #102a3c;
+  font-weight: 700;
+}
+
+.simrt-session-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+@media (min-width: 640px) {
+  .simrt-session-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 12px;
+  }
+}
+
+.simrt-slot-card {
+  padding: 12px 14px;
+  border-radius: 12px;
+  border: 1px solid transparent;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  text-align: left;
+  transition: transform 0.15s ease, box-shadow 0.15s ease, border-color 0.15s ease;
+}
+
+.simrt-slot-time {
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1.3;
+}
+
+.simrt-slot-status {
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1.3;
+}
+
+.simrt-slot-avail {
+  background-color: #eefbf5;
+  border-color: #a7f3d0;
+  color: #065f46;
+  cursor: pointer;
+}
+
+.simrt-slot-avail:hover {
+  background-color: #dcfce7;
+  border-color: #34d399;
+  transform: translateY(-1px);
+  box-shadow: 0 3px 8px rgba(16, 185, 129, 0.14);
+}
+
+.simrt-slot-booked {
+  background-color: #fef2f2;
+  border-color: #fecaca;
+  color: #991b1b;
+  cursor: not-allowed;
+}
+
+.simrt-slot-past {
+  background-color: #f1f5f9;
+  border-color: #cbd5e1;
+  color: #64748b;
+  cursor: not-allowed;
+}
+
+.simrt-slot-selected {
+  background-color: #e0f2fe !important;
+  border-color: #0284c7 !important;
+  color: #0c4a6e !important;
+  box-shadow: 0 0 0 2px rgba(2, 132, 199, 0.2);
+}
+
+.simrt-session-modal-foot {
+  padding: 12px 20px;
+  border-top: 1px solid #e2ecf1;
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
 }
 
 /* Mobile Bottom Sheet Modal for Peminjam */
