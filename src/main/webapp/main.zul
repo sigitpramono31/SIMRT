@@ -1,7 +1,7 @@
 <?page title="SIMRT: Sistem Informasi Manajemen Ruangan Terpadu" contentType="text/html;charset=UTF-8"?>
 <?meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover"?>
-<?link rel="stylesheet" href="/assets/css/simrt.css?v=16"?>
-<?link rel="stylesheet" href="/assets/css/simrt-modern.css?v=7"?>
+<?link rel="stylesheet" href="/assets/css/simrt.css?v=17"?>
+<?link rel="stylesheet" href="/assets/css/simrt-modern.css?v=9"?>
 <zk xmlns:n="native">
     <div viewModel="@id('vm') @init('com.rs.simrt.vm.MainViewModel')"
          sclass="@load(vm.currentUserRole eq 'PEMINJAM' ? 'app-shell simrt-peminjam-shell' : 'app-shell')">
@@ -14,48 +14,24 @@
                 <n:div class="sidebar-brand">
                     <n:div class="brand-mark">S</n:div>
                     <n:div>
-                        <n:div style="font-size:15px; font-weight:700;">SIMRT</n:div>
+                        <n:div style="font-size:15px; font-weight:700; color:#102a3c;">SIMRT</n:div>
                         <n:div class="text-muted">Sistem Informasi Manajemen Ruangan Terpadu</n:div>
                     </n:div>
                 </n:div>
 
                 <n:div class="sidebar-user-box">
-                    <n:div style="font-size:13px; font-weight:700; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">
+                    <n:div style="font-size:13px; font-weight:700; color:#102a3c; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">
                         <label value="@load(vm.currentUserName)" />
                     </n:div>
-                    <n:div style="font-size:12px; font-weight:600; color:var(--brand-primary); margin-top:2px;">
+                    <n:div style="font-size:12px; font-weight:600; color:#14749a; margin-top:2px;">
                         <label value="@load(vm.roleBadgeText)" />
                     </n:div>
                 </n:div>
             </n:div>
 
             <n:nav class="sidebar-nav" aria-label="Navigasi Utama">
-                <!-- A. MENU PEMINJAM -->
-                <div visible="@load(vm.currentUserRole eq 'PEMINJAM')" sclass="card-stack" style="gap:4px;">
-                    <div tabindex="0" onOK="@command('switchMenu', menu='dashboard')" onClick="@command('switchMenu', menu='dashboard')"
-                         sclass="@load(vm.activeMenu eq 'dashboard' ? 'sidebar-item sidebar-item-active' : 'sidebar-item')">
-                        <n:span class="sidebar-item-left">Dashboard</n:span>
-                    </div>
-                    <div tabindex="0" onOK="@command('switchMenu', menu='ruangan')" onClick="@command('switchMenu', menu='ruangan')"
-                         sclass="@load(vm.activeMenu eq 'ruangan' ? 'sidebar-item sidebar-item-active' : 'sidebar-item')">
-                        <n:span class="sidebar-item-left">Ruangan</n:span>
-                    </div>
-                    <div tabindex="0" onOK="@command('switchMenu', menu='ajukan')" onClick="@command('switchMenu', menu='ajukan')"
-                         sclass="@load(vm.activeMenu eq 'ajukan' ? 'sidebar-item sidebar-item-primary sidebar-item-active' : 'sidebar-item')">
-                        <n:span class="sidebar-item-left">Ajukan</n:span>
-                    </div>
-                    <div tabindex="0" onOK="@command('switchMenu', menu='pengajuan_saya')" onClick="@command('switchMenu', menu='pengajuan_saya')"
-                         sclass="@load(vm.activeMenu eq 'pengajuan_saya' ? 'sidebar-item sidebar-item-active' : 'sidebar-item')">
-                        <n:span class="sidebar-item-left">Peminjaman Saya</n:span>
-                    </div>
-                    <div tabindex="0" onOK="@command('switchMenu', menu='jadwal')" onClick="@command('switchMenu', menu='jadwal')"
-                         sclass="@load(vm.activeMenu eq 'jadwal' ? 'sidebar-item sidebar-item-active' : 'sidebar-item')">
-                        <n:span class="sidebar-item-left">Jadwal Umum</n:span>
-                    </div>
-                </div>
-
-                <!-- B. MENU ADMIN -->
-                <div visible="@load(vm.currentUserRole eq 'ADMIN')" sclass="card-stack" style="gap:4px;">
+                <!-- MENU ADMIN -->
+                <div sclass="card-stack" style="gap:4px;">
                     <div tabindex="0" onOK="@command('switchMenu', menu='dashboard')" onClick="@command('switchMenu', menu='dashboard')"
                          sclass="@load(vm.activeMenu eq 'dashboard' ? 'sidebar-item sidebar-item-active' : 'sidebar-item')">
                         <n:span class="sidebar-item-left">Dashboard</n:span>
@@ -117,19 +93,19 @@
                      tooltiptext="Akun Pengguna"
                      sclass="header-profile-trigger mobile-profile-only">
                     <n:div class="header-avatar">
-                        <label value="@load(vm.userInitial)" />
+                        <label value="@load(vm.userInitials)" />
                     </n:div>
-                    <n:svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#6B7280" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <n:svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                         <n:path d="m6 9 6 6 6-6"/>
                     </n:svg>
                 </div>
             </n:div>
 
             <div visible="@load(vm.profileMenuOpen)" sclass="header-profile-dropdown mobile-profile-only">
-                <n:div style="font-size:13px; font-weight:700; color:var(--text-primary);">
+                <n:div style="font-size:13px; font-weight:700; color:#102a3c;">
                     <label value="@load(vm.currentUserName)" />
                 </n:div>
-                <n:div class="text-sub" style="margin-top:2px; margin-bottom:10px;">
+                <n:div class="text-sub" style="margin-top:2px; margin-bottom:10px; color:#14749a;">
                     <label value="@load(vm.roleBadgeText)" />
                 </n:div>
                 <button label="Keluar" onClick="@command('logout')" sclass="btn btn-danger-soft btn-sm btn-block" />
@@ -220,47 +196,7 @@
         <!-- 4B. BOTTOM NAVIGATION MOBILE (ADMIN) -->
         <div visible="@load(vm.currentUserRole eq 'ADMIN')">
         <n:nav class="mobile-bottom-nav" aria-label="Menu Bawah">
-            <!-- A. PEMINJAM -->
-            <div visible="@load(vm.currentUserRole eq 'PEMINJAM')" sclass="bottom-nav-grid">
-                <div tabindex="0" onOK="@command('switchMenu', menu='dashboard')" onClick="@command('switchMenu', menu='dashboard')"
-                     sclass="@load(vm.activeMenu eq 'dashboard' ? 'bottom-nav-item bottom-nav-item-active' : 'bottom-nav-item')">
-                    <n:svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-                        <n:path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><n:polyline points="9 22 9 12 15 12 15 22"/>
-                    </n:svg>
-                    <n:span class="bottom-nav-label">Dashboard</n:span>
-                </div>
-                <div tabindex="0" onOK="@command('switchMenu', menu='ruangan')" onClick="@command('switchMenu', menu='ruangan')"
-                     sclass="@load(vm.activeMenu eq 'ruangan' ? 'bottom-nav-item bottom-nav-item-active' : 'bottom-nav-item')">
-                    <n:svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-                        <n:rect width="16" height="20" x="4" y="2" rx="2"/><n:path d="M9 22v-4h6v4"/>
-                    </n:svg>
-                    <n:span class="bottom-nav-label">Ruangan</n:span>
-                </div>
-                <div tabindex="0" onOK="@command('switchMenu', menu='ajukan')" onClick="@command('switchMenu', menu='ajukan')"
-                     sclass="@load(vm.activeMenu eq 'ajukan' ? 'bottom-nav-item bottom-nav-item-primary bottom-nav-item-active' : 'bottom-nav-item')">
-                    <n:svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-                        <n:rect width="18" height="18" x="3" y="4" rx="2"/><n:path d="M12 10v6"/><n:path d="M9 13h6"/>
-                    </n:svg>
-                    <n:span class="bottom-nav-label">Ajukan</n:span>
-                </div>
-                <div tabindex="0" onOK="@command('switchMenu', menu='pengajuan_saya')" onClick="@command('switchMenu', menu='pengajuan_saya')"
-                     sclass="@load(vm.activeMenu eq 'pengajuan_saya' ? 'bottom-nav-item bottom-nav-item-active' : 'bottom-nav-item')">
-                    <n:svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-                        <n:circle cx="12" cy="12" r="9"/><n:polyline points="12 7 12 12 15 14"/>
-                    </n:svg>
-                    <n:span class="bottom-nav-label">Peminjaman</n:span>
-                </div>
-                <div tabindex="0" onOK="@command('switchMenu', menu='jadwal')" onClick="@command('switchMenu', menu='jadwal')"
-                     sclass="@load(vm.activeMenu eq 'jadwal' ? 'bottom-nav-item bottom-nav-item-active' : 'bottom-nav-item')">
-                    <n:svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-                        <n:rect width="18" height="18" x="3" y="4" rx="2"/><n:path d="M3 10h18"/>
-                    </n:svg>
-                    <n:span class="bottom-nav-label">Jadwal Umum</n:span>
-                </div>
-            </div>
-
-            <!-- B. ADMIN -->
-            <div visible="@load(vm.currentUserRole eq 'ADMIN')" sclass="bottom-nav-grid bottom-nav-grid-admin">
+            <div sclass="bottom-nav-grid bottom-nav-grid-admin">
                 <div tabindex="0" onOK="@command('switchMenu', menu='dashboard')" onClick="@command('switchMenu', menu='dashboard')"
                      sclass="@load(vm.activeMenu eq 'dashboard' ? 'bottom-nav-item bottom-nav-item-active' : 'bottom-nav-item')">
                     <n:svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
@@ -311,7 +247,6 @@
         <div visible="@load(vm.roomScheduleModalOpen)" sclass="modal-backdrop pull-refresh-schedule-modal">
             <n:div class="modal-panel" role="dialog" aria-modal="true" aria-label="Jadwal Sesi Ruangan"
                    style="overflow:hidden; border-radius:18px; padding:0;">
-                <!-- Header Modal (Ice-Blue seperti prototipe) -->
                 <n:div class="simrt-session-modal-head">
                     <n:div style="min-width:0;">
                         <n:h3 class="simrt-session-modal-title">
@@ -321,15 +256,12 @@
                     <button label="✕" onClick="@command('closeRoomUsageModal')" sclass="simrt-session-close-btn" />
                 </n:div>
 
-                <!-- Body Modal -->
                 <n:div style="padding:18px 20px; max-height:68vh; overflow-y:auto;">
-                    <!-- Info Lokasi & Kapasitas -->
                     <n:div class="simrt-session-meta">
                         <n:strong><label value="@load(vm.selectedRoomForModal.location)" /></n:strong>
                         <n:span>(<label value="@load(vm.selectedRoomForModal.capacity)" /> org)</n:span>
                     </n:div>
 
-                    <!-- Filter Tanggal & Status -->
                     <n:div style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:10px; margin-bottom:14px;">
                         <n:div style="width:100%; max-width:210px;">
                             <datebox value="@bind(vm.modalSelectedDate)" format="dd/MM/yyyy" width="100%"
@@ -348,7 +280,6 @@
                         </n:div>
                     </n:div>
 
-                    <!-- Grid Kartu Sesi (2 kolom mobile, 3 kolom desktop) -->
                     <div children="@load(vm.modalHourlySlots)" sclass="simrt-session-grid">
                         <template name="children" var="slot">
                             <div onClick="@command('openQuickBookSlot', slot=slot)"
@@ -372,7 +303,6 @@
                     </div>
                 </n:div>
 
-                <!-- Footer Modal -->
                 <n:div class="simrt-session-modal-foot">
                     <button label="Tutup" onClick="@command('closeRoomUsageModal')" sclass="simrt-btn-outline" />
                     <button label="Ajukan" onClick="@command('openQuickBookAvailableSlot')"
@@ -383,17 +313,18 @@
             </n:div>
         </div>
 
-        <!-- POP-UP 3: FORM MASTER RUANGAN (ADMIN) -->
+        <!-- POP-UP 2: FORM MASTER RUANGAN (ADMIN) -->
         <div visible="@load(vm.roomFormModalOpen)" sclass="modal-backdrop">
-            <n:div class="modal-panel" role="dialog" aria-modal="true" aria-label="Form Master Ruangan">
-                <n:div class="modal-header">
-                    <n:h3 style="margin:0; font-size:17px; font-weight:700;">
+            <n:div class="modal-panel" role="dialog" aria-modal="true" aria-label="Form Master Ruangan"
+                   style="overflow:hidden; border-radius:18px; padding:0;">
+                <n:div class="simrt-session-modal-head">
+                    <n:h3 class="simrt-session-modal-title">
                         <label value="@load(vm.roomEditMode ? 'Ubah Ruangan' : 'Tambah Ruangan')" />
                     </n:h3>
-                    <button label="✕" onClick="@command('closeRoomFormModal')" sclass="btn btn-secondary btn-sm" />
+                    <button label="✕" onClick="@command('closeRoomFormModal')" sclass="simrt-session-close-btn" />
                 </n:div>
 
-                <n:div class="modal-body">
+                <n:div class="modal-body" style="padding:18px 20px;">
                     <n:div class="card-stack">
                         <n:div class="field-group">
                             <n:label class="field-label">Nama Ruangan</n:label>
@@ -418,23 +349,25 @@
                     </n:div>
                 </n:div>
 
-                <n:div class="modal-footer">
-                    <button label="Batal" onClick="@command('closeRoomFormModal')" sclass="btn btn-secondary" />
-                    <button label="Simpan" onClick="@command('saveAdminRoom')" sclass="btn btn-primary" />
+                <n:div class="simrt-session-modal-foot">
+                    <button label="Batal" onClick="@command('closeRoomFormModal')" sclass="simrt-btn-outline" />
+                    <button label="Simpan" onClick="@command('saveAdminRoom')" sclass="simrt-btn-primary" />
                 </n:div>
             </n:div>
         </div>
 
+        <!-- POP-UP 3: TUTUP RUANGAN SEMENTARA -->
         <div visible="@load(vm.maintenanceModalOpen)" sclass="modal-backdrop">
-            <n:div class="modal-panel modal-panel-sm" role="dialog" aria-modal="true" aria-label="Tutup Ruangan Sementara">
-                <n:div class="modal-header">
-                    <n:div>
-                        <n:h3 style="margin:0; font-size:17px; font-weight:700;">Tutup Ruangan Sementara</n:h3>
-                        <n:div class="text-sub" style="margin-top:3px;"><label value="@load(vm.maintenanceRoom.name)" /></n:div>
+            <n:div class="modal-panel modal-panel-sm" role="dialog" aria-modal="true" aria-label="Tutup Ruangan Sementara"
+                   style="overflow:hidden; border-radius:18px; padding:0;">
+                <n:div class="simrt-session-modal-head">
+                    <n:div style="min-width:0;">
+                        <n:h3 class="simrt-session-modal-title">Tutup Ruangan Sementara</n:h3>
+                        <n:div class="text-sub" style="margin-top:2px;"><label value="@load(vm.maintenanceRoom.name)" /></n:div>
                     </n:div>
-                    <button label="Tutup" onClick="@command('closeMaintenanceModal')" sclass="btn btn-secondary btn-sm" />
+                    <button label="✕" onClick="@command('closeMaintenanceModal')" sclass="simrt-session-close-btn" />
                 </n:div>
-                <n:div class="modal-body">
+                <n:div class="modal-body" style="padding:18px 20px;">
                     <n:div class="text-sub" style="margin-bottom:12px;">
                         Ruangan tidak dapat dipinjam sampai admin membukanya kembali. Jadwal yang sudah tercatat tidak dibatalkan otomatis.
                     </n:div>
@@ -443,25 +376,27 @@
                         <textbox value="@bind(vm.maintenanceReason)" placeholder="Contoh: perbaikan ruangan" width="100%" />
                     </n:div>
                 </n:div>
-                <n:div class="modal-footer">
-                    <button label="Batal" onClick="@command('closeMaintenanceModal')" sclass="btn btn-secondary" />
-                    <button label="Tutup Ruangan" onClick="@command('saveRoomMaintenance')" sclass="btn btn-danger" />
+                <n:div class="simrt-session-modal-foot">
+                    <button label="Batal" onClick="@command('closeMaintenanceModal')" sclass="simrt-btn-outline" />
+                    <button label="Tutup Ruangan" onClick="@command('saveRoomMaintenance')" sclass="simrt-btn-danger-solid" />
                 </n:div>
             </n:div>
         </div>
 
+        <!-- POP-UP 4: RIWAYAT STATUS PEMINJAMAN -->
         <div visible="@load(vm.bookingHistoryModalOpen)" sclass="modal-backdrop">
-            <n:div class="modal-panel modal-panel-sm" role="dialog" aria-modal="true" aria-label="Riwayat Status Peminjaman">
-                <n:div class="modal-header">
+            <n:div class="modal-panel modal-panel-sm" role="dialog" aria-modal="true" aria-label="Riwayat Status Peminjaman"
+                   style="overflow:hidden; border-radius:18px; padding:0;">
+                <n:div class="simrt-session-modal-head">
                     <n:div style="min-width:0;">
-                        <n:h3 style="margin:0; font-size:17px; font-weight:700;">Riwayat Status</n:h3>
-                        <n:div class="text-sub" style="margin-top:3px;">
+                        <n:h3 class="simrt-session-modal-title">Riwayat Status</n:h3>
+                        <n:div class="text-sub" style="margin-top:2px;">
                             <label value="@load(vm.selectedHistoryBooking.roomName)" /> · <label value="@load(vm.selectedHistoryBooking.title)" />
                         </n:div>
                     </n:div>
-                    <button label="Tutup" onClick="@command('closeBookingHistory')" sclass="btn btn-secondary btn-sm" />
+                    <button label="✕" onClick="@command('closeBookingHistory')" sclass="simrt-session-close-btn" />
                 </n:div>
-                <n:div class="modal-body">
+                <n:div class="modal-body" style="padding:18px 20px; max-height:65vh; overflow-y:auto;">
                     <div visible="@load(empty vm.selectedBookingHistory)" sclass="text-muted" style="text-align:center; padding:20px 0;">
                         Riwayat status belum tersedia.
                     </div>
@@ -485,21 +420,25 @@
                         </template>
                     </div>
                 </n:div>
+                <n:div class="simrt-session-modal-foot">
+                    <button label="Tutup" onClick="@command('closeBookingHistory')" sclass="simrt-btn-outline" />
+                </n:div>
             </n:div>
         </div>
 
-        <!-- POP-UP 4: PUSAT NOTIFIKASI -->
+        <!-- POP-UP 5: PUSAT NOTIFIKASI -->
         <div visible="@load(vm.notificationModalOpen)" sclass="modal-backdrop">
-            <n:div class="modal-panel modal-panel-sm" role="dialog" aria-modal="true" aria-label="Notifikasi">
-                <n:div class="modal-header">
+            <n:div class="modal-panel modal-panel-sm" role="dialog" aria-modal="true" aria-label="Notifikasi"
+                   style="overflow:hidden; border-radius:18px; padding:0;">
+                <n:div class="simrt-session-modal-head">
                     <n:div>
-                        <n:h3 style="margin:0; font-size:17px; font-weight:700;">Notifikasi</n:h3>
+                        <n:h3 class="simrt-session-modal-title">Notifikasi</n:h3>
                         <n:div class="text-sub" style="margin-top:2px;">Pemberitahuan aktivitas &amp; status jadwal</n:div>
                     </n:div>
-                    <button label="✕" onClick="@command('closeNotificationModal')" sclass="btn btn-secondary btn-sm" />
+                    <button label="✕" onClick="@command('closeNotificationModal')" sclass="simrt-session-close-btn" />
                 </n:div>
 
-                <n:div class="modal-body">
+                <n:div class="modal-body" style="padding:18px 20px; max-height:65vh; overflow-y:auto;">
                     <div visible="@load(empty vm.roleNotifications)" sclass="text-muted" style="text-align:center; padding:24px 0;">
                         Belum ada notifikasi dalam 30 hari terakhir.
                     </div>
@@ -559,10 +498,10 @@
                     </div>
                 </n:div>
 
-                <n:div class="modal-footer">
+                <n:div class="simrt-session-modal-foot">
                     <button label="Tandai Semua Dibaca" onClick="@command('markAllNotificationsRead')"
-                            visible="@load(vm.unreadNotificationCount gt 0)" sclass="btn btn-primary btn-sm" />
-                    <button label="Tutup" onClick="@command('closeNotificationModal')" sclass="btn btn-secondary btn-sm" />
+                            visible="@load(vm.unreadNotificationCount gt 0)" sclass="simrt-btn-primary" />
+                    <button label="Tutup" onClick="@command('closeNotificationModal')" sclass="simrt-btn-outline" />
                 </n:div>
             </n:div>
         </div>

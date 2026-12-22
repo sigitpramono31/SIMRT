@@ -537,19 +537,36 @@ public class MainViewModel implements Serializable {
         SimrtRoomStore store = SimrtRoomStore.getInstance();
         String roomId = selectedRoomForModal.getId();
         String targetDate = getModalDateIsoString();
+        String rangeLabel = slot.getStartTime() + " - " + slot.getEndTime();
+
         if (store.isRoomUnderMaintenance(roomId)) {
-            Clients.showNotification("Ruangan sedang ditutup sementara.", "warning", null, "top_center", 2500);
+            Clients.showNotification(
+                "Ruangan sedang ditutup sementara untuk perbaikan. Silakan pilih ruangan lain.",
+                "warning", null, "top_center", 2800);
             return;
         }
 
+        // 1. Cek apakah waktu sesi sudah lewat terlebih dahulu
+        if (isPastSession(targetDate, slot.getStartTime())) {
+            notifyProps("modalHourlySlots", "hasAvailableModalSlots");
+            Clients.showNotification(
+                "Waktu sesi " + rangeLabel + " sudah lewat. Silakan pilih sesi lain yang tersedia.",
+                "warning", null, "top_center", 3000);
+            return;
+        }
+
+        // 2. Cek apakah sesi sudah dipinjam / bentrok / sedang diselaraskan
         boolean slotIsAvailable = getModalHourlySlots().stream()
             .anyMatch(currentSlot -> slot.getStartTime().equals(currentSlot.getStartTime())
                 && slot.getEndTime().equals(currentSlot.getEndTime())
                 && currentSlot.isSelectable());
-        if (!slotIsAvailable || isPastSession(targetDate, slot.getStartTime())
-                || store.hasApprovedRoomConflict(roomId, targetDate, slot.getStartTime(), slot.getEndTime(), null)) {
-            Clients.showNotification("Sesi sudah terisi atau waktunya sudah lewat. Pilih sesi lain.",
-                "warning", null, "top_center", 2800);
+
+        if (store.hasApprovedRoomConflict(roomId, targetDate, slot.getStartTime(), slot.getEndTime(), null)
+                || !slotIsAvailable) {
+            notifyProps("modalHourlySlots", "hasAvailableModalSlots");
+            Clients.showNotification(
+                "Sesi " + rangeLabel + " sudah dipinjam. Silakan cari dan pilih sesi lain yang masih kosong.",
+                "warning", null, "top_center", 3000);
             return;
         }
 
@@ -559,7 +576,7 @@ public class MainViewModel implements Serializable {
         this.formDate = this.modalSelectedDate;
         this.formStartTime = parseTime(slot.getStartTime());
         this.formEndTime = parseTime(slot.getEndTime());
-        this.selectedFormSession = slot.getStartTime() + " - " + slot.getEndTime();
+        this.selectedFormSession = rangeLabel;
         this.activeMenu = "ajukan";
     }
 
@@ -1785,9 +1802,7 @@ public class MainViewModel implements Serializable {
     }
 
     public String getFormattedFilterDate() {
-        LocalDate d = filterDate != null
-            ? LocalDate.parse(formatDateToIso(filterDate))
-            : LocalDate.now(APP_ZONE);
+        LocalDate d = LocalDate.now(APP_ZONE);
         return d.format(DateTimeFormatter.ofPattern("EEEE, d MMMM yyyy", Locale.forLanguageTag("id-ID")));
     }
 

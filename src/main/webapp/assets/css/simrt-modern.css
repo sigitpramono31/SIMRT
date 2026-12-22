@@ -290,9 +290,9 @@
   margin-bottom: 16px;
   padding: 12px 16px;
   border-radius: 12px;
-  background-color: #e6f7f1;
-  border: 1px solid #99e2c7;
-  color: #065f46;
+  background-color: #e6f7f0;
+  border: 1px solid #9be0c6;
+  color: #066f51;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -441,9 +441,9 @@
   border-radius: 9999px;
   font-size: 11px;
   font-weight: 700;
-  background-color: #e5f3f7;
-  color: #0e6378;
-  border: 1px solid #a8d8e6;
+  background-color: #e5f3f9;
+  color: #14749a;
+  border: 1px solid #a9d4e6;
 }
 
 /* Floating Cards */
@@ -709,9 +709,9 @@
 
 .simrt-btn-primary:disabled,
 .simrt-btn-primary[disabled] {
-  background-color: #eaf2f5 !important;
-  color: #6f8892 !important;
-  border: 1px solid #cfe0e6;
+  background-color: #edf3f6 !important;
+  color: #5f808c !important;
+  border: 1px solid #d3e2e8;
   box-shadow: none !important;
   cursor: not-allowed;
 }
@@ -742,7 +742,7 @@
   min-height: 40px;
   padding: 8px 14px;
   border-radius: 11px;
-  background-color: #fff5f5;
+  background-color: #fef0f0;
   color: #b4232c !important;
   border: 1px solid #f6b8bc;
   font-size: 13px;
@@ -932,7 +932,7 @@
 
 .simrt-form-actions {
   padding-top: 16px;
-  border-top: 1px solid #dcebf3;
+  border-top: 1px solid #d3e2e8;
   display: flex;
   flex-direction: column-reverse;
   gap: 10px;
@@ -1031,8 +1031,8 @@
 
 /* Modal Popup Sesi — Grid Kartu */
 .simrt-session-modal-head {
-  background-color: #eef5f9;
-  border-bottom: 1px solid #d5e4ec;
+  background-color: #e1eff6;
+  border-bottom: 1px solid #c5dde9;
   padding: 16px 20px;
   display: flex;
   align-items: center;
@@ -1044,16 +1044,16 @@
   margin: 0;
   font-size: 18px;
   font-weight: 800;
-  color: #0e3d54;
+  color: #134e6a;
 }
 
 .simrt-session-close-btn {
   width: 34px;
   height: 34px;
   border-radius: 10px;
-  border: 1px solid #cbdbe4;
+  border: 1px solid #c4dce8;
   background-color: #ffffff;
-  color: #102a3c;
+  color: #155672;
   font-size: 16px;
   font-weight: 700;
   cursor: pointer;
@@ -1064,7 +1064,7 @@
 }
 
 .simrt-session-close-btn:hover {
-  background-color: #f1f6f9;
+  background-color: #e6f2f8;
 }
 
 .simrt-session-meta {
@@ -1119,43 +1119,43 @@
 }
 
 .simrt-slot-avail {
-  background-color: #eefbf5;
-  border-color: #a7f3d0;
-  color: #065f46;
+  background-color: #e6f7f0;
+  border-color: #9be0c6;
+  color: #066f51;
   cursor: pointer;
 }
 
 .simrt-slot-avail:hover {
-  background-color: #dcfce7;
-  border-color: #34d399;
+  background-color: #d3f2e5;
+  border-color: #5ac49e;
   transform: translateY(-1px);
-  box-shadow: 0 3px 8px rgba(16, 185, 129, 0.14);
+  box-shadow: 0 3px 8px rgba(6, 111, 81, 0.14);
 }
 
 .simrt-slot-booked {
-  background-color: #fef2f2;
-  border-color: #fecaca;
-  color: #991b1b;
+  background-color: #fef0f0;
+  border-color: #f6b8bc;
+  color: #b4232c;
   cursor: not-allowed;
 }
 
 .simrt-slot-past {
-  background-color: #f1f5f9;
-  border-color: #cbd5e1;
-  color: #64748b;
+  background-color: #edf3f6;
+  border-color: #d3e2e8;
+  color: #5f808c;
   cursor: not-allowed;
 }
 
 .simrt-slot-selected {
-  background-color: #e0f2fe !important;
-  border-color: #0284c7 !important;
-  color: #0c4a6e !important;
-  box-shadow: 0 0 0 2px rgba(2, 132, 199, 0.2);
+  background-color: #e5f3f9 !important;
+  border-color: #198ab5 !important;
+  color: #134e6a !important;
+  box-shadow: 0 0 0 2px rgba(25, 138, 181, 0.22);
 }
 
 .simrt-session-modal-foot {
   padding: 12px 20px;
-  border-top: 1px solid #e2ecf1;
+  border-top: 1px solid #d3e2e8;
   display: flex;
   justify-content: flex-end;
   gap: 8px;
@@ -1182,4 +1182,308 @@
   .simrt-peminjam-app .z-combobox-input {
     font-size: 16px !important;
   }
+}
+
+/* =========================================================
+   Admin UI Consistency — Medical Cerulean (Sesuai Peminjam)
+   ========================================================= */
+.app-shell:not(.simrt-peminjam-shell) {
+  background: linear-gradient(180deg, #e6f1f7 0%, #f3f7fa 45%, #edf4f8 100%) !important;
+  font-family: 'Inter', 'Segoe UI', Arial, sans-serif !important;
+  color: #102a3c !important;
+}
+
+.app-shell:not(.simrt-peminjam-shell) h1,
+.app-shell:not(.simrt-peminjam-shell) h2,
+.app-shell:not(.simrt-peminjam-shell) h3,
+.app-shell:not(.simrt-peminjam-shell) .header-title,
+.app-shell:not(.simrt-peminjam-shell) .section-title,
+.app-shell:not(.simrt-peminjam-shell) .card-title {
+  font-family: 'Plus Jakarta Sans', 'Inter', 'Segoe UI', Arial, sans-serif !important;
+  color: #102a3c !important;
+}
+
+/* Sidebar Desktop, Logo "S" (.brand-mark), dan Kartu Profil (.sidebar-user-box) */
+.app-shell:not(.simrt-peminjam-shell) .desktop-sidebar,
+.app-shell:not(.simrt-peminjam-shell) .sidebar {
+  background-color: #ffffff !important;
+  border-right: 1px solid #d3e2e8 !important;
+}
+
+.app-shell:not(.simrt-peminjam-shell) .brand-mark {
+  background: linear-gradient(135deg, #1682ab 0%, #229ec4 100%) !important;
+  color: #ffffff !important;
+  border: none !important;
+  border-radius: 11px !important;
+  box-shadow: 0 2px 8px rgba(22, 130, 171, 0.25) !important;
+}
+
+.app-shell:not(.simrt-peminjam-shell) .sidebar-user-box {
+  background-color: #edf5f9 !important;
+  border: 1px solid #cde1ec !important;
+  border-radius: 12px !important;
+}
+
+/* Menu Sidebar Aktif — Hapus border-left biru tua lama */
+.app-shell:not(.simrt-peminjam-shell) .sidebar-item-active,
+.app-shell:not(.simrt-peminjam-shell) .sidebar-item-active:hover,
+.app-shell:not(.simrt-peminjam-shell) .sidebar-item-active:focus {
+  background-color: #e5f3f9 !important;
+  color: #14749a !important;
+  border: 1px solid #a9d4e6 !important;
+  border-left: 1px solid #a9d4e6 !important;
+  border-radius: 12px !important;
+  font-weight: 700 !important;
+  box-shadow: none !important;
+  outline: none !important;
+}
+
+.app-shell:not(.simrt-peminjam-shell) .sidebar-item-active::before {
+  display: none !important;
+  content: none !important;
+}
+
+.app-shell:not(.simrt-peminjam-shell) .sidebar-item:not(.sidebar-item-active):hover {
+  background-color: #f0f7fa !important;
+  color: #134e6a !important;
+  border-radius: 12px !important;
+}
+
+/* Top Header & Mobile Bottom Nav Admin */
+.app-shell:not(.simrt-peminjam-shell) .top-header {
+  background-color: rgba(255, 255, 255, 0.92) !important;
+  border-bottom: 1px solid #d3e2e8 !important;
+  backdrop-filter: blur(12px);
+}
+
+.app-shell:not(.simrt-peminjam-shell) .header-icon-btn {
+  border-color: #c5dde9 !important;
+  color: #155672 !important;
+  background-color: #f4f9fc !important;
+}
+
+.app-shell:not(.simrt-peminjam-shell) .header-icon-btn:hover {
+  background-color: #e6f2f8 !important;
+}
+
+.app-shell:not(.simrt-peminjam-shell) .header-notif-dot {
+  background-color: #fbbf24 !important;
+}
+
+.app-shell:not(.simrt-peminjam-shell) .header-avatar {
+  background: linear-gradient(135deg, #1682ab 0%, #229ec4 100%) !important;
+  color: #ffffff !important;
+}
+
+.app-shell:not(.simrt-peminjam-shell) .mobile-bottom-nav {
+  background: rgba(255, 255, 255, 0.94) !important;
+  border-top: 1px solid #c5dde9 !important;
+}
+
+.app-shell:not(.simrt-peminjam-shell) .bottom-nav-item-active {
+  background-color: #e5f3f9 !important;
+  color: #14749a !important;
+  border-radius: 10px !important;
+}
+
+/* Kartu & KPI */
+.app-shell:not(.simrt-peminjam-shell) .card,
+.app-shell:not(.simrt-peminjam-shell) .kpi-card {
+  background-color: #ffffff !important;
+  border: 1px solid #d3e2e8 !important;
+  border-radius: 16px !important;
+  box-shadow: 0 4px 16px -4px rgba(16, 42, 60, 0.08), 0 1px 3px rgba(16, 42, 60, 0.04) !important;
+}
+
+.app-shell:not(.simrt-peminjam-shell) .sub-card {
+  background-color: #f8fbfd !important;
+  border: 1px solid #d3e2e8 !important;
+  border-radius: 12px !important;
+}
+
+.app-shell:not(.simrt-peminjam-shell) .kpi-label {
+  color: #4b6570 !important;
+  font-weight: 600 !important;
+}
+
+.app-shell:not(.simrt-peminjam-shell) .kpi-value {
+  font-family: 'Plus Jakarta Sans', 'Inter', 'Segoe UI', Arial, sans-serif !important;
+  color: #102a3c !important;
+}
+
+.app-shell:not(.simrt-peminjam-shell) .kpi-value-teal {
+  color: #14749a !important;
+}
+
+.app-shell:not(.simrt-peminjam-shell) .kpi-unit,
+.app-shell:not(.simrt-peminjam-shell) .text-sub {
+  color: #4b6570 !important;
+}
+
+.app-shell:not(.simrt-peminjam-shell) .text-muted {
+  color: #5f808c !important;
+}
+
+/* Agenda & Daftar Ruangan di Dashboard Admin */
+.app-shell:not(.simrt-peminjam-shell) .admin-agenda-item {
+  background-color: #edf5f9 !important;
+  border: 1px solid #cde1ec !important;
+  border-radius: 12px !important;
+  padding: 10px 12px !important;
+}
+
+.app-shell:not(.simrt-peminjam-shell) .admin-room-row {
+  border-bottom: 1px solid #e4eef2 !important;
+  padding-bottom: 10px !important;
+}
+
+.app-shell:not(.simrt-peminjam-shell) .admin-room-row:last-child {
+  border-bottom: none !important;
+  padding-bottom: 0 !important;
+}
+
+/* Grafik Tren 7 Hari */
+.app-shell:not(.simrt-peminjam-shell) .admin-trend-track {
+  background-color: #e1eff6 !important;
+  border-radius: 9999px !important;
+  overflow: hidden;
+}
+
+.app-shell:not(.simrt-peminjam-shell) .admin-trend-fill {
+  background: linear-gradient(90deg, #1682ab 0%, #229ec4 100%) !important;
+  border-radius: 9999px !important;
+}
+
+/* Badges selaras dengan Peminjam */
+.app-shell:not(.simrt-peminjam-shell) .badge-teal {
+  background-color: #e6f7f0 !important;
+  color: #066f51 !important;
+  border: 1px solid #9be0c6 !important;
+  border-radius: 9999px !important;
+  font-weight: 700 !important;
+}
+
+.app-shell:not(.simrt-peminjam-shell) .badge-amber {
+  background-color: #fff7e6 !important;
+  color: #a85a08 !important;
+  border: 1px solid #f6cf8a !important;
+  border-radius: 9999px !important;
+  font-weight: 700 !important;
+}
+
+.app-shell:not(.simrt-peminjam-shell) .badge-red {
+  background-color: #fef0f0 !important;
+  color: #b4232c !important;
+  border: 1px solid #f6b8bc !important;
+  border-radius: 9999px !important;
+  font-weight: 700 !important;
+}
+
+.app-shell:not(.simrt-peminjam-shell) .badge-neutral {
+  background-color: #e5f3f9 !important;
+  color: #14749a !important;
+  border: 1px solid #a9d4e6 !important;
+  border-radius: 9999px !important;
+  font-weight: 700 !important;
+}
+
+/* Tombol Primary Admin */
+.app-shell:not(.simrt-peminjam-shell) .btn-primary,
+.app-shell:not(.simrt-peminjam-shell) button.btn-primary,
+.app-shell:not(.simrt-peminjam-shell) .z-button.btn-primary,
+.app-shell:not(.simrt-peminjam-shell) .z-button[class*="primary"] {
+  background: #198ab5 !important;
+  background-color: #198ab5 !important;
+  border: 1px solid #198ab5 !important;
+  color: #ffffff !important;
+  border-radius: 10px !important;
+  font-weight: 700 !important;
+  box-shadow: 0 2px 8px rgba(25, 138, 181, 0.25) !important;
+  transition: all 0.18s ease !important;
+}
+
+.app-shell:not(.simrt-peminjam-shell) .btn-primary:hover:not(:disabled),
+.app-shell:not(.simrt-peminjam-shell) button.btn-primary:hover:not(:disabled),
+.app-shell:not(.simrt-peminjam-shell) .z-button.btn-primary:hover:not(:disabled),
+.app-shell:not(.simrt-peminjam-shell) .z-button[class*="primary"]:hover:not(:disabled) {
+  background: #14749a !important;
+  background-color: #14749a !important;
+  border-color: #14749a !important;
+  transform: translateY(-1px);
+  box-shadow: 0 4px 14px rgba(20, 116, 154, 0.32) !important;
+}
+
+/* Tombol Secondary / Outline / Keluar Admin */
+.app-shell:not(.simrt-peminjam-shell) .btn-secondary,
+.app-shell:not(.simrt-peminjam-shell) .btn-outline,
+.app-shell:not(.simrt-peminjam-shell) .z-button.btn-secondary,
+.app-shell:not(.simrt-peminjam-shell) .z-button.btn-outline {
+  background: #f4f9fc !important;
+  background-color: #f4f9fc !important;
+  color: #155672 !important;
+  border: 1px solid #c4dce8 !important;
+  border-radius: 10px !important;
+  font-weight: 700 !important;
+  box-shadow: none !important;
+  transition: all 0.18s ease !important;
+}
+
+.app-shell:not(.simrt-peminjam-shell) .btn-secondary:hover:not(:disabled),
+.app-shell:not(.simrt-peminjam-shell) .btn-outline:hover:not(:disabled),
+.app-shell:not(.simrt-peminjam-shell) .z-button.btn-secondary:hover:not(:disabled),
+.app-shell:not(.simrt-peminjam-shell) .z-button.btn-outline:hover:not(:disabled) {
+  background: #e6f2f8 !important;
+  background-color: #e6f2f8 !important;
+  border-color: #9dc5da !important;
+}
+
+/* Tabel Admin — Header Ice-Blue & Kolom Aksi Tidak Terpotong */
+.app-shell:not(.simrt-peminjam-shell) .simrs-table .z-listheader,
+.app-shell:not(.simrt-peminjam-shell) .simrs-table .z-listheader-content {
+  background-color: #e1eff6 !important;
+  color: #134e6a !important;
+  border-bottom: 1px solid #c5dde9 !important;
+  font-weight: 700 !important;
+}
+
+.app-shell:not(.simrt-peminjam-shell) .simrs-table .z-listitem:hover > .z-listcell {
+  background-color: #f0f7fa !important;
+}
+
+.app-shell:not(.simrt-peminjam-shell) .simrs-table .z-listcell-content {
+  overflow: visible !important;
+  white-space: normal !important;
+}
+
+.app-shell:not(.simrt-peminjam-shell) .simrs-table .z-listcell:last-child .z-listcell-content {
+  display: flex !important;
+  flex-wrap: wrap !important;
+  justify-content: flex-end !important;
+  align-items: center !important;
+  gap: 6px !important;
+  padding-right: 12px !important;
+}
+
+.app-shell:not(.simrt-peminjam-shell) .simrs-table .z-button {
+  min-height: 32px !important;
+  padding: 5px 10px !important;
+  font-size: 12px !important;
+  white-space: nowrap !important;
+  box-sizing: border-box !important;
+}
+
+/* Input ZK di halaman Admin */
+.app-shell:not(.simrt-peminjam-shell) .z-textbox,
+.app-shell:not(.simrt-peminjam-shell) .z-datebox-input,
+.app-shell:not(.simrt-peminjam-shell) .z-combobox-input {
+  border-color: #c5dde9 !important;
+  border-radius: 10px !important;
+  color: #102a3c !important;
+}
+
+.app-shell:not(.simrt-peminjam-shell) .z-textbox:focus,
+.app-shell:not(.simrt-peminjam-shell) .z-datebox-input:focus,
+.app-shell:not(.simrt-peminjam-shell) .z-combobox-input:focus {
+  border-color: #198ab5 !important;
+  box-shadow: 0 0 0 3px rgba(25, 138, 181, 0.18) !important;
 }

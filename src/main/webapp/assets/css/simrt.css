@@ -1,48 +1,48 @@
 /* ==========================================================================
-   SIMRT - Responsive application styles
+   SIMRT - Responsive application styles (Medical Cerulean Theme)
    ========================================================================== */
 
 :root {
-    --bg-page: #F5F8FC;
+    --bg-page: #F3F7FA;
     --bg-surface: #FFFFFF;
-    --bg-muted: #F0F5FB;
-    --bg-subtle: #F7FAFE;
-    --border-color: #DFE7F1;
-    --text-primary: #17243B;
-    --text-secondary: #52647D;
-    --text-muted: #52647D;
+    --bg-muted: #E1EFF6;
+    --bg-subtle: #F8FBFD;
+    --border-color: #D3E2E8;
+    --text-primary: #102A3C;
+    --text-secondary: #4B6570;
+    --text-muted: #5F808C;
 
-    --brand-primary: #1859C9;
-    --brand-dark: #123C83;
-    --brand-soft: #EEF5FF;
-    --brand-border: #C9DCFF;
+    --brand-primary: #198AB5;
+    --brand-dark: #14749A;
+    --brand-soft: #E5F3F9;
+    --brand-border: #A9D4E6;
 
     /* Warna Status Konsisten */
-    --teal-primary: #0F766E;
-    --teal-dark: #115E59;
-    --teal-soft: #F0FDFA;
-    --teal-border: #99F6E4;
-    --teal-text: #0F766E;
+    --teal-primary: #066F51;
+    --teal-dark: #055840;
+    --teal-soft: #E6F7F0;
+    --teal-border: #9BE0C6;
+    --teal-text: #066F51;
 
-    --red-primary: #BE123C;
-    --red-soft: #FFF1F2;
-    --red-border: #FECDD3;
-    --red-text: #BE123C;
+    --red-primary: #B4232C;
+    --red-soft: #FEF0F0;
+    --red-border: #F6B8BC;
+    --red-text: #B4232C;
 
-    --amber-soft: #FFFBEB;
-    --amber-border: #FDE68A;
-    --amber-text: #B45309;
+    --amber-soft: #FFF7E6;
+    --amber-border: #F6CF8A;
+    --amber-text: #A85A08;
 
-    --neutral-soft: #F1F5F9;
-    --neutral-border: #CBD5E1;
-    --neutral-text: #475569;
+    --neutral-soft: #E5F3F9;
+    --neutral-border: #A9D4E6;
+    --neutral-text: #14749A;
 
     --radius-sm: 10px;
     --radius-md: 16px;
     --radius-lg: 20px;
-    --shadow-card: 0 4px 14px rgba(17, 24, 39, 0.04), 0 1px 2px rgba(15, 23, 42, 0.02);
-    --shadow-hero: 0 10px 26px rgba(24, 61, 127, 0.18);
-    --shadow-modal: 0 20px 25px -5px rgba(15, 23, 42, 0.15);
+    --shadow-card: 0 4px 16px -4px rgba(16, 42, 60, 0.08), 0 1px 3px rgba(16, 42, 60, 0.04);
+    --shadow-hero: 0 10px 26px rgba(20, 116, 154, 0.18);
+    --shadow-modal: 0 20px 25px -5px rgba(16, 42, 60, 0.15);
 }
 
 *, *::before, *::after {
@@ -64,7 +64,7 @@ body {
     overflow-x: clip;
     background-color: var(--bg-page);
     color: var(--text-primary);
-    font-family: "Segoe UI", -apple-system, BlinkMacSystemFont, Roboto, "Helvetica Neue", Arial, sans-serif;
+    font-family: 'Inter', "Segoe UI", -apple-system, BlinkMacSystemFont, Roboto, "Helvetica Neue", Arial, sans-serif;
     font-size: 14px;
     line-height: 1.5;
     -webkit-font-smoothing: antialiased;
@@ -94,7 +94,7 @@ body {
     font-weight: 500 !important;
     color: var(--text-primary) !important;
     background: var(--bg-surface) !important;
-    border: 1px solid #CBD5E1 !important;
+    border: 1px solid #C5DDE9 !important;
     border-radius: var(--radius-sm) !important;
     box-shadow: none !important;
 }
@@ -129,7 +129,7 @@ textarea.z-textbox {
     font-weight: 500 !important;
     color: var(--text-primary) !important;
     background: var(--bg-surface) !important;
-    border: 1px solid #CBD5E1 !important;
+    border: 1px solid #C5DDE9 !important;
     border-right: none !important;
     border-radius: var(--radius-sm) 0 0 var(--radius-sm) !important;
 }
@@ -145,8 +145,8 @@ textarea.z-textbox {
     align-items: center !important;
     justify-content: center !important;
     flex-shrink: 0 !important;
-    background: var(--bg-muted) !important;
-    border: 1px solid #CBD5E1 !important;
+    background: #F4F9FC !important;
+    border: 1px solid #C5DDE9 !important;
     border-radius: 0 var(--radius-sm) var(--radius-sm) 0 !important;
     color: var(--text-secondary) !important;
     cursor: pointer !important;
@@ -176,15 +176,15 @@ textarea.z-textbox {
 }
 
 .z-combobox-button::before {
-    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='18' height='18' viewBox='0 0 24 24' fill='none' stroke='%2352647D' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m7 10 5 5 5-5'/%3E%3C/svg%3E");
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='18' height='18' viewBox='0 0 24 24' fill='none' stroke='%234B6570' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m7 10 5 5 5-5'/%3E%3C/svg%3E");
 }
 
 .z-datebox-button::before {
-    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='18' height='18' viewBox='0 0 24 24' fill='none' stroke='%2352647D' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='3' y='5' width='18' height='16' rx='2'/%3E%3Cpath d='M16 3v4M8 3v4M3 10h18M8 14h.01M12 14h.01M16 14h.01M8 18h.01M12 18h.01'/%3E%3C/svg%3E");
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='18' height='18' viewBox='0 0 24 24' fill='none' stroke='%234B6570' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='3' y='5' width='18' height='16' rx='2'/%3E%3Cpath d='M16 3v4M8 3v4M3 10h18M8 14h.01M12 14h.01M16 14h.01M8 18h.01M12 18h.01'/%3E%3C/svg%3E");
 }
 
 .z-timebox-button::before {
-    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='18' height='18' viewBox='0 0 24 24' fill='none' stroke='%2352647D' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='9'/%3E%3Cpath d='M12 7v5l3 2'/%3E%3C/svg%3E");
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='18' height='18' viewBox='0 0 24 24' fill='none' stroke='%234B6570' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='9'/%3E%3Cpath d='M12 7v5l3 2'/%3E%3C/svg%3E");
 }
 
 .z-combobox-button:hover,
@@ -197,14 +197,14 @@ textarea.z-textbox {
 .z-combobox-button:active,
 .z-datebox-button:active,
 .z-timebox-button:active {
-    background: #DCEAFF !important;
+    background: #CDE1EC !important;
 }
 
 .z-select {
     appearance: none !important;
     -webkit-appearance: none !important;
     padding-right: 44px !important;
-    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='18' height='18' viewBox='0 0 24 24' fill='none' stroke='%2352647D' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m7 10 5 5 5-5'/%3E%3C/svg%3E") !important;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='18' height='18' viewBox='0 0 24 24' fill='none' stroke='%234B6570' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m7 10 5 5 5-5'/%3E%3C/svg%3E") !important;
     background-repeat: no-repeat !important;
     background-position: right 12px center !important;
     background-size: 18px 18px !important;
@@ -294,21 +294,22 @@ textarea.z-textbox {
 }
 
 .btn-secondary {
-    background: var(--bg-muted) !important;
-    color: var(--text-primary) !important;
-    border-color: var(--border-color) !important;
+    background: #F4F9FC !important;
+    color: #155672 !important;
+    border-color: #C4DCE8 !important;
 }
 .btn-secondary:hover {
-    background: #DFE6E3 !important;
+    background: #E6F2F8 !important;
+    border-color: #9DC5DA !important;
 }
 
 .btn-outline {
     background: var(--bg-surface) !important;
-    color: var(--text-primary) !important;
-    border-color: #CBD5E1 !important;
+    color: #155672 !important;
+    border-color: #C4DCE8 !important;
 }
 .btn-outline:hover {
-    background: var(--bg-muted) !important;
+    background: #E6F2F8 !important;
 }
 
 .btn-danger {
@@ -316,7 +317,7 @@ textarea.z-textbox {
     color: #FFFFFF !important;
 }
 .btn-danger:hover {
-    background: #9F1239 !important;
+    background: #921B22 !important;
 }
 
 .btn-danger-soft {
@@ -338,6 +339,10 @@ textarea.z-textbox {
 .btn-tab-active {
     background: var(--brand-primary) !important;
     color: #FFFFFF !important;
+    box-shadow: 0 2px 8px rgba(25, 138, 181, 0.25) !important;
+}
+.btn-tab-active:hover {
+    background: var(--brand-dark) !important;
 }
 
 @media (min-width: 768px) {
@@ -370,7 +375,7 @@ textarea.z-textbox {
     width: 36px;
     height: 36px;
     border-radius: 10px;
-    background: linear-gradient(135deg, var(--brand-primary) 0%, var(--brand-dark) 100%);
+    background: linear-gradient(135deg, #1682AB 0%, #229EC4 100%);
     color: #FFFFFF;
     font-weight: 700;
     font-size: 13px;
@@ -385,7 +390,7 @@ textarea.z-textbox {
     top: 0;
     z-index: 30;
     flex-shrink: 0;
-    background: rgba(255, 255, 255, 0.96);
+    background: rgba(255, 255, 255, 0.94);
     backdrop-filter: blur(8px);
     border-bottom: 1px solid var(--border-color);
     padding: 12px 16px;
@@ -455,9 +460,9 @@ textarea.z-textbox {
     width: 38px;
     height: 38px;
     border-radius: 999px;
-    border: 1px solid var(--border-color);
-    background: var(--bg-surface);
-    color: var(--text-secondary);
+    border: 1px solid #C5DDE9;
+    background: #F4F9FC;
+    color: #155672;
     display: flex;
     align-items: center;
     justify-content: center;
@@ -466,7 +471,7 @@ textarea.z-textbox {
 }
 
 .header-icon-btn:hover {
-    background: var(--bg-muted);
+    background: #E6F2F8;
     color: var(--text-primary);
 }
 
@@ -477,7 +482,7 @@ textarea.z-textbox {
     width: 8px;
     height: 8px;
     border-radius: 999px;
-    background: var(--red-primary);
+    background: #FBBF24;
     border: 1.5px solid #FFFFFF;
 }
 
@@ -502,7 +507,7 @@ textarea.z-textbox {
     width: 32px;
     height: 32px;
     border-radius: 999px;
-    background: linear-gradient(135deg, var(--brand-primary) 0%, var(--brand-dark) 100%);
+    background: linear-gradient(135deg, #1682AB 0%, #229EC4 100%);
     color: #FFFFFF;
     font-size: 13px;
     font-weight: 700;
@@ -551,9 +556,9 @@ textarea.z-textbox {
     right: 0;
     bottom: 0;
     z-index: 40;
-    background: rgba(255, 255, 255, 0.98);
+    background: rgba(255, 255, 255, 0.96);
     backdrop-filter: blur(8px);
-    border-top: 1px solid var(--border-color);
+    border-top: 1px solid #C5DDE9;
     padding: 6px 4px calc(6px + env(safe-area-inset-bottom));
 }
 
@@ -592,7 +597,7 @@ textarea.z-textbox {
 }
 
 .bottom-nav-item:hover {
-    background: var(--bg-muted);
+    background: #F0F7FA;
     color: var(--text-primary);
 }
 
@@ -616,19 +621,19 @@ textarea.z-textbox {
 }
 
 .bottom-nav-item.z-button:hover {
-    background: var(--bg-muted);
+    background: #F0F7FA;
     color: var(--text-primary);
 }
 
 .bottom-nav-item.z-button.bottom-nav-item-active {
     background: var(--brand-soft);
-    color: var(--brand-primary);
+    color: var(--brand-dark);
     font-weight: 700;
 }
 
 .bottom-nav-item-active {
     background: var(--brand-soft);
-    color: var(--brand-primary);
+    color: var(--brand-dark);
     font-weight: 700;
 }
 
@@ -687,9 +692,9 @@ textarea.z-textbox {
 .sidebar-user-box {
     margin-top: 14px;
     padding: 10px 12px;
-    background: var(--brand-soft);
-    border: 1px solid var(--brand-border);
-    border-radius: var(--radius-sm);
+    background: #EDF5F9;
+    border: 1px solid #CDE1EC;
+    border-radius: 12px;
 }
 .sidebar-nav {
     flex: 1;
@@ -702,7 +707,7 @@ textarea.z-textbox {
 .sidebar-item {
     min-height: 42px;
     padding: 8px 12px;
-    border-radius: var(--radius-sm);
+    border-radius: 12px;
     display: flex;
     align-items: center;
     justify-content: space-between;
@@ -714,14 +719,15 @@ textarea.z-textbox {
     transition: background-color 0.15s ease, color 0.15s ease;
 }
 .sidebar-item:hover {
-    background: var(--bg-muted);
-    color: var(--text-primary);
+    background: #F0F7FA;
+    color: #134E6A;
 }
 .sidebar-item-active {
     background: var(--brand-soft) !important;
-    color: var(--brand-primary) !important;
-    font-weight: 600;
-    box-shadow: inset 3px 0 0 var(--brand-primary);
+    color: var(--brand-dark) !important;
+    border: 1px solid var(--brand-border) !important;
+    font-weight: 700;
+    box-shadow: none !important;
 }
 .sidebar-item-left {
     display: flex;
@@ -789,11 +795,11 @@ textarea.z-textbox {
 .sub-card {
     background: var(--bg-subtle);
     border: 1px solid var(--border-color);
-    border-radius: var(--radius-sm);
+    border-radius: 12px;
     padding: 12px;
 }
 .hero-card {
-    background: linear-gradient(110deg, #17264A 0%, #214D78 100%);
+    background: linear-gradient(110deg, #1682AB 0%, #229EC4 100%);
     color: #FFFFFF;
     border-radius: var(--radius-md);
     padding: 18px 20px;
@@ -820,7 +826,7 @@ textarea.z-textbox {
 }
 .borrower-hero-copy {
     max-width: 620px;
-    color: #DFE9F7;
+    color: #E5F3F9;
     font-size: 15px;
     line-height: 1.6;
 }
@@ -834,11 +840,11 @@ textarea.z-textbox {
     min-width: 190px;
 }
 .hero-btn-secondary {
-    background: rgba(255, 255, 255, .12) !important;
-    border-color: rgba(255, 255, 255, .35) !important;
+    background: rgba(255, 255, 255, .14) !important;
+    border-color: rgba(255, 255, 255, .38) !important;
     color: #FFFFFF !important;
 }
-.hero-btn-secondary:hover { background: rgba(255, 255, 255, .2) !important; }
+.hero-btn-secondary:hover { background: rgba(255, 255, 255, .24) !important; }
 .hero-card-name {
     font-size: 17px;
     font-weight: 700;
@@ -915,11 +921,11 @@ textarea.z-textbox {
     height: 8px;
     overflow: hidden;
     background: var(--bg-muted);
-    border-radius: 4px;
+    border-radius: 999px;
 }
 .admin-trend-fill {
     height: 100%;
-    background: var(--brand-primary);
+    background: linear-gradient(90deg, #1682AB 0%, #229EC4 100%);
     border-radius: inherit;
 }
 @media (min-width: 768px) {
@@ -966,7 +972,7 @@ textarea.z-textbox {
     font-size: 11px;
     font-weight: 600;
     line-height: 1.25;
-    color: var(--text-muted);
+    color: var(--text-secondary);
     letter-spacing: 0.01em;
 }
 .kpi-value {
@@ -980,7 +986,7 @@ textarea.z-textbox {
     color: var(--amber-text);
 }
 .kpi-value-teal {
-    color: var(--teal-primary);
+    color: var(--brand-dark);
 }
 .kpi-unit {
     display: block;
@@ -1013,7 +1019,7 @@ textarea.z-textbox {
     display: flex;
     flex-wrap: wrap;
     gap: 4px;
-    background: #F1F5F9;
+    background: #DCEBF3;
     padding: 4px;
     border-radius: 10px;
     width: 100%;
@@ -1107,10 +1113,11 @@ textarea.z-textbox {
 .badge {
     display: inline-flex;
     align-items: center;
-    padding: 3px 10px;
+    justify-content: center;
+    padding: 4px 10px;
     border-radius: 999px;
     font-size: 12px;
-    font-weight: 600;
+    font-weight: 700;
     line-height: 1.2;
     border: 1px solid transparent;
     white-space: nowrap;
@@ -1168,7 +1175,7 @@ textarea.z-textbox {
     position: fixed;
     inset: 0;
     z-index: 50;
-    background: rgba(15, 23, 42, 0.52);
+    background: rgba(16, 42, 60, 0.48);
     display: flex;
     align-items: flex-end;
     justify-content: center;
@@ -1241,6 +1248,7 @@ textarea.z-textbox {
 .modal-header {
     padding: 14px 16px;
     border-bottom: 1px solid var(--border-color);
+    background: #EDF5F9;
     display: flex;
     align-items: flex-start;
     justify-content: space-between;
@@ -1304,7 +1312,7 @@ textarea.z-textbox {
     border-bottom: 1px solid var(--border-color);
     font-size: 12px;
     font-weight: 700;
-    color: var(--text-secondary);
+    color: #134E6A;
 }
 .tbl-row {
     border-bottom: 1px solid var(--border-color);
@@ -1376,7 +1384,7 @@ textarea.z-textbox {
     margin-top: 5px;
     font-size: 13px;
     font-weight: 600;
-    color: var(--brand-primary);
+    color: var(--brand-dark);
 }
 .schedule-card-description {
     display: flex;
@@ -1416,16 +1424,16 @@ textarea.z-textbox {
     font-size: 13px !important;
     font-weight: 600 !important;
     border-radius: var(--radius-sm) !important;
-    border: 1px solid #CBD5E1 !important;
-    background: var(--bg-surface) !important;
-    color: var(--text-primary) !important;
+    border: 1px solid #C4DCE8 !important;
+    background: #F4F9FC !important;
+    color: #155672 !important;
     cursor: pointer !important;
     box-shadow: none !important;
     text-shadow: none !important;
 }
 
 .simrs-tool-btn:hover {
-    background: var(--bg-muted) !important;
+    background: #E6F2F8 !important;
 }
 
 .simrs-tool-btn-primary {
@@ -1517,7 +1525,7 @@ textarea.z-textbox {
     }
 }
 
-/* Login, responsive shell, and visual tokens aligned with the supplied reference. */
+/* Login, responsive shell, and visual tokens aligned with Medical Cerulean theme. */
 .login-page {
     min-height: 100vh;
     min-height: 100svh;
@@ -1525,7 +1533,7 @@ textarea.z-textbox {
     align-items: center;
     justify-content: center;
     padding: 24px 16px;
-    background: linear-gradient(145deg, #F5F8FC 0%, #EAF2FD 100%);
+    background: linear-gradient(145deg, #E6F1F7 0%, #F3F7FA 55%, #EDF4F8 100%);
 }
 .login-card {
     width: 100%;
@@ -1652,16 +1660,15 @@ textarea.z-textbox {
 
 .sidebar-item-primary {
     background: var(--brand-soft);
-    color: var(--brand-primary);
+    color: var(--brand-dark);
     font-weight: 700;
 }
 .sidebar-item-primary.sidebar-item-active {
     background: var(--brand-primary) !important;
     color: #fff !important;
-    box-shadow: inset 3px 0 0 var(--brand-dark);
 }
 .bottom-nav-item-primary {
-    color: var(--brand-primary);
+    color: var(--brand-dark);
     font-weight: 700;
 }
 .bottom-nav-item-primary.bottom-nav-item-active {
@@ -1680,14 +1687,14 @@ textarea.z-textbox {
 
 .simrs-table .z-listheader {
     background: var(--bg-muted) !important;
-    border-bottom: 1px solid var(--border-color) !important;
+    border-bottom: 1px solid #C5DDE9 !important;
     border-left: none !important;
 }
 
 .simrs-table .z-listheader-content {
     font-size: 12px !important;
     font-weight: 700 !important;
-    color: var(--text-secondary) !important;
+    color: #134E6A !important;
     padding: 10px 12px !important;
     min-height: 0 !important;
 }
@@ -1700,6 +1707,14 @@ textarea.z-textbox {
     min-height: 0 !important;
     white-space: normal !important;
     word-break: break-word;
+    overflow: visible !important;
+}
+
+/* Pastikan badge status seperti "Sedang Berlangsung" tidak terpotong */
+.simrs-table .badge {
+    max-width: 100%;
+    white-space: nowrap !important;
+    padding: 4px 10px !important;
 }
 
 .simrs-table .z-listcell .btn,
