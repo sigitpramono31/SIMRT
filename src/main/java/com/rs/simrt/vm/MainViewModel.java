@@ -56,6 +56,7 @@ public class MainViewModel implements Serializable {
 
     // State Top Header
     private boolean profileMenuOpen = false;
+    private boolean guideModalOpen = false;
 
     // Filter Pencarian Ruangan
     private Date filterDate;
@@ -143,6 +144,7 @@ public class MainViewModel implements Serializable {
 
         this.activeMenu = "dashboard";
         this.profileMenuOpen = false;
+        this.guideModalOpen = false;
 
         this.filterDate = new Date();
         this.filterSession = "09:00 - 10:00";
@@ -281,7 +283,8 @@ public class MainViewModel implements Serializable {
         if (roomScheduleModalOpen) {
             notifyProps("modalHourlySlots", "hasAvailableModalSlots");
         } else if (!roomFormModalOpen && !maintenanceModalOpen
-                && !bookingHistoryModalOpen && !notificationModalOpen) {
+                && !bookingHistoryModalOpen && !notificationModalOpen
+                && !guideModalOpen) {
             refreshActivePageBindings();
         }
 
@@ -353,7 +356,28 @@ public class MainViewModel implements Serializable {
     }
 
     @Command
+    @NotifyChange({"profileMenuOpen"})
+    public void closeProfileMenu() {
+        this.profileMenuOpen = false;
+    }
+
+    @Command
+    @NotifyChange({"guideModalOpen", "profileMenuOpen"})
+    public void openGuideModal() {
+        this.profileMenuOpen = false;
+        this.guideModalOpen = true;
+    }
+
+    @Command
+    @NotifyChange({"guideModalOpen"})
+    public void closeGuideModal() {
+        this.guideModalOpen = false;
+    }
+
+    @Command
     public void logout() {
+        this.profileMenuOpen = false;
+        notifyProps("profileMenuOpen");
         confirmAction(
             "Konfirmasi Keluar",
             "Apakah Anda yakin ingin keluar dari sesi saat ini?",
@@ -1168,6 +1192,10 @@ public class MainViewModel implements Serializable {
 
     public boolean isProfileMenuOpen() {
         return profileMenuOpen;
+    }
+
+    public boolean isGuideModalOpen() {
+        return guideModalOpen;
     }
 
     public RoomItem getSelectedFormRoom() {

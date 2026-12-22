@@ -1,7 +1,7 @@
 <?page title="SIMRT: Sistem Informasi Manajemen Ruangan Terpadu" contentType="text/html;charset=UTF-8"?>
 <?meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover"?>
 <?link rel="stylesheet" href="/assets/css/simrt.css?v=17"?>
-<?link rel="stylesheet" href="/assets/css/simrt-modern.css?v=9"?>
+<?link rel="stylesheet" href="/assets/css/simrt-modern.css?v=10"?>
 <zk xmlns:n="native">
     <div viewModel="@id('vm') @init('com.rs.simrt.vm.MainViewModel')"
          sclass="@load(vm.currentUserRole eq 'PEMINJAM' ? 'app-shell simrt-peminjam-shell' : 'app-shell')">
@@ -101,9 +101,13 @@
                 </div>
             </n:div>
 
+            <div visible="@load(vm.profileMenuOpen)" onClick="@command('closeProfileMenu')" sclass="simrt-profile-backdrop mobile-profile-only" />
             <div visible="@load(vm.profileMenuOpen)" sclass="header-profile-dropdown mobile-profile-only">
                 <n:div style="font-size:13px; font-weight:700; color:#102a3c;">
                     <label value="@load(vm.currentUserName)" />
+                </n:div>
+                <n:div class="text-muted" style="margin-top:2px;">
+                    NIP: <label value="@load(vm.currentUserNip)" />
                 </n:div>
                 <n:div class="text-sub" style="margin-top:2px; margin-bottom:10px; color:#14749a;">
                     <label value="@load(vm.roleBadgeText)" />
@@ -149,11 +153,57 @@
                         </n:svg>
                         <span visible="@load(vm.unreadNotificationCount gt 0)" sclass="simrt-notif-dot" />
                     </div>
-                    <div tabindex="0" onOK="@command('logout')" onClick="@command('logout')"
-                         tooltiptext="Keluar" sclass="simrt-user-pill">
-                        <n:span class="simrt-user-name"><label value="@load(vm.currentUserName)" /></n:span>
-                        <n:div class="simrt-user-avatar"><label value="@load(vm.userInitials)" /></n:div>
-                    </div>
+
+                    <!-- WRAPPER DROPDOWN PROFIL PEMINJAM -->
+                    <n:div class="simrt-profile-wrap">
+                        <div tabindex="0" onOK="@command('toggleProfileMenu')" onClick="@command('toggleProfileMenu')"
+                             tooltiptext="Menu Akun" sclass="simrt-user-pill">
+                            <n:span class="simrt-user-name"><label value="@load(vm.currentUserName)" /></n:span>
+                            <n:div class="simrt-user-avatar"><label value="@load(vm.userInitials)" /></n:div>
+                            <n:svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"
+                                   class="simrt-profile-chevron">
+                                <n:path d="m6 9 6 6 6-6"/>
+                            </n:svg>
+                        </div>
+
+                        <div visible="@load(vm.profileMenuOpen)" onClick="@command('closeProfileMenu')" sclass="simrt-profile-backdrop" />
+
+                        <div visible="@load(vm.profileMenuOpen)" sclass="simrt-profile-dropdown">
+                            <n:div class="simrt-profile-head">
+                                <n:div class="simrt-profile-head-name"><label value="@load(vm.currentUserName)" /></n:div>
+                                <n:div class="simrt-profile-head-meta">NIP: <label value="@load(vm.currentUserNip)" /></n:div>
+                                <n:div class="simrt-profile-head-role"><label value="@load(vm.roleBadgeText)" /></n:div>
+                            </n:div>
+
+                            <n:div class="simrt-profile-divider" />
+
+                            <div tabindex="0" onOK="@command('switchMenu', menu='jadwal')" onClick="@command('switchMenu', menu='jadwal')"
+                                 sclass="@load(vm.activeMenu eq 'jadwal' ? 'simrt-profile-item simrt-profile-item-active' : 'simrt-profile-item')">
+                                <n:svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                    <n:rect width="18" height="18" x="3" y="4" rx="2"/><n:path d="M16 2v4M8 2v4M3 10h18"/>
+                                </n:svg>
+                                <n:span>Jadwal Umum Ruangan</n:span>
+                            </div>
+
+                            <div tabindex="0" onOK="@command('openGuideModal')" onClick="@command('openGuideModal')"
+                                 sclass="simrt-profile-item">
+                                <n:svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                    <n:circle cx="12" cy="12" r="10"/><n:path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><n:path d="M12 17h.01"/>
+                                </n:svg>
+                                <n:span>Panduan Peminjaman</n:span>
+                            </div>
+
+                            <n:div class="simrt-profile-divider" />
+
+                            <div tabindex="0" onOK="@command('logout')" onClick="@command('logout')"
+                                 sclass="simrt-profile-item simrt-profile-item-danger">
+                                <n:svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                    <n:path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><n:polyline points="16 17 21 12 16 7"/><n:line x1="21" x2="9" y1="12" y2="12"/>
+                                </n:svg>
+                                <n:span>Keluar</n:span>
+                            </div>
+                        </div>
+                    </n:div>
                 </n:div>
             </n:div>
         </n:header>
@@ -502,6 +552,37 @@
                     <button label="Tandai Semua Dibaca" onClick="@command('markAllNotificationsRead')"
                             visible="@load(vm.unreadNotificationCount gt 0)" sclass="simrt-btn-primary" />
                     <button label="Tutup" onClick="@command('closeNotificationModal')" sclass="simrt-btn-outline" />
+                </n:div>
+            </n:div>
+        </div>
+
+        <!-- POP-UP 6: PANDUAN PEMINJAMAN RUANGAN -->
+        <div visible="@load(vm.guideModalOpen)" sclass="modal-backdrop">
+            <n:div class="modal-panel modal-panel-sm" role="dialog" aria-modal="true" aria-label="Panduan Peminjaman Ruangan"
+                   style="overflow:hidden; border-radius:18px; padding:0; max-width:520px;">
+                <n:div class="simrt-session-modal-head" style="background-color:#f2f9fb; border-bottom:1px solid #d9eaef;">
+                    <n:h3 class="simrt-session-modal-title" style="color:#063b47; font-size:20px;">Panduan Peminjaman Ruangan</n:h3>
+                    <button label="✕" onClick="@command('closeGuideModal')" sclass="simrt-session-close-btn"
+                            style="border-radius:9999px;" />
+                </n:div>
+
+                <n:div class="modal-body" style="padding:18px 20px;">
+                    <n:div style="background-color:#eff6f8; border:1px solid #cde2e8; border-radius:16px; padding:18px 20px;">
+                        <n:div style="font-size:15px; font-weight:700; color:#102a3c; margin-bottom:10px;">
+                            Alur Cepat Peminjaman
+                        </n:div>
+                        <n:ol style="margin:0; padding-left:20px; display:flex; flex-direction:column; gap:8px; font-size:14px; line-height:1.55; color:#2b4752;">
+                            <n:li>Pilih tab <n:strong style="color:#102a3c;">Ruang Tersedia</n:strong> atau gunakan filter tanggal &amp; ruangan.</n:li>
+                            <n:li>Klik tombol <n:strong style="color:#102a3c;">Sesi</n:strong> untuk melihat slot jam kosong, atau langsung klik <n:strong style="color:#102a3c;">Pinjam Sesi Ini</n:strong>.</n:li>
+                            <n:li>Isi <n:strong style="color:#102a3c;">Nama Kegiatan</n:strong> lalu tekan <n:strong style="color:#102a3c;">Konfirmasi Pinjam</n:strong>.</n:li>
+                            <n:li>Pantau atau batalkan jadwal aktif di menu <n:strong style="color:#102a3c;">Peminjaman Saya</n:strong>.</n:li>
+                        </n:ol>
+                    </n:div>
+                </n:div>
+
+                <n:div class="simrt-session-modal-foot" style="border-top:none; padding:0 20px 18px;">
+                    <button label="Mengerti" onClick="@command('closeGuideModal')" sclass="simrt-btn-primary"
+                            style="background-color:#007a87; border-radius:12px; padding:8px 20px;" />
                 </n:div>
             </n:div>
         </div>
