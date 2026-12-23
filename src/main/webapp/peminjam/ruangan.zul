@@ -12,8 +12,8 @@
                     <n:strong><label value="@load(vm.sortedFilteredRooms.size())" /></n:strong>
                 </div>
                 <div visible="@load(vm.peminjamRoomTab eq 'used')" sclass="simrt-stat-pill">
-                    <n:span>Terpakai:</n:span>
-                    <n:strong><label value="@load(vm.usedBookingsForFilterDate.size())" /></n:strong>
+                    <n:span>Total:</n:span>
+                    <n:strong><label value="@load(vm.usedTotalCount)" /></n:strong>
                 </div>
             </n:div>
         </n:div>
@@ -47,6 +47,7 @@
                 </n:div>
                 <n:div class="simrt-col-date">
                     <datebox value="@bind(vm.filterDate)" format="dd/MM/yyyy" width="100%"
+                             placeholder="@load(vm.peminjamRoomTab eq 'used' ? 'Semua Tanggal' : 'Pilih tanggal')"
                              onChange="@command('applyRoomFilters')"
                              onOK="@command('applyRoomFilters')" />
                 </n:div>
@@ -86,7 +87,7 @@
                             </n:div>
                             <n:div style="display:grid; grid-template-columns:2fr 3fr; gap:8px;">
                                 <button label="Sesi" onClick="@command('openRoomScheduleModal', room=r)" sclass="simrt-btn-outline" />
-                                <button label="Pinjam Sesi Ini" onClick="@command('bookRoomFromCard', room=r)"
+                                <button label="+ Pinjam" onClick="@command('bookRoomFromCard', room=r)"
                                         disabled="@load(not vm.isRoomAvailableForNearest(r))"
                                         sclass="simrt-btn-primary" />
                             </n:div>
@@ -118,7 +119,7 @@
                             <listcell>
                                 <n:div style="display:inline-flex; gap:8px;">
                                     <button label="Sesi" onClick="@command('openRoomScheduleModal', room=r)" sclass="simrt-btn-outline" />
-                                    <button label="Pinjam Sesi Ini" onClick="@command('bookRoomFromCard', room=r)"
+                                    <button label="+ Pinjam" onClick="@command('bookRoomFromCard', room=r)"
                                             disabled="@load(not vm.isRoomAvailableForNearest(r))"
                                             sclass="simrt-btn-primary" />
                                 </n:div>
@@ -129,14 +130,14 @@
             </div>
         </div>
 
-        <!-- TAB 2: RUANG TERPAKAI -->
+        <!-- TAB 2: RUANG TERPAKAI (6 Kolom, ASC dari Hari Ini, 10 Baris/Halaman) -->
         <div visible="@load(vm.peminjamRoomTab eq 'used')">
             <!-- Mobile Cards (< 768px) -->
             <div sclass="simrt-mobile-only">
-                <div visible="@load(empty vm.usedBookingsForFilterDate)" sclass="simrt-room-card" style="text-align:center; padding:24px 16px; color:#64748b; font-size:13px;">
-                    Belum ada ruangan terpakai pada tanggal ini.
+                <div visible="@load(empty vm.pagedUsedBookings)" sclass="simrt-room-card" style="text-align:center; padding:24px 16px; color:#64748b; font-size:13px;">
+                    Belum ada ruangan terpakai.
                 </div>
-                <div children="@load(vm.usedBookingsForFilterDate)" sclass="card-stack">
+                <div children="@load(vm.pagedUsedBookings)" sclass="card-stack">
                     <template name="children" var="b">
                         <n:article class="simrt-room-card">
                             <n:div class="row-between">
@@ -146,13 +147,17 @@
                                         <label value="@load(b.title)" /> · Unit: <label value="@load(b.borrowerName)" />
                                     </n:p>
                                 </n:div>
-                                <span sclass="@load(vm.currentUserNip eq b.borrowerNip ? 'simrt-badge-blue' : 'simrt-badge-orange')">
+                                <span sclass="@load(vm.currentUserNip eq b.borrowerNip ? 'simrt-badge-blue' : (b.statusLabel eq 'Selesai' ? 'simrt-badge-orange' : 'simrt-badge-blue'))">
                                     <label value="@load(vm.currentUserNip eq b.borrowerNip ? 'Jadwal Anda' : b.statusLabel)" />
                                 </span>
                             </n:div>
                             <n:div class="simrt-nearest-box">
-                                <n:span style="font-size:12px; color:#66778a;">Waktu Terpakai</n:span>
-                                <n:span style="font-size:12px; font-weight:700; color:#17283d;"><label value="@load(b.startTime.concat(' - ').concat(b.endTime))" /></n:span>
+                                <n:span style="font-size:12px; font-weight:600; color:#155672;">
+                                    <label value="@load(vm.formatShortDate(b.date))" />
+                                </n:span>
+                                <n:span style="font-size:12px; font-weight:700; color:#17283d;">
+                                    <label value="@load(b.startTime.concat(' - ').concat(b.endTime))" />
+                                </n:span>
                             </n:div>
                         </n:article>
                     </template>
@@ -161,28 +166,51 @@
 
             <!-- Desktop Table (>= 768px) -->
             <div sclass="simrt-desktop-only simrt-table-card">
-                <listbox model="@load(vm.usedBookingsForFilterDate)" sclass="simrt-table" mold="paging" pageSize="20" emptyMessage="Belum ada ruangan terpakai pada tanggal ini.">
+                <listbox model="@load(vm.pagedUsedBookings)" sclass="simrt-table" emptyMessage="Belum ada ruangan terpakai.">
                     <listhead>
-                        <listheader label="Waktu" width="140px" />
-                        <listheader label="Ruangan" />
+                        <listheader label="Tanggal" width="130px" />
+                        <listheader label="Waktu" width="130px" />
+                        <listheader label="Ruangan" width="22%" />
                         <listheader label="Kegiatan" />
-                        <listheader label="Unit" width="180px" />
-                        <listheader label="Status" width="140px" align="center" />
+                        <listheader label="Unit" width="150px" />
+                        <listheader label="Status" width="135px" align="center" />
                     </listhead>
                     <template name="model" var="b">
                         <listitem>
-                            <listcell label="@load(b.startTime.concat(' - ').concat(b.endTime))" style="font-weight:700;" />
-                            <listcell label="@load(b.roomName)" style="font-weight:600;" />
+                            <listcell label="@load(vm.formatShortDate(b.date))" style="font-weight:600; white-space:nowrap;" />
+                            <listcell label="@load(b.startTime.concat(' - ').concat(b.endTime))" style="font-weight:700; white-space:nowrap;" />
+                            <listcell label="@load(b.roomName)" style="font-weight:700;" />
                             <listcell label="@load(b.title)" />
                             <listcell label="@load(b.borrowerName)" />
                             <listcell>
-                                <span sclass="@load(vm.currentUserNip eq b.borrowerNip ? 'simrt-badge-blue' : 'simrt-badge-orange')">
+                                <span sclass="@load(vm.currentUserNip eq b.borrowerNip ? 'simrt-badge-blue' : (b.statusLabel eq 'Selesai' ? 'simrt-badge-orange' : 'simrt-badge-blue'))">
                                     <label value="@load(vm.currentUserNip eq b.borrowerNip ? 'Jadwal Anda' : b.statusLabel)" />
                                 </span>
                             </listcell>
                         </listitem>
                     </template>
                 </listbox>
+            </div>
+
+            <!-- Pagination Footer (Konsisten Desktop & Mobile) -->
+            <div visible="@load(vm.usedTotalCount gt 0)" sclass="simrt-pagination-bar">
+                <n:span class="simrt-pagination-info">
+                    Menampilkan <label value="@load(vm.usedRangeLabel)" /> dari <label value="@load(vm.usedTotalCount)" /> data
+                </n:span>
+                <n:div class="simrt-pagination-controls">
+                    <button label="‹ Sebelumnya" onClick="@command('prevUsedPage')"
+                            disabled="@load(not vm.canUsedPrev)"
+                            sclass="simrt-page-btn" />
+                    <div children="@load(vm.usedPageNumbers)" sclass="simrt-page-numbers">
+                        <template name="children" var="p">
+                            <button label="@load(p)" onClick="@command('goToUsedPage', page=p)"
+                                    sclass="@load(p eq vm.usedPageNumber ? 'simrt-page-btn simrt-page-btn-active' : 'simrt-page-btn')" />
+                        </template>
+                    </div>
+                    <button label="Berikutnya ›" onClick="@command('nextUsedPage')"
+                            disabled="@load(not vm.canUsedNext)"
+                            sclass="simrt-page-btn" />
+                </n:div>
             </div>
         </div>
     </div>

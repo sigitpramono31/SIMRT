@@ -414,6 +414,7 @@
   background-color: #e6f7f0 !important;
   color: #066f51 !important;
   border: 1px solid #9be0c6 !important;
+  white-space: nowrap;
 }
 
 .simrt-badge-amber {
@@ -424,6 +425,7 @@
   background-color: #fff7e6 !important;
   color: #a85a08 !important;
   border: 1px solid #f6cf8a !important;
+  white-space: nowrap;
 }
 
 .simrt-badge-orange {
@@ -434,6 +436,7 @@
   background-color: #fef0f0 !important;
   color: #b4232c !important;
   border: 1px solid #f6b8bc !important;
+  white-space: nowrap;
 }
 
 .simrt-badge-blue {
@@ -444,6 +447,7 @@
   background-color: #e5f3f9;
   color: #14749a;
   border: 1px solid #a9d4e6;
+  white-space: nowrap;
 }
 
 /* Floating Cards */
@@ -482,6 +486,14 @@
 .simrt-col-room {
   flex: 1 1 calc(50% - 5px);
   min-width: 140px;
+}
+
+@media (max-width: 639px) {
+  .simrt-col-date,
+  .simrt-col-room {
+    flex: 1 1 100% !important;
+    min-width: 0 !important;
+  }
 }
 
 .simrt-col-actions {
@@ -581,38 +593,6 @@
 
 .simrt-search-wrap .simrt-search-btn:hover {
   background-color: #14749a !important;
-}
-
-/* Datebox & Combobox Sejajar Tinggi 42px */
-.simrt-col-date .z-datebox,
-.simrt-col-room .z-combobox {
-  display: inline-flex !important;
-  width: 100% !important;
-  height: 42px !important;
-}
-
-.simrt-col-date .z-datebox-input,
-.simrt-col-room .z-combobox-input {
-  height: 42px !important;
-  border-radius: 12px 0 0 12px !important;
-  border: 1px solid #c5dde9 !important;
-  border-right: none !important;
-  font-size: 13px !important;
-  padding: 0 12px !important;
-  box-sizing: border-box !important;
-}
-
-.simrt-col-date .z-datebox-button,
-.simrt-col-room .z-combobox-button {
-  height: 42px !important;
-  width: 38px !important;
-  display: inline-flex !important;
-  align-items: center !important;
-  justify-content: center !important;
-  border-radius: 0 12px 12px 0 !important;
-  border: 1px solid #c5dde9 !important;
-  background-color: #f4f9fc !important;
-  box-sizing: border-box !important;
 }
 
 /* Tombol Reset di Ujung Kanan */
@@ -781,6 +761,8 @@
 .simrt-table-card {
   border-radius: 16px;
   overflow: hidden;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
 }
 
 .simrt-table {
@@ -844,46 +826,191 @@
   outline: none !important;
 }
 
-/* ZK Inputs inside Peminjam Shell */
-.simrt-peminjam-shell .z-textbox,
-.simrt-peminjam-shell .z-datebox-input,
-.simrt-peminjam-shell .z-combobox-input {
-  border-color: #c5dde9 !important;
+/* =========================================================
+   UNIFIED ZK INPUTS: Textbox, Combobox, Datebox, Timebox
+   (Desktop & Mobile — Peminjam & Admin)
+   ========================================================= */
+.app-shell .z-textbox,
+.simrt-peminjam-app .z-textbox {
+  border: 1px solid #c5dde9 !important;
   border-radius: 10px !important;
   color: #102a3c !important;
+  background-color: #ffffff !important;
+  outline: none !important;
+  box-sizing: border-box !important;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
 }
 
-.simrt-peminjam-shell .z-datebox-button,
-.simrt-peminjam-shell .z-combobox-button {
-  border-color: #c5dde9 !important;
-  background-color: #f4f9fc !important;
-  color: #155672 !important;
-  border-radius: 0 10px 10px 0 !important;
-}
-
-.simrt-peminjam-shell .z-datebox-button:hover,
-.simrt-peminjam-shell .z-combobox-button:hover {
-  background-color: #e6f2f8 !important;
-}
-
-.simrt-peminjam-app .z-textbox:focus,
-.simrt-peminjam-app .z-datebox-input:focus,
-.simrt-peminjam-app .z-combobox-input:focus,
-.simrt-peminjam-shell .z-textbox:focus,
-.simrt-peminjam-shell .z-datebox-input:focus,
-.simrt-peminjam-shell .z-combobox-input:focus {
+.app-shell .z-textbox:focus,
+.simrt-peminjam-app .z-textbox:focus {
   border-color: #198ab5 !important;
-  box-shadow: 0 0 0 3px rgba(25, 138, 181, 0.18) !important;
+  box-shadow: 0 0 0 3px rgba(25, 138, 181, 0.2) !important;
+  outline: none !important;
 }
 
-/* Pastikan input di dalam search bar tetap tanpa border & tanpa shadow ganda saat fokus */
-.simrt-peminjam-shell .simrt-search-wrap .z-textbox:focus,
+/* Pastikan input di dalam search bar tetap tanpa border & tanpa shadow ganda */
+.app-shell .simrt-search-wrap .z-textbox,
+.app-shell .simrt-search-wrap .z-textbox:focus,
+.simrt-peminjam-app .simrt-search-wrap .z-textbox,
 .simrt-peminjam-app .simrt-search-wrap .z-textbox:focus {
   border: none !important;
   box-shadow: none !important;
+  background: transparent !important;
+  outline: none !important;
 }
 
-/* Halaman Ajukan Peminjaman */
+/* Wrapper Combobox, Datebox, Timebox — Menyatu Sempurna */
+.app-shell .z-combobox,
+.app-shell .z-datebox,
+.app-shell .z-timebox,
+.simrt-peminjam-app .z-combobox,
+.simrt-peminjam-app .z-datebox,
+.simrt-peminjam-app .z-timebox {
+  display: inline-flex !important;
+  align-items: stretch !important;
+  width: 100% !important;
+  height: 42px !important;
+  border-radius: 10px !important;
+  background-color: #ffffff !important;
+  box-sizing: border-box !important;
+  transition: box-shadow 0.15s ease;
+}
+
+.app-shell .z-combobox-input,
+.app-shell .z-datebox-input,
+.app-shell .z-timebox-input,
+.simrt-peminjam-app .z-combobox-input,
+.simrt-peminjam-app .z-datebox-input,
+.simrt-peminjam-app .z-timebox-input {
+  flex: 1 1 auto !important;
+  min-width: 0 !important;
+  height: 100% !important;
+  padding: 0 12px !important;
+  margin: 0 !important;
+  border: 1px solid #c5dde9 !important;
+  border-right: none !important;
+  border-radius: 10px 0 0 10px !important;
+  background-color: #ffffff !important;
+  color: #102a3c !important;
+  font-size: 14px !important;
+  outline: none !important;
+  box-shadow: none !important;
+  box-sizing: border-box !important;
+}
+
+.app-shell .z-combobox-button,
+.app-shell .z-datebox-button,
+.app-shell .z-timebox-button,
+.simrt-peminjam-app .z-combobox-button,
+.simrt-peminjam-app .z-datebox-button,
+.simrt-peminjam-app .z-timebox-button {
+  flex: 0 0 40px !important;
+  width: 40px !important;
+  height: 100% !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  border: 1px solid #c5dde9 !important;
+  border-left: 1px solid #d9e9f1 !important;
+  border-radius: 0 10px 10px 0 !important;
+  background-color: #f4f9fc !important;
+  color: #155672 !important;
+  box-shadow: none !important;
+  box-sizing: border-box !important;
+  cursor: pointer;
+  transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+
+.app-shell .z-combobox-button:hover,
+.app-shell .z-datebox-button:hover,
+.app-shell .z-timebox-button:hover,
+.simrt-peminjam-app .z-combobox-button:hover,
+.simrt-peminjam-app .z-datebox-button:hover,
+.simrt-peminjam-app .z-timebox-button:hover {
+  background-color: #e6f2f8 !important;
+}
+
+/* Matikan outline & shadow bawaan pada input saat fokus */
+.app-shell .z-combobox-input:focus,
+.app-shell .z-datebox-input:focus,
+.app-shell .z-timebox-input:focus,
+.simrt-peminjam-app .z-combobox-input:focus,
+.simrt-peminjam-app .z-datebox-input:focus,
+.simrt-peminjam-app .z-timebox-input:focus {
+  outline: none !important;
+  box-shadow: none !important;
+}
+
+/* Pindahkan efek fokus ke wrapper agar membungkus input + tombol panah utuh */
+.app-shell .z-combobox:focus-within,
+.app-shell .z-datebox:focus-within,
+.app-shell .z-timebox:focus-within,
+.simrt-peminjam-app .z-combobox:focus-within,
+.simrt-peminjam-app .z-datebox:focus-within,
+.simrt-peminjam-app .z-timebox:focus-within {
+  box-shadow: 0 0 0 3px rgba(25, 138, 181, 0.2) !important;
+}
+
+.app-shell .z-combobox:focus-within .z-combobox-input,
+.app-shell .z-combobox:focus-within .z-combobox-button,
+.app-shell .z-datebox:focus-within .z-datebox-input,
+.app-shell .z-datebox:focus-within .z-datebox-button,
+.app-shell .z-timebox:focus-within .z-timebox-input,
+.app-shell .z-timebox:focus-within .z-timebox-button,
+.simrt-peminjam-app .z-combobox:focus-within .z-combobox-input,
+.simrt-peminjam-app .z-combobox:focus-within .z-combobox-button,
+.simrt-peminjam-app .z-datebox:focus-within .z-datebox-input,
+.simrt-peminjam-app .z-datebox:focus-within .z-datebox-button,
+.simrt-peminjam-app .z-timebox:focus-within .z-timebox-input,
+.simrt-peminjam-app .z-timebox:focus-within .z-timebox-button {
+  border-color: #198ab5 !important;
+}
+
+/* Native Select (<listbox mold="select">) agar seragam jika dipakai */
+.app-shell select.z-select,
+.simrt-peminjam-app select.z-select {
+  width: 100% !important;
+  height: 42px !important;
+  padding: 0 12px !important;
+  border: 1px solid #c5dde9 !important;
+  border-radius: 10px !important;
+  background-color: #ffffff !important;
+  color: #102a3c !important;
+  font-size: 14px !important;
+  outline: none !important;
+  box-sizing: border-box !important;
+}
+
+.app-shell select.z-select:focus,
+.simrt-peminjam-app select.z-select:focus {
+  border-color: #198ab5 !important;
+  box-shadow: 0 0 0 3px rgba(25, 138, 181, 0.2) !important;
+}
+
+/* Filter Bar datebox/combobox radius 12px */
+.simrt-col-date .z-datebox,
+.simrt-col-room .z-combobox {
+  border-radius: 12px !important;
+}
+
+.simrt-col-date .z-datebox-input,
+.simrt-col-room .z-combobox-input {
+  border-radius: 12px 0 0 12px !important;
+  font-size: 13px !important;
+}
+
+.simrt-col-date .z-datebox-button,
+.simrt-col-room .z-combobox-button {
+  border-radius: 0 12px 12px 0 !important;
+  width: 38px !important;
+  flex: 0 0 38px !important;
+}
+
+/* =========================================================
+   Halaman Ajukan Peminjaman
+   ========================================================= */
 .simrt-form-container {
   max-width: 820px;
   margin: 0 auto;
@@ -977,6 +1104,7 @@
   position: fixed;
   left: 12px;
   right: 12px;
+  bottom: 12px;
   bottom: max(12px, env(safe-area-inset-bottom));
   max-width: 448px;
   margin: 0 auto;
@@ -1177,9 +1305,16 @@
 
 /* Mobile-friendly input font >= 16px to prevent iOS/Android auto-zoom */
 @media (max-width: 767px) {
+  .app-shell .z-textbox,
+  .app-shell .z-datebox-input,
+  .app-shell .z-timebox-input,
+  .app-shell .z-combobox-input,
+  .app-shell select.z-select,
   .simrt-peminjam-app .z-textbox,
   .simrt-peminjam-app .z-datebox-input,
-  .simrt-peminjam-app .z-combobox-input {
+  .simrt-peminjam-app .z-timebox-input,
+  .simrt-peminjam-app .z-combobox-input,
+  .simrt-peminjam-app select.z-select {
     font-size: 16px !important;
   }
 }
@@ -1472,22 +1607,6 @@
   box-sizing: border-box !important;
 }
 
-/* Input ZK di halaman Admin */
-.app-shell:not(.simrt-peminjam-shell) .z-textbox,
-.app-shell:not(.simrt-peminjam-shell) .z-datebox-input,
-.app-shell:not(.simrt-peminjam-shell) .z-combobox-input {
-  border-color: #c5dde9 !important;
-  border-radius: 10px !important;
-  color: #102a3c !important;
-}
-
-.app-shell:not(.simrt-peminjam-shell) .z-textbox:focus,
-.app-shell:not(.simrt-peminjam-shell) .z-datebox-input:focus,
-.app-shell:not(.simrt-peminjam-shell) .z-combobox-input:focus {
-  border-color: #198ab5 !important;
-  box-shadow: 0 0 0 3px rgba(25, 138, 181, 0.18) !important;
-}
-
 /* =========================================================
    Dropdown Profil Peminjam & Modal Panduan Peminjaman
    ========================================================= */
@@ -1610,4 +1729,143 @@
   font-size: 13px;
   line-height: 1.5;
   color: #4b6570;
+}
+
+/* =========================================================
+   Responsive & ZK Dropdown Popup Fixes (Desktop & Mobile)
+   ========================================================= */
+html,
+body,
+.app-shell {
+  overflow-x: hidden;
+}
+
+.z-combobox-popup,
+.z-datebox-popup,
+.z-timebox-popup {
+  max-width: calc(100vw - 24px) !important;
+  z-index: 99999 !important;
+  background-color: #ffffff !important;
+  border: 1px solid #c5dde9 !important;
+  border-radius: 12px !important;
+  box-shadow: 0 12px 28px -4px rgba(16, 42, 60, 0.16), 0 4px 10px -2px rgba(16, 42, 60, 0.08) !important;
+  padding: 4px !important;
+  box-sizing: border-box !important;
+}
+
+.z-combobox-popup {
+  max-height: 260px !important;
+  overflow-y: auto !important;
+  -webkit-overflow-scrolling: touch;
+}
+
+.z-combobox-popup .z-comboitem {
+  border-radius: 8px !important;
+  padding: 8px 12px !important;
+  font-size: 14px !important;
+  color: #102a3c !important;
+  transition: background-color 0.12s ease, color 0.12s ease;
+}
+
+.z-combobox-popup .z-comboitem:hover,
+.z-combobox-popup .z-comboitem-selected {
+  background-color: #edf5f9 !important;
+  color: #14749a !important;
+}
+
+/* Mobile (< 768px): Area sentuh lebih nyaman, popup tetap tepat di bawah kolom */
+@media (max-width: 767px) {
+  .z-combobox-popup .z-comboitem {
+    min-height: 44px !important;
+    display: flex !important;
+    align-items: center !important;
+    padding: 10px 14px !important;
+    font-size: 15px !important;
+  }
+}
+
+/* =========================================================
+   Pagination Bar (Desktop & Mobile — Ruang Terpakai)
+   ========================================================= */
+.simrt-pagination-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: 12px;
+  padding: 12px 16px;
+  background-color: #ffffff;
+  border: 1px solid #d3e2e8;
+  border-radius: 14px;
+  box-shadow: 0 2px 10px -4px rgba(16, 42, 60, 0.06);
+}
+
+.simrt-pagination-info {
+  font-size: 13px;
+  color: #4b6570;
+  font-weight: 500;
+}
+
+.simrt-pagination-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.simrt-page-numbers {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.simrt-page-btn,
+.simrt-page-btn.z-button {
+  min-width: 34px;
+  height: 34px;
+  padding: 0 10px;
+  margin: 0;
+  border-radius: 9px;
+  border: 1px solid #c4dce8;
+  background-color: #f4f9fc;
+  color: #155672;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  box-shadow: none !important;
+  transition: all 0.15s ease;
+}
+
+.simrt-page-btn:hover:not(:disabled),
+.simrt-page-btn.z-button:hover:not(:disabled) {
+  background-color: #e6f2f8;
+  border-color: #9dc5da;
+}
+
+.simrt-page-btn:disabled,
+.simrt-page-btn[disabled] {
+  background-color: #f4f7f9 !important;
+  border-color: #dde8ee !important;
+  color: #94a8b3 !important;
+  cursor: not-allowed;
+}
+
+.simrt-page-btn-active,
+.simrt-page-btn-active.z-button {
+  background-color: #198ab5 !important;
+  border-color: #198ab5 !important;
+  color: #ffffff !important;
+  font-weight: 700;
+}
+
+@media (max-width: 639px) {
+  .simrt-pagination-bar {
+    flex-direction: column;
+    align-items: center;
+    padding: 12px;
+  }
+  .simrt-pagination-controls {
+    justify-content: center;
+  }
 }

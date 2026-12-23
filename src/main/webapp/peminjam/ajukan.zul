@@ -65,13 +65,17 @@
 
                     <!-- Unit -->
                     <n:div class="simrt-form-field">
-                        <n:label class="simrt-form-label">Unit</n:label>
+                        <n:label class="simrt-form-label">Unit <n:span class="required-mark">*</n:span></n:label>
                         <combobox model="@load(vm.unitOptions)" selectedItem="@bind(vm.selectedFormUnit)"
-                                  readonly="true" width="100%" placeholder="Pilih unit...">
+                                  onSelect="@command('clearFormError', field='unit')" readonly="true" width="100%"
+                                  placeholder="Pilih unit...">
                             <template name="model" var="u">
                                 <comboitem label="@load(u)" value="@load(u)" />
                             </template>
                         </combobox>
+                        <div visible="@load(vm.unitFieldError)" sclass="form-field-error">
+                            <label value="@load(vm.formErrorMessage)" />
+                        </div>
                     </n:div>
 
                     <!-- Nama Kegiatan -->
@@ -86,7 +90,7 @@
 
                     <!-- Keterangan / Keperluan -->
                     <n:div class="simrt-form-field">
-                        <n:label class="simrt-form-label">Keterangan / Keperluan <n:span class="required-mark">*</n:span></n:label>
+                        <n:label class="simrt-form-label">Keterangan / Keperluan <n:span style="color:#6b7280; font-weight:400; font-size:12px;">(opsional)</n:span></n:label>
                         <textbox rows="3" value="@bind(vm.formNote)" width="100%"
                                  placeholder="Jelaskan keperluan peminjaman"
                                  onChange="@command('clearFormError', field='note')" />

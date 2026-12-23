@@ -1,7 +1,8 @@
 <?page title="SIMRT: Sistem Informasi Manajemen Ruangan Terpadu" contentType="text/html;charset=UTF-8"?>
 <?meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover"?>
+<?meta name="theme-color" content="#1682ab"?>
 <?link rel="stylesheet" href="/assets/css/simrt.css?v=17"?>
-<?link rel="stylesheet" href="/assets/css/simrt-modern.css?v=10"?>
+<?link rel="stylesheet" href="/assets/css/simrt-modern.css?v=14"?>
 <zk xmlns:n="native">
     <div viewModel="@id('vm') @init('com.rs.simrt.vm.MainViewModel')"
          sclass="@load(vm.currentUserRole eq 'PEMINJAM' ? 'app-shell simrt-peminjam-shell' : 'app-shell')">
@@ -176,14 +177,6 @@
                             </n:div>
 
                             <n:div class="simrt-profile-divider" />
-
-                            <div tabindex="0" onOK="@command('switchMenu', menu='jadwal')" onClick="@command('switchMenu', menu='jadwal')"
-                                 sclass="@load(vm.activeMenu eq 'jadwal' ? 'simrt-profile-item simrt-profile-item-active' : 'simrt-profile-item')">
-                                <n:svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                                    <n:rect width="18" height="18" x="3" y="4" rx="2"/><n:path d="M16 2v4M8 2v4M3 10h18"/>
-                                </n:svg>
-                                <n:span>Jadwal Umum Ruangan</n:span>
-                            </div>
 
                             <div tabindex="0" onOK="@command('openGuideModal')" onClick="@command('openGuideModal')"
                                  sclass="simrt-profile-item">
@@ -587,15 +580,124 @@
             </n:div>
         </div>
 
-        <n:script>
+        <!-- 5. SCRIPT NAVIGASI & SINKRONISASI POPUP DROPDOWN (DESKTOP & MOBILE) -->
+        <n:script type="text/javascript"><![CDATA[
             (function () {
-                if (window.history &amp;&amp; window.history.pushState) {
+                if (window.history && window.history.pushState) {
                     window.history.pushState(null, '', window.location.href);
                     window.addEventListener('popstate', function () {
                         window.history.pushState(null, '', window.location.href);
                     });
                 }
+
+                var rafId = null;
+
+                function getViewportHeight() {
+                    return (window.visualViewport && window.visualViewport.height)
+                        ? window.visualViewport.height
+                        : window.innerHeight;
+                }
+
+                function getViewportOffsetTop() {
+                    return (window.visualViewport && window.visualViewport.offsetTop)
+                        ? window.visualViewport.offsetTop
+                        : 0;
+                }
+
+                function syncOpenPopups() {
+                    var popups = document.querySelectorAll(
+                        '.z-combobox-popup.z-combobox-open, ' +
+                        '.z-datebox-popup.z-datebox-open, ' +
+                        '.z-timebox-popup.z-timebox-open'
+                    );
+                    if (!popups.length) return;
+
+                    var vh = getViewportHeight();
+                    var vTop = getViewportOffsetTop();
+                    var vBottom = vTop + vh;
+
+                    for (var i = 0; i < popups.length; i++) {
+                        var pp = popups[i];
+                        if (!pp.id || pp.id.slice(-3) !== '-pp') continue;
+
+                        var owner = document.getElementById(pp.id.slice(0, -3));
+                        if (!owner) continue;
+
+                        var rect = owner.getBoundingClientRect();
+
+                        if (rect.bottom < vTop || rect.top > vBottom) {
+                            pp.style.visibility = 'hidden';
+                            continue;
+                        }
+
+                        var isCombo = pp.classList.contains('z-combobox-popup');
+                        pp.style.visibility = 'visible';
+                        pp.style.position = 'fixed';
+                        pp.style.right = 'auto';
+                        pp.style.bottom = 'auto';
+                        pp.style.margin = '0';
+
+                        var leftPos = Math.max(8, rect.left);
+                        if (isCombo) {
+                            var width = Math.min(rect.width, window.innerWidth - 16);
+                            pp.style.width = width + 'px';
+                            pp.style.left = Math.min(leftPos, window.innerWidth - width - 8) + 'px';
+                        } else {
+                            pp.style.width = 'auto';
+                            var ppW = pp.offsetWidth || 280;
+                            pp.style.left = Math.max(8, Math.min(leftPos, window.innerWidth - ppW - 8)) + 'px';
+                        }
+
+                        var spaceBelow = vBottom - rect.bottom - 10;
+                        var spaceAbove = rect.top - vTop - 10;
+                        var naturalH = isCombo ? Math.min(pp.scrollHeight || 260, 260) : (pp.offsetHeight || 280);
+
+                        if (spaceBelow < Math.min(naturalH, 160) && spaceAbove > spaceBelow) {
+                            if (isCombo) {
+                                var maxHAbove = Math.max(100, Math.min(260, spaceAbove));
+                                pp.style.maxHeight = maxHAbove + 'px';
+                                var usedHAbove = Math.min(pp.scrollHeight || maxHAbove, maxHAbove);
+                                pp.style.top = (rect.top - usedHAbove - 4) + 'px';
+                            } else {
+                                pp.style.top = Math.max(vTop + 8, rect.top - naturalH - 4) + 'px';
+                            }
+                        } else {
+                            if (isCombo) {
+                                var maxHBelow = Math.max(100, Math.min(260, spaceBelow));
+                                pp.style.maxHeight = maxHBelow + 'px';
+                            }
+                            pp.style.top = (rect.bottom + 4) + 'px';
+                        }
+                    }
+                }
+
+                function scheduleSync() {
+                    if (rafId) return;
+                    rafId = window.requestAnimationFrame(function () {
+                        rafId = null;
+                        syncOpenPopups();
+                    });
+                }
+
+                window.addEventListener('scroll', scheduleSync, true);
+                window.addEventListener('resize', scheduleSync, true);
+                window.addEventListener('touchmove', scheduleSync, true);
+
+                if (window.visualViewport) {
+                    window.visualViewport.addEventListener('scroll', scheduleSync);
+                    window.visualViewport.addEventListener('resize', scheduleSync);
+                }
+
+                document.addEventListener('click', function () {
+                    setTimeout(syncOpenPopups, 10);
+                    setTimeout(syncOpenPopups, 60);
+                    setTimeout(syncOpenPopups, 150);
+                }, true);
+
+                document.addEventListener('focusin', function () {
+                    setTimeout(syncOpenPopups, 20);
+                }, true);
             })();
-        </n:script>
+        ]]></n:script>
     </div>
 </zk>
