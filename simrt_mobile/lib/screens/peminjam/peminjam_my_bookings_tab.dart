@@ -5,6 +5,7 @@ import '../../models/booking_history_model.dart';
 import '../../models/booking_model.dart';
 import '../../state/app_state.dart';
 import '../../widgets/status_badge.dart';
+import 'invitation_screen.dart';
 
 class PeminjamMyBookingsTab extends StatefulWidget {
   final AppState appState;
@@ -71,7 +72,7 @@ class _PeminjamMyBookingsTabState extends State<PeminjamMyBookingsTab> {
         final textTheme = Theme.of(ctx).textTheme;
         return DraggableScrollableSheet(
           expand: false,
-          initialChildSize: 0.55,
+          initialChildSize: 0.6,
           minChildSize: 0.35,
           maxChildSize: 0.85,
           builder: (_, controller) {
@@ -82,7 +83,7 @@ class _PeminjamMyBookingsTabState extends State<PeminjamMyBookingsTab> {
                   padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
                   child: Text(
                     'Selesai & Dibatalkan (${archived.length})',
-                    style: textTheme.titleLarge?.copyWith(
+                    style: textTheme.titleMedium?.copyWith(
                       fontFeatures: AppTheme.tabularNums,
                     ),
                   ),
@@ -163,7 +164,7 @@ class _PeminjamMyBookingsTabState extends State<PeminjamMyBookingsTab> {
         final textTheme = Theme.of(ctx).textTheme;
         return DraggableScrollableSheet(
           expand: false,
-          initialChildSize: 0.55,
+          initialChildSize: 0.6,
           minChildSize: 0.35,
           maxChildSize: 0.85,
           builder: (_, controller) {
@@ -299,25 +300,84 @@ class _PeminjamMyBookingsTabState extends State<PeminjamMyBookingsTab> {
   Future<void> _confirmCancel(BookingModel booking) async {
     final yes = await showDialog<bool>(
       context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text('Batalkan Peminjaman?'),
-        content: Text(
-          'Yakin membatalkan “${booking.title}” di ${booking.roomName}?',
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx, false),
-            child: const Text('Tidak'),
+      builder: (ctx) {
+        final textTheme = Theme.of(ctx).textTheme;
+        return Dialog(
+          clipBehavior: Clip.antiAlias,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(16),
+            side: const BorderSide(color: AppTheme.dangerBorder),
           ),
-          FilledButton(
-            style: FilledButton.styleFrom(
-              backgroundColor: AppTheme.dangerPrimary,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 420),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Container(
+                  padding: const EdgeInsets.fromLTRB(20, 14, 12, 14),
+                  decoration: const BoxDecoration(
+                    color: AppTheme.dangerSoft,
+                    border: Border(
+                      bottom: BorderSide(color: AppTheme.dangerBorder),
+                    ),
+                  ),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          'Batalkan Peminjaman?',
+                          style: textTheme.titleMedium?.copyWith(
+                            color: AppTheme.dangerPrimary,
+                          ),
+                        ),
+                      ),
+                      IconButton(
+                        onPressed: () => Navigator.pop(ctx, false),
+                        visualDensity: VisualDensity.compact,
+                        icon: const Icon(
+                          Icons.close,
+                          size: 20,
+                          color: AppTheme.dangerPrimary,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                Padding(
+                  padding: const EdgeInsets.all(20),
+                  child: Text(
+                    'Yakin membatalkan “${booking.title}” di ${booking.roomName}?',
+                    style: textTheme.bodyMedium?.copyWith(
+                      color: AppTheme.textPrimary,
+                    ),
+                  ),
+                ),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(20, 0, 20, 18),
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.end,
+                    children: [
+                      OutlinedButton(
+                        onPressed: () => Navigator.pop(ctx, false),
+                        child: const Text('Batal'),
+                      ),
+                      const SizedBox(width: 10),
+                      FilledButton(
+                        style: FilledButton.styleFrom(
+                          backgroundColor: AppTheme.dangerPrimary,
+                        ),
+                        onPressed: () => Navigator.pop(ctx, true),
+                        child: const Text('Ya, Batalkan'),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
             ),
-            onPressed: () => Navigator.pop(ctx, true),
-            child: const Text('Ya, Batalkan'),
           ),
-        ],
-      ),
+        );
+      },
     );
 
     if (yes != true) return;
@@ -335,15 +395,15 @@ class _PeminjamMyBookingsTabState extends State<PeminjamMyBookingsTab> {
     final archived = _archivedBookings();
 
     return ListView(
-      padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
+      padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
       children: [
         Text(
-          'Peminjaman Aktif (${items.length})',
-          style: textTheme.titleMedium?.copyWith(
+          'PEMINJAMAN AKTIF (${items.length})',
+          style: AppTheme.sectionHeaderStyle.copyWith(
             fontFeatures: AppTheme.tabularNums,
           ),
         ),
-        const SizedBox(height: 10),
+        const SizedBox(height: 8),
         if (widget.appState.loading && items.isEmpty)
           const Padding(
             padding: EdgeInsets.all(24),
@@ -366,48 +426,40 @@ class _PeminjamMyBookingsTabState extends State<PeminjamMyBookingsTab> {
             child: Column(
               children: [
                 for (int i = 0; i < items.length; i++) ...[
-                  if (i > 0) const Divider(indent: 16),
+                  if (i > 0) const Divider(indent: 16, endIndent: 16),
                   _buildBookingRow(items[i], textTheme),
                 ],
               ],
             ),
           ),
         const SizedBox(height: 20),
-        Text('Arsip', style: textTheme.titleMedium),
-        const SizedBox(height: 10),
+        const Text('ARSIP', style: AppTheme.sectionHeaderStyle),
+        const SizedBox(height: 8),
         Card(
           clipBehavior: Clip.antiAlias,
           child: InkWell(
             onTap: () => _showArchivedModal(archived),
             child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
               child: Row(
                 children: [
-                  Container(
-                    width: 40,
-                    height: 40,
-                    decoration: BoxDecoration(
-                      color: AppTheme.neutralSoft,
-                      borderRadius: BorderRadius.circular(10),
-                    ),
-                    alignment: Alignment.center,
-                    child: const Icon(
-                      Icons.archive_outlined,
-                      size: 20,
-                      color: AppTheme.textSecondary,
-                    ),
+                  const Icon(
+                    Icons.archive_outlined,
+                    size: 20,
+                    color: AppTheme.textSecondary,
                   ),
-                  const SizedBox(width: 14),
+                  const SizedBox(width: 12),
                   Expanded(
                     child: Text(
                       'Selesai & Dibatalkan (${archived.length})',
                       style: textTheme.titleSmall?.copyWith(
+                        fontWeight: FontWeight.w600,
                         fontFeatures: AppTheme.tabularNums,
                       ),
                     ),
                   ),
                   const Icon(
-                    Icons.chevron_right,
+                    Icons.chevron_right_rounded,
                     color: AppTheme.textMuted,
                     size: 22,
                   ),
@@ -422,69 +474,98 @@ class _PeminjamMyBookingsTabState extends State<PeminjamMyBookingsTab> {
 
   Widget _buildBookingRow(BookingModel b, TextTheme textTheme) {
     return Padding(
-      padding: const EdgeInsets.all(14),
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Container(
-                width: 40,
-                height: 40,
-                decoration: BoxDecoration(
-                  color: AppTheme.brandSoft,
-                  borderRadius: BorderRadius.circular(10),
-                ),
-                alignment: Alignment.center,
-                child: const Icon(
-                  Icons.event_available_outlined,
-                  size: 20,
-                  color: AppTheme.brandPrimary,
-                ),
-              ),
-              const SizedBox(width: 14),
               Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(b.roomName, style: textTheme.titleSmall),
-                              const SizedBox(height: 2),
-                              Text(b.title, style: textTheme.bodySmall),
-                            ],
-                          ),
-                        ),
-                        const SizedBox(width: 8),
-                        StatusBadge(label: b.statusLabel, code: b.status),
-                      ],
-                    ),
-                    const SizedBox(height: 6),
-                    Text(
-                      '${DateTimeHelper.toReadableDate(b.date)} · ${b.startTime}–${b.endTime} WIB',
-                      style: textTheme.labelSmall?.copyWith(
-                        fontFeatures: AppTheme.tabularNums,
-                      ),
-                    ),
-                    if (b.note.isNotEmpty) ...[
-                      const SizedBox(height: 2),
-                      Text(
-                        'Keterangan: ${b.note}',
-                        style: textTheme.labelSmall,
-                      ),
-                    ],
-                  ],
+                child: Text(
+                  b.roomName,
+                  style: textTheme.titleSmall?.copyWith(
+                    fontWeight: FontWeight.w700,
+                  ),
                 ),
               ),
+              const SizedBox(width: 8),
+              StatusBadge(label: b.statusLabel, code: b.status),
             ],
           ),
+          const SizedBox(height: 4),
+          Text(
+            b.title,
+            style: textTheme.bodySmall?.copyWith(
+              color: AppTheme.textSecondary,
+            ),
+          ),
+          if (b.note.isNotEmpty) ...[
+            const SizedBox(height: 4),
+            Text(
+              'Keterangan: ${b.note}',
+              style: textTheme.bodySmall,
+            ),
+          ],
+          const SizedBox(height: 8),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+            decoration: BoxDecoration(
+              color: AppTheme.neutralSoft,
+              borderRadius: BorderRadius.circular(8),
+            ),
+            child: Row(
+              children: [
+                const Icon(
+                  Icons.schedule_outlined,
+                  size: 16,
+                  color: AppTheme.brandPrimary,
+                ),
+                const SizedBox(width: 6),
+                Expanded(
+                  child: Text(
+                    DateTimeHelper.toReadableDate(b.date),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: textTheme.labelSmall?.copyWith(
+                      color: AppTheme.brandDark,
+                      fontWeight: FontWeight.w600,
+                      fontFeatures: AppTheme.tabularNums,
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Text(
+                  '${b.startTime}–${b.endTime} WIB',
+                  style: textTheme.labelLarge?.copyWith(
+                    fontSize: 14,
+                    fontFeatures: AppTheme.tabularNums,
+                  ),
+                ),
+              ],
+            ),
+          ),
           const SizedBox(height: 12),
+          FilledButton.tonalIcon(
+            onPressed: () {
+              Navigator.of(context).push(
+                MaterialPageRoute(
+                  builder: (_) => InvitationScreen(
+                    appState: widget.appState,
+                    booking: b,
+                  ),
+                ),
+              );
+            },
+            style: FilledButton.styleFrom(
+              backgroundColor: AppTheme.brandSoft,
+              foregroundColor: AppTheme.brandPrimary,
+              side: const BorderSide(color: AppTheme.brandBorder),
+            ),
+            icon: const Icon(Icons.mail_outline_rounded, size: 19),
+            label: const Text('Buat Undangan'),
+          ),
+          const SizedBox(height: 8),
           Row(
             children: [
               Expanded(

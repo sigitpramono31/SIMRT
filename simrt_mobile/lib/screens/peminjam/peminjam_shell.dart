@@ -39,14 +39,27 @@ class _PeminjamShellState extends State<PeminjamShell> {
       MaterialPageRoute(
         builder: (ctx) => Scaffold(
           appBar: AppBar(
+            toolbarHeight: 56,
             title: const Text('Pinjam Ruangan'),
-            backgroundColor: AppTheme.brandPrimary,
+            backgroundColor: Colors.transparent,
             foregroundColor: Colors.white,
-            titleTextStyle: Theme.of(ctx)
-                .textTheme
-                .titleLarge
-                ?.copyWith(color: Colors.white),
-            shape: const Border(bottom: BorderSide(color: AppTheme.brandDark)),
+            titleTextStyle: const TextStyle(
+              fontSize: 18.5,
+              fontWeight: FontWeight.w700,
+              color: Colors.white,
+              letterSpacing: 0.2,
+            ),
+            flexibleSpace: Container(
+              decoration: const BoxDecoration(
+                gradient: LinearGradient(
+                  colors: [AppTheme.brandPrimary, AppTheme.brandAccent],
+                  begin: Alignment.centerLeft,
+                  end: Alignment.centerRight,
+                ),
+                border: Border(bottom: BorderSide(color: AppTheme.brandDark)),
+              ),
+            ),
+            shape: const Border(),
           ),
           body: Center(
             child: ConstrainedBox(
@@ -81,7 +94,7 @@ class _PeminjamShellState extends State<PeminjamShell> {
         return Dialog(
           clipBehavior: Clip.antiAlias,
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(18),
+            borderRadius: BorderRadius.circular(16),
             side: const BorderSide(color: AppTheme.brandBorder),
           ),
           child: ConstrainedBox(
@@ -91,7 +104,7 @@ class _PeminjamShellState extends State<PeminjamShell> {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 Container(
-                  padding: const EdgeInsets.fromLTRB(20, 16, 12, 16),
+                  padding: const EdgeInsets.fromLTRB(20, 14, 12, 14),
                   decoration: const BoxDecoration(
                     color: AppTheme.neutralSoft,
                     border: Border(
@@ -150,7 +163,7 @@ class _PeminjamShellState extends State<PeminjamShell> {
                         const _GuideStep(
                           number: '3',
                           text:
-                              'Pilih jam & menit mulai, isi durasi (jam & menit), lengkapi Unit dan Nama Kegiatan, lalu konfirmasi peminjaman.',
+                              'Pilih jam & menit mulai serta durasi, lengkapi Unit dan Nama Kegiatan, lalu konfirmasi peminjaman.',
                         ),
                         const SizedBox(height: 8),
                         const _GuideStep(
@@ -350,7 +363,7 @@ class _PeminjamShellState extends State<PeminjamShell> {
                                   'SIMRT',
                                   style: TextStyle(
                                     fontSize: 18,
-                                    fontWeight: FontWeight.w800,
+                                    fontWeight: FontWeight.w700,
                                     color: Colors.white,
                                     letterSpacing: 0.4,
                                     height: 1.1,
@@ -362,10 +375,10 @@ class _PeminjamShellState extends State<PeminjamShell> {
                                   maxLines: 2,
                                   overflow: TextOverflow.ellipsis,
                                   style: TextStyle(
-                                    fontSize: 11.5,
+                                    fontSize: 12.5,
                                     fontWeight: FontWeight.w500,
-                                    color: Color(0xE6FFFFFF),
-                                    height: 1.15,
+                                    color: Colors.white,
+                                    height: 1.2,
                                   ),
                                 ),
                               ],
@@ -413,7 +426,7 @@ class _PeminjamShellState extends State<PeminjamShell> {
                                           _initialsFor(user?.fullName ?? 'P'),
                                           style: const TextStyle(
                                             fontSize: 13,
-                                            fontWeight: FontWeight.w800,
+                                            fontWeight: FontWeight.w700,
                                             color: AppTheme.brandPrimary,
                                           ),
                                         ),
@@ -630,7 +643,7 @@ class _BottomNavItem extends StatelessWidget {
           Text(
             label,
             style: TextStyle(
-              fontSize: 13.5,
+              fontSize: 13,
               fontWeight: selected ? FontWeight.w700 : FontWeight.w600,
               color: color,
             ),

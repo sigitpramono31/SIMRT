@@ -6,6 +6,7 @@ import '../models/booking_model.dart';
 import '../models/building_model.dart';
 import '../models/notification_model.dart';
 import '../models/room_model.dart';
+import '../models/staff_directory_item.dart';
 import '../models/user_model.dart';
 
 class ApiException implements Exception {
@@ -146,6 +147,20 @@ class ApiService {
       return list
           .map((e) => e.toString().trim())
           .where((e) => e.isNotEmpty)
+          .toList();
+    });
+  }
+
+  Future<List<StaffDirectoryItem>> fetchStaffDirectory() {
+    return _safeCall(() async {
+      final res = await http
+          .get(_uri('/users/directory'), headers: _headers())
+          .timeout(timeout);
+      final env = _decodeEnvelope(res);
+      final list = (env['data'] as List<dynamic>? ?? const []);
+      return list
+          .map((e) => StaffDirectoryItem.fromJson(e as Map<String, dynamic>))
+          .where((s) => s.name.isNotEmpty)
           .toList();
     });
   }

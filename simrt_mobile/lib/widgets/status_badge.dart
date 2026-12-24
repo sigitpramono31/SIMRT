@@ -15,10 +15,10 @@ class StatusBadge extends StatelessWidget {
   Widget build(BuildContext context) {
     final (bg, fg) = _styleFor(code);
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
       decoration: BoxDecoration(
         color: bg,
-        borderRadius: BorderRadius.circular(6),
+        borderRadius: BorderRadius.circular(999),
       ),
       child: Text(
         label,
@@ -27,7 +27,7 @@ class StatusBadge extends StatelessWidget {
         overflow: TextOverflow.ellipsis,
         style: TextStyle(
           color: fg,
-          fontSize: 14,
+          fontSize: 13,
           height: 1.2,
           fontWeight: FontWeight.w600,
         ),
@@ -35,7 +35,7 @@ class StatusBadge extends StatelessWidget {
     );
   }
 
-  /// (background, text) — soft tinted pill tanpa garis tepi tebal
+  /// (background, text) — soft tinted pill seragam tanpa garis tepi tebal
   (Color, Color) _styleFor(String status) {
     switch (status.toUpperCase()) {
       case 'TERSEDIA':
@@ -43,6 +43,7 @@ class StatusBadge extends StatelessWidget {
       case 'SELESAI':
         return (AppTheme.successSoft, AppTheme.successPrimary);
       case 'BERLANGSUNG':
+      case 'JADWAL_ANDA':
         return (AppTheme.brandSoft, AppTheme.brandPrimary);
       case 'MENUNGGU':
       case 'ANTREAN':
