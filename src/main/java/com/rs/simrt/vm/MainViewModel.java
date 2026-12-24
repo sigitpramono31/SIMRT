@@ -73,6 +73,10 @@ public class MainViewModel implements Serializable {
     private Date formEndTime;
     private String selectedFormSession;
     private String selectedFormEndSession;
+    private String formStartHour = "08";
+    private String formStartMinute = "00";
+    private String formDurationHour = "1";
+    private String formDurationMinute = "00";
     private String peminjamRoomTab = "avail";
     private int usedPageIndex = 0;
     private final int usedPageSize = 10;
@@ -97,7 +101,7 @@ public class MainViewModel implements Serializable {
     private boolean notificationModalOpen = false;
     private List<NotificationItem> roleNotifications = new ArrayList<>();
 
-    // Filter Halaman Jadwal
+    // Filter Halaman Jadwal (Admin)
     private Date scheduleStartDate;
     private String scheduleRoomFilter = "ALL";
     private String scheduleUnitFilter = "ALL";
@@ -163,8 +167,11 @@ public class MainViewModel implements Serializable {
         LocalDate nextDay = LocalDate.now(APP_ZONE).plusDays(1);
         this.formDate = Date.from(nextDay.atStartOfDay(APP_ZONE).toInstant());
         this.selectedFormSession = "10:00 - 11:00";
-        this.formStartTime = parseTime("10:00");
-        this.formEndTime = parseTime("11:00");
+        this.formStartHour = "08";
+        this.formStartMinute = "00";
+        this.formDurationHour = "1";
+        this.formDurationMinute = "00";
+        syncDefaultStartTimeForFormDate();
 
         this.scheduleStartDate = new Date();
         this.modalSelectedDate = new Date();
@@ -242,7 +249,7 @@ public class MainViewModel implements Serializable {
     @NotifyChange({"activeMenu", "activePageUri", "activePageTitle", "activePageSubtitle", "profileMenuOpen", "selectedFormRoom", "bookingLogsLoading", "bookingLogsLoadError", "roomUsageRows", "unitUsageRows", "usageReportError"})
     public void switchMenu(@BindingParam("menu") String menu) {
         String requestedMenu = (menu == null || menu.trim().isEmpty()) ? "dashboard" : menu;
-        if ("laporan".equals(requestedMenu) && !"ADMIN".equals(currentUserRole)) {
+        if (("laporan".equals(requestedMenu) || "jadwal".equals(requestedMenu)) && !"ADMIN".equals(currentUserRole)) {
             requestedMenu = "dashboard";
         }
         boolean wasMonitoring = "monitoring".equals(activeMenu);
@@ -340,8 +347,9 @@ public class MainViewModel implements Serializable {
             case "pengajuan_saya":
                 notifyProps("filteredMyBookings", "myActiveBookings", "pendingMyBookingsCount");
                 break;
-            case "jadwal":
-                notifyProps("allRooms", "scheduleCards");
+            case "ajukan":
+                notifyProps("selectedRoomDayBookings", "formattedFormDate", "availableStartHours",
+                    "computedTimeSummary", "timeConflictWarning");
                 break;
             case "dashboard":
                 notifyProps("myBookings", "myActiveBookings", "pendingMyBookingsCount",
@@ -488,18 +496,46 @@ public class MainViewModel implements Serializable {
     }
 
     @Command
-    @NotifyChange({"activeMenu", "activePageUri", "activePageTitle", "activePageSubtitle", "formRoomId", "selectedFormRoom", "formDate", "formStartTime", "formEndTime", "selectedFormSession", "selectedFormEndSession", "roomScheduleModalOpen", "profileMenuOpen"})
+    @NotifyChange({"activeMenu", "activePageUri", "activePageTitle", "activePageSubtitle", "formRoomId", "selectedFormRoom", "formDate", "formStartHour", "formStartMinute", "formDurationHour", "formDurationMinute", "formStartTime", "formEndTime", "availableStartHours", "selectedRoomDayBookings", "formattedFormDate", "computedTimeSummary", "timeConflictWarning", "roomScheduleModalOpen", "profileMenuOpen"})
     public void bookRoomFromCard(@BindingParam("room") RoomItem room) {
         if (room == null) return;
-        String nearest = getNearestAvailableSession(room);
-        openQuickBook(room.getId());
-        if (nearest != null && nearest.contains(" - ")) {
-            setSelectedFormSession(nearest);
+        if (SimrtRoomStore.getInstance().isRoomUnderMaintenance(room.getId())) {
+            Clients.showNotification("Ruangan sedang ditutup sementara.", "warning", null, "top_center", 2500);
+            return;
+        }
+        this.roomScheduleModalOpen = false;
+        this.profileMenuOpen = false;
+        this.formRoomId = room.getId();
+        this.formDate = this.filterDate != null ? this.filterDate : new Date();
+        this.formDurationHour = "1";
+        this.formDurationMinute = "00";
+        syncDefaultStartTimeForFormDate();
+        clearFormErrorState();
+        this.activeMenu = "ajukan";
+    }
+
+    @Command
+    @NotifyChange({"selectedFormRoom", "formDate", "formStartHour", "formStartMinute", "availableStartHours", "selectedRoomDayBookings", "formattedFormDate", "computedTimeSummary", "timeConflictWarning", "formErrorMessage", "roomFieldError", "dateFieldError", "timeFieldError", "unitFieldError", "titleFieldError", "noteFieldError"})
+    public void onFormScheduleChange() {
+        syncDefaultStartTimeForFormDate();
+        clearFormErrorState();
+    }
+
+    @Command
+    @NotifyChange({"formStartHour", "formStartMinute", "formDurationHour", "formDurationMinute", "formStartTime", "formEndTime", "computedTimeSummary", "timeConflictWarning", "formErrorMessage", "timeFieldError"})
+    public void onTimeSelectionChange() {
+        normalizeMinutes();
+        LocalTime start = getComputedStartTime();
+        LocalTime end = getComputedEndTime();
+        if (start != null) this.formStartTime = parseTime(start.format(DateTimeFormatter.ofPattern("HH:mm")));
+        if (end != null) this.formEndTime = parseTime(end.format(DateTimeFormatter.ofPattern("HH:mm")));
+        if ("start".equals(formErrorField) || "end".equals(formErrorField)) {
+            clearFormErrorState();
         }
     }
 
     @Command
-    @NotifyChange({"activeMenu", "activePageUri", "activePageTitle", "activePageSubtitle", "formRoomId", "selectedFormRoom", "formDate", "formStartTime", "formEndTime", "selectedFormSession", "roomScheduleModalOpen", "profileMenuOpen"})
+    @NotifyChange({"activeMenu", "activePageUri", "activePageTitle", "activePageSubtitle", "formRoomId", "selectedFormRoom", "formDate", "formStartHour", "formStartMinute", "formDurationHour", "formDurationMinute", "formStartTime", "formEndTime", "availableStartHours", "selectedRoomDayBookings", "formattedFormDate", "computedTimeSummary", "timeConflictWarning", "roomScheduleModalOpen", "profileMenuOpen"})
     public void openQuickBook(@BindingParam("roomId") String roomId) {
         if (SimrtRoomStore.getInstance().isRoomUnderMaintenance(roomId)) {
             Clients.showNotification("Ruangan sedang ditutup sementara.", "warning", null, "top_center", 2500);
@@ -510,17 +546,15 @@ public class MainViewModel implements Serializable {
         this.profileMenuOpen = false;
         this.formRoomId = roomId;
         this.formDate = fromModal ? this.modalSelectedDate : (this.filterDate != null ? this.filterDate : new Date());
-        this.formStartTime = (this.filterStartTime != null) ? this.filterStartTime : parseTime("09:00");
-        LocalTime startSession = this.formStartTime != null ? LocalTime.parse(formatTimeTo24h(this.formStartTime)) : LocalTime.of(9, 0);
-        if (startSession.getMinute() != 0 || startSession.getHour() < 7 || startSession.getHour() >= 16) startSession = LocalTime.of(9, 0);
-        this.formStartTime = parseTime(startSession.format(DateTimeFormatter.ofPattern("HH:mm")));
-        this.formEndTime = parseTime(startSession.plusHours(1).format(DateTimeFormatter.ofPattern("HH:mm")));
-        this.selectedFormSession = startSession.format(DateTimeFormatter.ofPattern("HH:mm")) + " - " + startSession.plusHours(1).format(DateTimeFormatter.ofPattern("HH:mm"));
+        this.formDurationHour = "1";
+        this.formDurationMinute = "00";
+        syncDefaultStartTimeForFormDate();
+        clearFormErrorState();
         this.activeMenu = "ajukan";
     }
 
     @Command
-    @NotifyChange({"activeMenu", "activePageUri", "activePageTitle", "activePageSubtitle", "formRoomId", "selectedFormRoom", "formDate", "formStartTime", "formEndTime", "selectedFormSession", "roomScheduleModalOpen", "profileMenuOpen"})
+    @NotifyChange({"activeMenu", "activePageUri", "activePageTitle", "activePageSubtitle", "formRoomId", "selectedFormRoom", "formDate", "formStartHour", "formStartMinute", "formDurationHour", "formDurationMinute", "formStartTime", "formEndTime", "availableStartHours", "selectedRoomDayBookings", "formattedFormDate", "computedTimeSummary", "timeConflictWarning", "roomScheduleModalOpen", "profileMenuOpen"})
     public void openQuickBookAvailableSlot() {
         if (selectedRoomForModal == null) return;
 
@@ -536,7 +570,7 @@ public class MainViewModel implements Serializable {
     }
 
     @Command
-    @NotifyChange({"activeMenu", "activePageUri", "activePageTitle", "activePageSubtitle", "formRoomId", "selectedFormRoom", "formDate", "formStartTime", "formEndTime", "roomScheduleModalOpen", "profileMenuOpen"})
+    @NotifyChange({"activeMenu", "activePageUri", "activePageTitle", "activePageSubtitle", "formRoomId", "selectedFormRoom", "formDate", "formStartHour", "formStartMinute", "formDurationHour", "formDurationMinute", "formStartTime", "formEndTime", "availableStartHours", "selectedRoomDayBookings", "formattedFormDate", "computedTimeSummary", "timeConflictWarning", "roomScheduleModalOpen", "profileMenuOpen"})
     public void openQuickBookNow(@BindingParam("roomId") String roomId) {
         if (SimrtRoomStore.getInstance().isRoomUnderMaintenance(roomId)) {
             Clients.showNotification("Ruangan sedang ditutup sementara.", "warning", null, "top_center", 2500);
@@ -546,15 +580,15 @@ public class MainViewModel implements Serializable {
         this.profileMenuOpen = false;
         this.formRoomId = roomId;
         this.formDate = Date.from(LocalDate.now(APP_ZONE).atStartOfDay(APP_ZONE).toInstant());
-        LocalTime[] win = getRealtimeWindowTimes(1);
-        this.formStartTime = parseTime(win[0].format(DateTimeFormatter.ofPattern("HH:mm")));
-        this.formEndTime = parseTime(win[1].format(DateTimeFormatter.ofPattern("HH:mm")));
-        this.selectedFormSession = null;
+        this.formDurationHour = "1";
+        this.formDurationMinute = "00";
+        syncDefaultStartTimeForFormDate();
+        clearFormErrorState();
         this.activeMenu = "ajukan";
     }
 
     @Command
-    @NotifyChange({"activeMenu", "activePageUri", "activePageTitle", "activePageSubtitle", "formRoomId", "selectedFormRoom", "formDate", "formStartTime", "formEndTime", "selectedFormSession", "roomScheduleModalOpen", "profileMenuOpen"})
+    @NotifyChange({"activeMenu", "activePageUri", "activePageTitle", "activePageSubtitle", "formRoomId", "selectedFormRoom", "formDate", "formStartHour", "formStartMinute", "formDurationHour", "formDurationMinute", "formStartTime", "formEndTime", "availableStartHours", "selectedRoomDayBookings", "formattedFormDate", "computedTimeSummary", "timeConflictWarning", "roomScheduleModalOpen", "profileMenuOpen"})
     public void openQuickBookSession(@BindingParam("room") RoomItem room) {
         if (room == null || room.getNextSessionStart() == null || room.getNextSessionEnd() == null) return;
         if (SimrtRoomStore.getInstance().isRoomUnderMaintenance(room.getId())) {
@@ -565,14 +599,22 @@ public class MainViewModel implements Serializable {
         this.profileMenuOpen = false;
         this.formRoomId = room.getId();
         this.formDate = Date.from(LocalDate.now(APP_ZONE).atStartOfDay(APP_ZONE).toInstant());
+        LocalTime start = LocalTime.parse(room.getNextSessionStart());
+        LocalTime end = LocalTime.parse(room.getNextSessionEnd());
+        long diffMin = Math.max(15, Duration.between(start, end).toMinutes());
+        this.formStartHour = String.format("%02d", start.getHour());
+        this.formStartMinute = String.format("%02d", start.getMinute());
+        this.formDurationHour = String.valueOf(diffMin / 60);
+        this.formDurationMinute = String.format("%02d", diffMin % 60);
         this.formStartTime = parseTime(room.getNextSessionStart());
         this.formEndTime = parseTime(room.getNextSessionEnd());
         this.selectedFormSession = room.getNextSessionStart() + " - " + room.getNextSessionEnd();
+        clearFormErrorState();
         this.activeMenu = "ajukan";
     }
 
     @Command
-    @NotifyChange({"activeMenu", "activePageUri", "activePageTitle", "activePageSubtitle", "formRoomId", "selectedFormRoom", "formDate", "formStartTime", "formEndTime", "selectedFormSession", "roomScheduleModalOpen", "profileMenuOpen"})
+    @NotifyChange({"activeMenu", "activePageUri", "activePageTitle", "activePageSubtitle", "formRoomId", "selectedFormRoom", "formDate", "formStartHour", "formStartMinute", "formDurationHour", "formDurationMinute", "formStartTime", "formEndTime", "availableStartHours", "selectedRoomDayBookings", "formattedFormDate", "computedTimeSummary", "timeConflictWarning", "roomScheduleModalOpen", "profileMenuOpen"})
     public void openQuickBookSlot(@BindingParam("slot") HourlySlotItem slot) {
         if (selectedRoomForModal == null || slot == null
                 || slot.getStartTime() == null || slot.getEndTime() == null) return;
@@ -589,7 +631,6 @@ public class MainViewModel implements Serializable {
             return;
         }
 
-        // 1. Cek apakah waktu sesi sudah lewat terlebih dahulu
         if (isPastSession(targetDate, slot.getStartTime())) {
             notifyProps("modalHourlySlots", "hasAvailableModalSlots");
             Clients.showNotification(
@@ -598,7 +639,6 @@ public class MainViewModel implements Serializable {
             return;
         }
 
-        // 2. Cek apakah sesi sudah dipinjam / bentrok / sedang diselaraskan
         boolean slotIsAvailable = getModalHourlySlots().stream()
             .anyMatch(currentSlot -> slot.getStartTime().equals(currentSlot.getStartTime())
                 && slot.getEndTime().equals(currentSlot.getEndTime())
@@ -617,9 +657,17 @@ public class MainViewModel implements Serializable {
         this.profileMenuOpen = false;
         this.formRoomId = roomId;
         this.formDate = this.modalSelectedDate;
+        LocalTime start = LocalTime.parse(slot.getStartTime());
+        LocalTime end = LocalTime.parse(slot.getEndTime());
+        long diffMin = Math.max(15, Duration.between(start, end).toMinutes());
+        this.formStartHour = String.format("%02d", start.getHour());
+        this.formStartMinute = String.format("%02d", start.getMinute());
+        this.formDurationHour = String.valueOf(diffMin / 60);
+        this.formDurationMinute = String.format("%02d", diffMin % 60);
         this.formStartTime = parseTime(slot.getStartTime());
         this.formEndTime = parseTime(slot.getEndTime());
         this.selectedFormSession = rangeLabel;
+        clearFormErrorState();
         this.activeMenu = "ajukan";
     }
 
@@ -665,9 +713,10 @@ public class MainViewModel implements Serializable {
     public boolean isBookingConfirmModalOpen() { return bookingConfirmModalOpen; }
 
     @Command
-    @NotifyChange({"bookingConfirmModalOpen", "formErrorMessage", "roomFieldError", "dateFieldError", "timeFieldError", "unitFieldError", "titleFieldError", "noteFieldError"})
+    @NotifyChange({"bookingConfirmModalOpen", "formErrorMessage", "roomFieldError", "dateFieldError", "timeFieldError", "unitFieldError", "titleFieldError", "noteFieldError", "timeConflictWarning", "computedTimeSummary"})
     public void requestSubmitBooking() {
         clearFormErrorState();
+        normalizeMinutes();
         if (formRoomId == null || formRoomId.trim().isEmpty()) {
             setFormError("room", "Pilih ruangan terlebih dahulu.");
             return;
@@ -676,8 +725,9 @@ public class MainViewModel implements Serializable {
             setFormError("date", "Pilih tanggal peminjaman.");
             return;
         }
-        if (formStartTime == null || formEndTime == null) {
-            setFormError("start", "Pilih sesi peminjaman.");
+        String warning = getTimeConflictWarning();
+        if (warning != null && !warning.isEmpty()) {
+            setFormError("start", warning);
             return;
         }
         if (selectedFormUnit == null || selectedFormUnit.trim().isEmpty()) {
@@ -698,12 +748,23 @@ public class MainViewModel implements Serializable {
     }
 
     @Command
-    @NotifyChange({"bookingConfirmModalOpen", "activeMenu", "activePageUri", "activePageTitle", "activePageSubtitle", "formTitle", "formNote", "formErrorMessage", "roomFieldError", "dateFieldError", "timeFieldError", "unitFieldError", "titleFieldError", "noteFieldError", "myBookings", "myActiveBookings", "pendingMyBookingsCount", "filteredMyBookings", "ongoingBooking", "upcomingBooking", "filteredRooms", "sortedFilteredRooms", "usedBookingsForFilterDate", "pagedUsedBookings", "usedTotalCount", "usedPageNumber", "usedRangeLabel", "canUsedPrev", "canUsedNext", "usedPageNumbers", "availableRoomsNow", "currentRealtimeWindowLabel", "scheduleCards", "modalHourlySlots", "roleNotifications", "unreadNotificationCount"})
+    @NotifyChange({"bookingConfirmModalOpen", "activeMenu", "activePageUri", "activePageTitle", "activePageSubtitle", "formTitle", "formNote", "formErrorMessage", "roomFieldError", "dateFieldError", "timeFieldError", "unitFieldError", "titleFieldError", "noteFieldError", "myBookings", "myActiveBookings", "pendingMyBookingsCount", "filteredMyBookings", "ongoingBooking", "upcomingBooking", "filteredRooms", "sortedFilteredRooms", "usedBookingsForFilterDate", "pagedUsedBookings", "usedTotalCount", "usedPageNumber", "usedRangeLabel", "canUsedPrev", "canUsedNext", "usedPageNumbers", "availableRoomsNow", "currentRealtimeWindowLabel", "scheduleCards", "modalHourlySlots", "roleNotifications", "unreadNotificationCount", "selectedRoomDayBookings"})
     public void submitBooking() {
         this.bookingConfirmModalOpen = false;
         clearFormErrorState();
+        normalizeMinutes();
+
         if (formRoomId == null || formRoomId.trim().isEmpty()) {
             setFormError("room", "Pilih ruangan terlebih dahulu.");
+            return;
+        }
+        if (formDate == null) {
+            setFormError("date", "Pilih tanggal peminjaman.");
+            return;
+        }
+        String warning = getTimeConflictWarning();
+        if (warning != null && !warning.isEmpty()) {
+            setFormError("start", warning);
             return;
         }
         if (selectedFormUnit == null || selectedFormUnit.trim().isEmpty()) {
@@ -714,43 +775,12 @@ public class MainViewModel implements Serializable {
             setFormError("title", "Nama kegiatan wajib diisi.");
             return;
         }
-        if (formDate == null) {
-            setFormError("date", "Pilih tanggal peminjaman.");
-            return;
-        }
-        if (formStartTime == null) {
-            setFormError("start", "Pilih jam mulai.");
-            return;
-        }
-        if (formEndTime == null) {
-            setFormError("end", "Pilih jam selesai.");
-            return;
-        }
 
+        LocalTime start = getComputedStartTime();
+        LocalTime end = getComputedEndTime();
         String cleanDate = formatDateToIso(formDate);
-        String cleanStart = formatTimeTo24h(formStartTime);
-        String cleanEnd = formatTimeTo24h(formEndTime);
-
-        if (!formEndTime.after(formStartTime)) {
-            setFormError("end", "Jam selesai harus lebih akhir dari jam mulai.");
-            return;
-        }
-        LocalTime selectedStart = LocalTime.parse(cleanStart);
-        LocalTime selectedEnd = LocalTime.parse(cleanEnd);
-        if (selectedStart.getMinute() != 0 || selectedEnd.getMinute() != 0
-                || selectedStart.getHour() < 7 || selectedEnd.getHour() > 16
-                || !selectedEnd.isAfter(selectedStart)) {
-            setFormError("start", "Pilih sesi antara pukul 07:00 dan 16:00 dengan jam selesai setelah jam mulai.");
-            return;
-        }
-        if (isPastSession(cleanDate, cleanStart)) {
-            setFormError("start", "Sesi tersebut sudah dimulai. Pilih sesi berikutnya.");
-            return;
-        }
-        if (isPastSchedule(cleanDate, cleanEnd)) {
-            setFormError("date", "Tanggal atau jam peminjaman sudah terlewat.");
-            return;
-        }
+        String cleanStart = start.format(DateTimeFormatter.ofPattern("HH:mm"));
+        String cleanEnd = end.format(DateTimeFormatter.ofPattern("HH:mm"));
 
         SimrtRoomStore store = SimrtRoomStore.getInstance();
         RoomItem room = store.getAllRooms().stream()
@@ -763,7 +793,7 @@ public class MainViewModel implements Serializable {
         }
 
         if (store.hasApprovedRoomConflict(formRoomId, cleanDate, cleanStart, cleanEnd, null)) {
-            setFormError("start", "Ruangan sudah dipinjam. Pilih waktu lain atau cek sesi ruangan.");
+            setFormError("start", "Ruangan sudah dipinjam pada rentang waktu tersebut. Pilih waktu lain.");
             return;
         }
 
@@ -776,7 +806,7 @@ public class MainViewModel implements Serializable {
             "RUTIN", "DISETUJUI", safeNote
         );
         if (!store.addBooking(newBooking, currentUserNip, unitOrBorrower, currentUserRole)) {
-            setFormError("start", "Jadwal sudah diambil atau ruangan sedang ditutup. Pilih sesi lain.");
+            setFormError("start", "Jadwal sudah diambil atau ruangan sedang ditutup. Pilih waktu lain.");
             return;
         }
 
@@ -784,10 +814,7 @@ public class MainViewModel implements Serializable {
         this.formTitle = "";
         this.formNote = "";
         this.activeMenu = "pengajuan_saya";
-        Clients.showNotification(
-            "Peminjaman ruangan berhasil dijadwalkan.",
-            "info", null, "top_center", 3200
-        );
+        Clients.showNotification("Peminjaman ruangan berhasil dijadwalkan.", "info", null, "top_center", 3200);
     }
 
     private void setFormError(String field, String message) {
@@ -815,7 +842,179 @@ public class MainViewModel implements Serializable {
     public boolean isNoteFieldError() { return "note".equals(formErrorField); }
 
     public String getFormErrorMessage() { return formErrorMessage; }
-    
+
+    // ==================== LOGIKA WAKTU FLEKSIBEL (JAM + MENIT + DURASI) ====================
+
+    private void syncDefaultStartTimeForFormDate() {
+        LocalDate today = LocalDate.now(APP_ZONE);
+        LocalDate selectedDate = formDate != null ? LocalDate.parse(formatDateToIso(formDate)) : today;
+        if (selectedDate.isEqual(today)) {
+            LocalTime now = LocalTime.now(APP_ZONE);
+            int nextMin = ((now.getMinute() / 5) + 1) * 5;
+            int nextHour = now.getHour();
+            if (nextMin >= 60) {
+                nextMin = 0;
+                nextHour++;
+            }
+            if (nextHour < 7) {
+                nextHour = 7;
+                nextMin = 0;
+            } else if (nextHour >= 17) {
+                nextHour = 16;
+                nextMin = 55;
+            }
+            this.formStartHour = String.format("%02d", nextHour);
+            this.formStartMinute = String.format("%02d", nextMin);
+        } else {
+            this.formStartHour = "08";
+            this.formStartMinute = "00";
+        }
+        LocalTime start = getComputedStartTime();
+        LocalTime end = getComputedEndTime();
+        if (start != null) this.formStartTime = parseTime(start.format(DateTimeFormatter.ofPattern("HH:mm")));
+        if (end != null) this.formEndTime = parseTime(end.format(DateTimeFormatter.ofPattern("HH:mm")));
+    }
+
+    private void normalizeMinutes() {
+        int sMin = parseMinuteValue(formStartMinute);
+        if (sMin >= 0) this.formStartMinute = String.format("%02d", sMin);
+        int dMin = parseMinuteValue(formDurationMinute);
+        if (dMin >= 0) this.formDurationMinute = String.format("%02d", dMin);
+    }
+
+    private int parseMinuteValue(String val) {
+        if (val == null || val.trim().isEmpty()) return -1;
+        try {
+            int n = Integer.parseInt(val.trim());
+            return (n >= 0 && n <= 59) ? n : -1;
+        } catch (NumberFormatException e) {
+            return -1;
+        }
+    }
+
+    private LocalTime getComputedStartTime() {
+        int sMin = parseMinuteValue(formStartMinute);
+        if (formStartHour == null || sMin < 0) return null;
+        try {
+            return LocalTime.of(Integer.parseInt(formStartHour.trim()), sMin);
+        } catch (Exception e) {
+            return null;
+        }
+    }
+
+    private int getComputedTotalDurationMinutes() {
+        int dMin = parseMinuteValue(formDurationMinute);
+        if (formDurationHour == null || dMin < 0) return -1;
+        try {
+            return Integer.parseInt(formDurationHour.trim()) * 60 + dMin;
+        } catch (Exception e) {
+            return -1;
+        }
+    }
+
+    private LocalTime getComputedEndTime() {
+        LocalTime start = getComputedStartTime();
+        int totalMin = getComputedTotalDurationMinutes();
+        if (start == null || totalMin <= 0) return null;
+        return start.plusMinutes(totalMin);
+    }
+
+    public List<String> getAvailableStartHours() {
+        List<String> hours = new ArrayList<>();
+        LocalDate today = LocalDate.now(APP_ZONE);
+        LocalDate selectedDate = formDate != null ? LocalDate.parse(formatDateToIso(formDate)) : today;
+        int minHour = 7;
+        if (selectedDate.isEqual(today)) {
+            int nowHour = LocalTime.now(APP_ZONE).getHour();
+            minHour = Math.max(7, nowHour);
+        }
+        for (int h = minHour; h <= 16; h++) {
+            hours.add(String.format("%02d", h));
+        }
+        return hours;
+    }
+
+    public List<String> getMinuteStepOptions() {
+        List<String> mins = new ArrayList<>();
+        for (int m = 0; m < 60; m += 5) {
+            mins.add(String.format("%02d", m));
+        }
+        return mins;
+    }
+
+    public List<String> getDurationHourOptions() {
+        List<String> hours = new ArrayList<>();
+        for (int h = 0; h <= 6; h++) {
+            hours.add(String.valueOf(h));
+        }
+        return hours;
+    }
+
+    public String getFormattedFormDate() {
+        if (formDate == null) return "-";
+        LocalDate d = LocalDate.parse(formatDateToIso(formDate));
+        return d.format(DateTimeFormatter.ofPattern("EEEE, d MMMM yyyy", Locale.forLanguageTag("id-ID")));
+    }
+
+    public List<BookingItem> getSelectedRoomDayBookings() {
+        if (formRoomId == null || formDate == null) return Collections.emptyList();
+        String isoDate = formatDateToIso(formDate);
+        return SimrtRoomStore.getInstance().getBookingsByRoom(formRoomId).stream()
+            .filter(b -> isoDate.equals(b.getDate()))
+            .filter(b -> "DISETUJUI".equals(b.getStatus()) || "BERLANGSUNG".equals(b.getStatus())
+                || "SELESAI".equals(b.getStatus()) || "MENUNGGU".equals(b.getStatus()))
+            .sorted(Comparator.comparing(BookingItem::getStartTime))
+            .collect(Collectors.toList());
+    }
+
+    public String getComputedTimeSummary() {
+        LocalTime start = getComputedStartTime();
+        LocalTime end = getComputedEndTime();
+        int totalMin = getComputedTotalDurationMinutes();
+        if (start == null || end == null || totalMin <= 0) return "-";
+
+        int h = totalMin / 60;
+        int m = totalMin % 60;
+        String durLabel = (h > 0 ? h + " jam" : "") + (h > 0 && m > 0 ? " " : "") + (m > 0 ? m + " menit" : "");
+        DateTimeFormatter fmt = DateTimeFormatter.ofPattern("HH:mm");
+        return start.format(fmt) + " – " + end.format(fmt) + " WIB (" + durLabel + ")";
+    }
+
+    public String getTimeConflictWarning() {
+        if (formDate == null) return "Pilih tanggal peminjaman terlebih dahulu.";
+        LocalDate today = LocalDate.now(APP_ZONE);
+        LocalDate selectedDate = LocalDate.parse(formatDateToIso(formDate));
+        if (selectedDate.isBefore(today)) {
+            return "Tanggal peminjaman sudah terlewat.";
+        }
+        int sMin = parseMinuteValue(formStartMinute);
+        if (sMin < 0) return "Menit waktu mulai tidak valid (masukkan angka 00–59).";
+        int dMin = parseMinuteValue(formDurationMinute);
+        if (dMin < 0) return "Menit durasi tidak valid (masukkan angka 00–59).";
+
+        LocalTime start = getComputedStartTime();
+        if (start == null) return "Pilih jam mulai yang valid.";
+        int totalMin = getComputedTotalDurationMinutes();
+        if (totalMin <= 0) return "Durasi peminjaman minimal 1 menit.";
+        if (start.isBefore(LocalTime.of(7, 0))) return "Jam mulai paling awal adalah 07:00 WIB.";
+        if (selectedDate.isEqual(today) && start.isBefore(LocalTime.now(APP_ZONE).withSecond(0).withNano(0))) {
+            return "Waktu mulai sudah lewat dari jam saat ini. Pilih waktu berikutnya.";
+        }
+        LocalTime end = getComputedEndTime();
+        if (end == null || end.isAfter(LocalTime.of(17, 0)) || !end.isAfter(start)) {
+            return "Waktu selesai melebihi jam operasional (maksimal 17:00 WIB).";
+        }
+        if (formRoomId != null) {
+            String isoDate = formatDateToIso(formDate);
+            String startStr = start.format(DateTimeFormatter.ofPattern("HH:mm"));
+            String endStr = end.format(DateTimeFormatter.ofPattern("HH:mm"));
+            if (SimrtRoomStore.getInstance().hasApprovedRoomConflict(formRoomId, isoDate, startStr, endStr, null)) {
+                return "Jadwal bentrok dengan peminjaman lain pada rentang " + startStr + " – " + endStr + " WIB.";
+            }
+        }
+        return "";
+    }
+
     @Command
     public void cancelBooking(@BindingParam("booking") BookingItem booking) {
         if (booking == null || !currentUserNip.equals(booking.getBorrowerNip())) return;
@@ -836,7 +1035,7 @@ public class MainViewModel implements Serializable {
                     "usedBookingsForFilterDate", "pagedUsedBookings", "usedTotalCount",
                     "usedPageNumber", "usedRangeLabel", "canUsedPrev", "canUsedNext", "usedPageNumbers",
                     "availableRoomsNow", "currentRealtimeWindowLabel", "scheduleCards",
-                    "modalHourlySlots", "roleNotifications", "unreadNotificationCount");
+                    "modalHourlySlots", "roleNotifications", "unreadNotificationCount", "selectedRoomDayBookings");
                 Clients.showNotification("Peminjaman dibatalkan. Buat peminjaman baru untuk jadwal pengganti.", "info", null, "top_center", 3000);
             }
         );
@@ -1157,7 +1356,6 @@ public class MainViewModel implements Serializable {
             case "ruangan": return "/peminjam/ruangan.zul";
             case "ajukan": return "/peminjam/ajukan.zul";
             case "pengajuan_saya": return "/peminjam/pengajuan_saya.zul";
-            case "jadwal": return "/peminjam/jadwal.zul";
             default: return "/peminjam/ruangan.zul";
         }
     }
@@ -1180,7 +1378,6 @@ public class MainViewModel implements Serializable {
             case "ruangan": return "Daftar Ruangan";
             case "ajukan": return "Ajukan Peminjaman";
             case "pengajuan_saya": return "Peminjaman Saya";
-            case "jadwal": return "Jadwal Umum Ruangan";
             default: return "Dashboard";
         }
     }
@@ -1201,9 +1398,8 @@ public class MainViewModel implements Serializable {
         }
         switch (menu) {
             case "ruangan": return "Lihat jumlah peminjam dan ajukan ruangan yang belum dikunci";
-            case "ajukan": return "Lengkapi detail ruangan, tanggal, sesi, dan keperluan kegiatan";
+            case "ajukan": return "Lengkapi detail ruangan, tanggal, waktu mulai, durasi, dan keperluan kegiatan";
             case "pengajuan_saya": return "Lihat jadwal peminjaman aktif dan batalkan jika perlu mengajukan jadwal baru";
-            case "jadwal": return "Jadwal semua pengguna dan ruangan serta status peminjaman";
             default: return "Ringkasan jadwal aktif dan akses cepat peminjaman";
         }
     }
@@ -1793,7 +1989,7 @@ public class MainViewModel implements Serializable {
         if ("avail".equals(tab) || "used".equals(tab)) {
             this.peminjamRoomTab = tab;
             if ("used".equals(tab)) {
-                this.filterDate = null; // default tampilkan hari ini & mendatang
+                this.filterDate = null;
             } else if (this.filterDate == null) {
                 this.filterDate = new Date();
             }
@@ -1881,10 +2077,10 @@ public class MainViewModel implements Serializable {
             .filter(b -> {
                 if (b.getDate() == null || b.getDate().trim().isEmpty()) return false;
                 if (selectedIso != null) {
-                    return selectedIso.equals(b.getDate()); // termasuk tanggal yang sudah lewat
+                    return selectedIso.equals(b.getDate());
                 }
                 try {
-                    return !LocalDate.parse(b.getDate()).isBefore(today); // hari ini & mendatang
+                    return !LocalDate.parse(b.getDate()).isBefore(today);
                 } catch (DateTimeParseException e) {
                     return false;
                 }
@@ -2238,7 +2434,8 @@ public class MainViewModel implements Serializable {
         return "Staf Peminjam";
     }
 
-    // Standard Getters & Setters
+    // ==================== STANDARD GETTERS & SETTERS ====================
+
     public String getCurrentUserName() { return currentUserName; }
     public String getCurrentUserNip() { return currentUserNip; }
     public String getCurrentUserRole() { return currentUserRole; }
@@ -2283,6 +2480,14 @@ public class MainViewModel implements Serializable {
     public void setFormStartTime(Date formStartTime) { this.formStartTime = formStartTime; }
     public Date getFormEndTime() { return formEndTime; }
     public void setFormEndTime(Date formEndTime) { this.formEndTime = formEndTime; }
+    public String getFormStartHour() { return formStartHour; }
+    public void setFormStartHour(String formStartHour) { this.formStartHour = formStartHour; }
+    public String getFormStartMinute() { return formStartMinute; }
+    public void setFormStartMinute(String formStartMinute) { this.formStartMinute = formStartMinute; }
+    public String getFormDurationHour() { return formDurationHour; }
+    public void setFormDurationHour(String formDurationHour) { this.formDurationHour = formDurationHour; }
+    public String getFormDurationMinute() { return formDurationMinute; }
+    public void setFormDurationMinute(String formDurationMinute) { this.formDurationMinute = formDurationMinute; }
     public String getFormTitle() { return formTitle; }
     public void setFormTitle(String formTitle) { this.formTitle = formTitle; }
     public String getFormNote() { return formNote; }

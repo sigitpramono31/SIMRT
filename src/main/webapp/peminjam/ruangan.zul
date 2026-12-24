@@ -30,7 +30,7 @@
             </div>
         </n:div>
 
-        <!-- Filter Bar Kompak (Search + Cari menyatu, Reset di ujung kanan) -->
+        <!-- Filter Bar Kompak -->
         <n:div class="simrt-filter-card" style="padding:10px 14px;">
             <n:div class="simrt-filter-grid" style="align-items:center;">
                 <n:div class="simrt-col-search">
@@ -85,10 +85,10 @@
                                     <label value="@load(vm.getRoomDisplayStatus(r))" />
                                 </span>
                             </n:div>
-                            <n:div style="display:grid; grid-template-columns:2fr 3fr; gap:8px;">
-                                <button label="Sesi" onClick="@command('openRoomScheduleModal', room=r)" sclass="simrt-btn-outline" />
+                            <n:div style="margin-top:10px;">
                                 <button label="+ Pinjam" onClick="@command('bookRoomFromCard', room=r)"
-                                        disabled="@load(not vm.isRoomAvailableForNearest(r))"
+                                        disabled="@load(r.maintenanceMode)"
+                                        width="100%"
                                         sclass="simrt-btn-primary" />
                             </n:div>
                         </n:article>
@@ -100,11 +100,11 @@
             <div sclass="simrt-desktop-only simrt-table-card">
                 <listbox model="@load(vm.sortedFilteredRooms)" sclass="simrt-table" mold="paging" pageSize="20" emptyMessage="Tidak ada ruangan tersedia.">
                     <listhead>
-                        <listheader label="Nama Ruangan" width="26%" />
-                        <listheader label="Lokasi" width="28%" />
+                        <listheader label="Nama Ruangan" width="28%" />
+                        <listheader label="Lokasi" width="30%" />
                         <listheader label="Kapasitas" width="12%" align="center" />
                         <listheader label="Status" width="14%" align="center" />
-                        <listheader label="Aksi" width="20%" align="center" />
+                        <listheader label="Aksi" width="16%" align="center" />
                     </listhead>
                     <template name="model" var="r">
                         <listitem>
@@ -117,12 +117,9 @@
                                 </span>
                             </listcell>
                             <listcell>
-                                <n:div style="display:inline-flex; gap:8px;">
-                                    <button label="Sesi" onClick="@command('openRoomScheduleModal', room=r)" sclass="simrt-btn-outline" />
-                                    <button label="+ Pinjam" onClick="@command('bookRoomFromCard', room=r)"
-                                            disabled="@load(not vm.isRoomAvailableForNearest(r))"
-                                            sclass="simrt-btn-primary" />
-                                </n:div>
+                                <button label="+ Pinjam" onClick="@command('bookRoomFromCard', room=r)"
+                                        disabled="@load(r.maintenanceMode)"
+                                        sclass="simrt-btn-primary" />
                             </listcell>
                         </listitem>
                     </template>
@@ -130,7 +127,7 @@
             </div>
         </div>
 
-        <!-- TAB 2: RUANG TERPAKAI (6 Kolom, ASC dari Hari Ini, 10 Baris/Halaman) -->
+        <!-- TAB 2: RUANG TERPAKAI -->
         <div visible="@load(vm.peminjamRoomTab eq 'used')">
             <!-- Mobile Cards (< 768px) -->
             <div sclass="simrt-mobile-only">
@@ -192,7 +189,7 @@
                 </listbox>
             </div>
 
-            <!-- Pagination Footer (Konsisten Desktop & Mobile) -->
+            <!-- Pagination Footer -->
             <div visible="@load(vm.usedTotalCount gt 0)" sclass="simrt-pagination-bar">
                 <n:span class="simrt-pagination-info">
                     Menampilkan <label value="@load(vm.usedRangeLabel)" /> dari <label value="@load(vm.usedTotalCount)" /> data

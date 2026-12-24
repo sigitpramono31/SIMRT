@@ -5,9 +5,46 @@
             <n:div class="simrt-page-head">
                 <n:div>
                     <n:h1 class="simrt-page-title">Ajukan Peminjaman</n:h1>
-                    <n:p class="simrt-page-sub">Lengkapi detail ruangan, tanggal, sesi, dan keperluan kegiatan</n:p>
+                    <n:p class="simrt-page-sub">Lengkapi detail ruangan, tanggal, waktu mulai, durasi, dan keperluan kegiatan</n:p>
                 </n:div>
                 <button label="← Kembali" onClick="@command('switchMenu', menu='ruangan')" sclass="simrt-btn-outline" />
+            </n:div>
+
+            <!-- Panel Pengumuman Penggunaan Ruangan -->
+            <n:div style="background:#f0f9ff; border:1px solid #bae6fd; border-radius:14px; padding:14px 16px; margin-bottom:16px;">
+                <n:div style="display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap; margin-bottom:8px;">
+                    <n:strong style="font-size:13px; color:#0c4a6e;">Pengumuman Penggunaan Ruangan</n:strong>
+                    <n:span style="font-size:12px; color:#0369a1; font-weight:600;">
+                        <label value="@load(empty vm.selectedFormRoom ? '-' : vm.selectedFormRoom.name)" /> ·
+                        <label value="@load(vm.formattedFormDate)" />
+                    </n:span>
+                </n:div>
+
+                <div visible="@load(empty vm.selectedRoomDayBookings)"
+                     style="font-size:12.5px; color:#0f766e; background:#ecfdf5; border:1px solid #a7f3d0; border-radius:10px; padding:10px 12px;">
+                    Belum ada jadwal terpakai pada tanggal ini. Seluruh jam operasional (07:00 – 17:00 WIB) masih tersedia.
+                </div>
+
+                <div visible="@load(not empty vm.selectedRoomDayBookings)" style="display:flex; flex-direction:column; gap:8px;">
+                    <div children="@load(vm.selectedRoomDayBookings)">
+                        <template name="children" var="b">
+                            <n:div style="display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap; background:#ffffff; border:1px solid #e0f2fe; border-radius:10px; padding:9px 12px;">
+                                <n:div style="min-width:0;">
+                                    <n:span style="font-size:12.5px; font-weight:700; color:#0f172a;">
+                                        <label value="@load(b.startTime.concat(' – ').concat(b.endTime).concat(' WIB'))" />
+                                    </n:span>
+                                    <n:span style="font-size:12.5px; color:#334155;">
+                                        · <label value="@load(b.title)" />
+                                    </n:span>
+                                    <n:span style="font-size:12px; color:#64748b;">
+                                        (<label value="@load(b.borrowerName)" />)
+                                    </n:span>
+                                </n:div>
+                                <span sclass="simrt-badge-orange" style="white-space:nowrap;">Sudah Terisi</span>
+                            </n:div>
+                        </template>
+                    </div>
+                </div>
             </n:div>
 
             <!-- Kartu Form Pengajuan -->
@@ -17,7 +54,7 @@
                     <n:div class="simrt-form-field">
                         <n:label class="simrt-form-label">Ruangan <n:span class="required-mark">*</n:span></n:label>
                         <combobox model="@load(vm.bookableRooms)" selectedItem="@bind(vm.selectedFormRoom)"
-                                  onSelect="@command('clearFormError', field='room')" readonly="true" width="100%"
+                                  onSelect="@command('onFormScheduleChange')" readonly="true" width="100%"
                                   placeholder="Pilih ruangan...">
                             <template name="model" var="r">
                                 <comboitem label="@load(r.name)"
@@ -33,37 +70,81 @@
                     <n:div class="simrt-form-field">
                         <n:label class="simrt-form-label">Tanggal <n:span class="required-mark">*</n:span></n:label>
                         <datebox value="@bind(vm.formDate)" format="dd/MM/yyyy" width="100%" placeholder="Pilih tanggal"
-                                 onChange="@command('clearFormError', field='date')" />
+                                 onChange="@command('onFormScheduleChange')" />
                         <div visible="@load(vm.dateFieldError)" sclass="form-field-error">
                             <label value="@load(vm.formErrorMessage)" />
                         </div>
                     </n:div>
 
-                    <!-- Pilih Sesi -->
+                    <!-- Waktu Mulai (2 Dropdown: Jam & Menit per 5 menit, bisa diketik manual) -->
                     <n:div class="simrt-form-field">
-                        <n:label class="simrt-form-label">Pilih Sesi <n:span class="required-mark">*</n:span></n:label>
-                        <n:div class="simrt-session-pair">
-                            <combobox model="@load(vm.availableStartSessions)" selectedItem="@bind(vm.selectedFormSession)"
-                                      readonly="true" width="100%" placeholder="Sesi mulai..."
-                                      onSelect="@command('clearFormError', field='start')">
-                                <template name="model" var="sessionOption">
-                                    <comboitem label="@load(sessionOption)" value="@load(sessionOption)" />
-                                </template>
-                            </combobox>
-                            <combobox model="@load(vm.availableEndSessions)" selectedItem="@bind(vm.selectedFormEndSession)"
-                                      readonly="true" width="100%" placeholder="Sesi selesai (opsional)..."
-                                      onSelect="@command('clearFormError', field='end')">
-                                <template name="model" var="sessionOption">
-                                    <comboitem label="@load(sessionOption)" value="@load(sessionOption)" />
-                                </template>
-                            </combobox>
+                        <n:label class="simrt-form-label">Waktu Mulai (WIB) <n:span class="required-mark">*</n:span></n:label>
+                        <n:div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
+                            <n:div>
+                                <combobox model="@load(vm.availableStartHours)" selectedItem="@bind(vm.formStartHour)"
+                                          readonly="true" width="100%" placeholder="Jam"
+                                          onSelect="@command('onTimeSelectionChange')">
+                                    <template name="model" var="h">
+                                        <comboitem label="@load(h)" value="@load(h)" />
+                                    </template>
+                                </combobox>
+                            </n:div>
+                            <n:div>
+                                <combobox model="@load(vm.minuteStepOptions)" value="@bind(vm.formStartMinute)"
+                                          readonly="false" maxlength="2" width="100%" placeholder="Menit (00–59)"
+                                          onSelect="@command('onTimeSelectionChange')"
+                                          onChange="@command('onTimeSelectionChange')">
+                                    <template name="model" var="m">
+                                        <comboitem label="@load(m)" value="@load(m)" />
+                                    </template>
+                                </combobox>
+                            </n:div>
                         </n:div>
+                        <n:span style="display:block; margin-top:4px; font-size:11.5px; color:#64748b;">
+                            Pilih per 5 menit atau ketik angka menit manual (00–59).
+                        </n:span>
+                    </n:div>
+
+                    <!-- Durasi (2 Dropdown: Jam & Menit per 5 menit, bisa diketik manual) -->
+                    <n:div class="simrt-form-field">
+                        <n:label class="simrt-form-label">Durasi <n:span class="required-mark">*</n:span></n:label>
+                        <n:div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
+                            <n:div>
+                                <combobox model="@load(vm.durationHourOptions)" selectedItem="@bind(vm.formDurationHour)"
+                                          readonly="true" width="100%" placeholder="Jam"
+                                          onSelect="@command('onTimeSelectionChange')">
+                                    <template name="model" var="dh">
+                                        <comboitem label="@load(dh.concat(' jam'))" value="@load(dh)" />
+                                    </template>
+                                </combobox>
+                            </n:div>
+                            <n:div>
+                                <combobox model="@load(vm.minuteStepOptions)" value="@bind(vm.formDurationMinute)"
+                                          readonly="false" maxlength="2" width="100%" placeholder="Menit (00–59)"
+                                          onSelect="@command('onTimeSelectionChange')"
+                                          onChange="@command('onTimeSelectionChange')">
+                                    <template name="model" var="dm">
+                                        <comboitem label="@load(dm)" value="@load(dm)" />
+                                    </template>
+                                </combobox>
+                            </n:div>
+                        </n:div>
+                        <n:span style="display:block; margin-top:4px; font-size:11.5px; color:#64748b;">
+                            Jam operasional ruangan: 07:00 – 17:00 WIB.
+                        </n:span>
+                    </n:div>
+
+                    <!-- Ringkasan Waktu Real-time -->
+                    <n:div class="simrt-form-field" style="grid-column: 1 / -1;">
+                        <div style="@load(empty vm.timeConflictWarning ? 'background:#f0fdf4; border:1px solid #bbf7d0; color:#166534; border-radius:10px; padding:10px 12px; font-size:13px; font-weight:600;' : 'background:#fef2f2; border:1px solid #fecaca; color:#991b1b; border-radius:10px; padding:10px 12px; font-size:13px; font-weight:600;')">
+                            <label value="@load(empty vm.timeConflictWarning ? 'Jadwal dipilih: '.concat(vm.computedTimeSummary) : vm.timeConflictWarning)" />
+                        </div>
                         <div visible="@load(vm.timeFieldError)" sclass="form-field-error">
                             <label value="@load(vm.formErrorMessage)" />
                         </div>
                     </n:div>
 
-                    <!-- Unit -->
+                    <!-- Unit (Wajib) -->
                     <n:div class="simrt-form-field">
                         <n:label class="simrt-form-label">Unit <n:span class="required-mark">*</n:span></n:label>
                         <combobox model="@load(vm.unitOptions)" selectedItem="@bind(vm.selectedFormUnit)"
@@ -88,8 +169,8 @@
                         </div>
                     </n:div>
 
-                    <!-- Keterangan / Keperluan -->
-                    <n:div class="simrt-form-field">
+                    <!-- Keterangan / Keperluan (Opsional) -->
+                    <n:div class="simrt-form-field" style="grid-column: 1 / -1;">
                         <n:label class="simrt-form-label">Keterangan / Keperluan <n:span style="color:#6b7280; font-weight:400; font-size:12px;">(opsional)</n:span></n:label>
                         <textbox rows="3" value="@bind(vm.formNote)" width="100%"
                                  placeholder="Jelaskan keperluan peminjaman"
@@ -122,6 +203,14 @@
                         <n:div>
                             <n:span>Ruangan</n:span>
                             <n:strong><label value="@load(vm.selectedFormRoom.name)" /></n:strong>
+                        </n:div>
+                        <n:div>
+                            <n:span>Tanggal</n:span>
+                            <n:strong><label value="@load(vm.formattedFormDate)" /></n:strong>
+                        </n:div>
+                        <n:div>
+                            <n:span>Waktu</n:span>
+                            <n:strong><label value="@load(vm.computedTimeSummary)" /></n:strong>
                         </n:div>
                         <n:div>
                             <n:span>Kegiatan</n:span>

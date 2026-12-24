@@ -39,7 +39,7 @@
                     </div>
                     <div tabindex="0" onOK="@command('switchMenu', menu='ruangan')" onClick="@command('switchMenu', menu='ruangan')"
                          sclass="@load(vm.activeMenu eq 'ruangan' ? 'sidebar-item sidebar-item-active' : 'sidebar-item')">
-                        <n:span class="sidebar-item-left">Master Ruangan</n:span>
+                        <n:span class="sidebar-item-left">Ruangan</n:span>
                     </div>
                     <div tabindex="0" onOK="@command('switchMenu', menu='master_data')" onClick="@command('switchMenu', menu='master_data')"
                          sclass="@load(vm.activeMenu eq 'master_data' ? 'sidebar-item sidebar-item-active' : 'sidebar-item')">
@@ -47,7 +47,7 @@
                     </div>
                     <div tabindex="0" onOK="@command('switchMenu', menu='unit')" onClick="@command('switchMenu', menu='unit')"
                          sclass="@load(vm.activeMenu eq 'unit' ? 'sidebar-item sidebar-item-active' : 'sidebar-item')">
-                        <n:span class="sidebar-item-left">Master Unit</n:span>
+                        <n:span class="sidebar-item-left">Unit</n:span>
                     </div>
                     <div tabindex="0" onOK="@command('switchMenu', menu='jadwal')" onClick="@command('switchMenu', menu='jadwal')"
                          sclass="@load(vm.activeMenu eq 'jadwal' ? 'sidebar-item sidebar-item-active' : 'sidebar-item')">

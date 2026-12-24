@@ -45,15 +45,7 @@
                             · <label value="@load(empty log.borrowerNip ? '-' : log.borrowerNip)" />
                         </n:div>
                         <n:div class="text-sub" style="margin-top:4px;">
-                            Jadwal: <label value="@load(empty log.bookingDate ? '-' : log.bookingDate)" />
-                            · <label value="@load(empty log.startTime ? '-' : log.startTime)" /> - <label value="@load(empty log.endTime ? '-' : log.endTime)" />
-                        </n:div>
-                        <n:div class="text-sub" style="margin-top:4px;">
-                            Urgensi: <label value="@load(empty log.urgency ? '-' : log.urgency)" />
-                            · Status booking: <label value="@load(log.bookingStatusLabel)" />
-                        </n:div>
-                        <n:div class="text-sub" style="margin-top:4px;">
-                            Catatan booking: <label value="@load(empty log.note ? '-' : log.note)" />
+                            Peminjam: <label value="@load(empty log.borrowerName ? '-' : log.borrowerName)" />
                         </n:div>
                         <n:div class="text-sub" style="margin-top:4px;">
                             Keterangan log: <label value="@load(empty log.description ? '-' : log.description)" />
@@ -67,23 +59,17 @@
             <listbox model="@load(vm.allBookingLogs)" sclass="simrs-table" mold="paging" pageSize="15"
                      emptyMessage="Belum ada riwayat perubahan peminjaman.">
                 <listhead sizable="true">
-                    <listheader label="Log" width="190px" />
-                    <listheader label="Booking" width="190px" />
-                    <listheader label="Perubahan" width="175px" />
-                    <listheader label="Ruangan dan Lokasi" width="180px" />
-                    <listheader label="Peminjam" width="160px" />
-                    <listheader label="Jadwal" width="175px" />
-                    <listheader label="Catatan dan Keterangan" width="220px" />
+                    <listheader label="Log" width="20%" />
+                    <listheader label="Perubahan" width="15%" />
+                    <listheader label="Ruangan dan Lokasi" width="22%" />
+                    <listheader label="Peminjam" width="15%" />
+                    <listheader label="Keterangan" width="28%" />
                 </listhead>
                 <template name="model" var="log">
                     <listitem>
                         <listcell>
                             <label value="@load(log.eventLabel)" />
                             <n:div class="text-sub"><label value="@load(log.changedAt)" /> · <label value="@load(log.archived ? 'Arsip' : 'Aktif')" /></n:div>
-                        </listcell>
-                        <listcell>
-                            <label value="@load(empty log.bookingId ? '-' : log.bookingId)" />
-                            <n:div class="text-sub"><label value="@load(empty log.title ? '-' : log.title)" /></n:div>
                         </listcell>
                         <listcell>
                             <label value="@load(log.toStatusLabel)" />
@@ -94,22 +80,9 @@
                         </listcell>
                         <listcell>
                             <label value="@load(empty log.borrowerName ? '-' : log.borrowerName)" />
-                            <n:div class="text-sub"><label value="@load(empty log.borrowerNip ? '-' : log.borrowerNip)" /></n:div>
                         </listcell>
-                        <listcell>
-                            <label value="@load(empty log.bookingDate ? '-' : log.bookingDate)" />
-                            <n:div class="text-sub">
-                                <label value="@load(empty log.startTime ? '-' : log.startTime)" /> -
-                                <label value="@load(empty log.endTime ? '-' : log.endTime)" />
-                            </n:div>
-                            <n:div class="text-sub">
-                                <label value="@load(empty log.urgency ? '-' : log.urgency)" /> ·
-                                <label value="@load(log.bookingStatusLabel)" />
-                            </n:div>
-                        </listcell>
-                        <listcell>
-                            <label value="@load(empty log.note ? '-' : log.note)" />
-                            <n:div class="text-sub"><label value="@load(empty log.description ? '-' : log.description)" /></n:div>
+                        <listcell style="text-align:left;">
+                            <label value="@load(empty log.description ? '-' : log.description)" />
                         </listcell>
                     </listitem>
                 </template>
