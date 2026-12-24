@@ -16,6 +16,10 @@ class AppTheme {
   static const Color neutralSoft = Color(0xFFEFF6F8);
   static const Color borderColor = Color(0xFFDCEBF3);
   static const Color borderStrong = Color(0xFFBBD4E2);
+  static const Color inputBorder = Color(0xFFBBD4E2);
+  static const Color dropdownShadow = Color(0x14102A3C);
+  static const Color timelineFree = Color(0xFFCDEEE0);
+  static const Color timelineUsed = warningPrimary;
   static const Color textPrimary = Color(0xFF102A3C);
   static const Color textSecondary = Color(0xFF3F5B69);
   static const Color textMuted = Color(0xFF5A7482);
@@ -37,6 +41,15 @@ class AppTheme {
 
   /// Angka selebar sama (tabular-nums) untuk KPI, tanggal, jam, dan stempel waktu.
   static const List<FontFeature> tabularNums = [FontFeature.tabularFigures()];
+
+  /// Gaya seragam untuk judul section di atas kartu pada seluruh layar.
+  static const TextStyle sectionHeaderStyle = TextStyle(
+    fontSize: 13.5,
+    fontWeight: FontWeight.w700,
+    height: 1.3,
+    letterSpacing: 0.4,
+    color: textSecondary,
+  );
 
   /// Skala tipografi nyaman di layar HP (lebih besar & tegas, proporsional):
   /// 3 bobot (400, 600, 700), line-height unitless per peran.
@@ -161,7 +174,7 @@ class AppTheme {
         margin: EdgeInsets.zero,
         surfaceTintColor: Colors.transparent,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(12),
+          borderRadius: BorderRadius.circular(14),
           side: const BorderSide(color: borderColor),
         ),
       ),
@@ -169,10 +182,10 @@ class AppTheme {
         backgroundColor: surfaceCard,
         surfaceTintColor: Colors.transparent,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(12),
+          borderRadius: BorderRadius.circular(16),
           side: const BorderSide(color: borderColor),
         ),
-        titleTextStyle: _textTheme.titleLarge,
+        titleTextStyle: _textTheme.titleMedium,
         contentTextStyle: _textTheme.bodyMedium?.copyWith(color: textSecondary),
       ),
       bottomSheetTheme: const BottomSheetThemeData(
@@ -187,29 +200,7 @@ class AppTheme {
         behavior: SnackBarBehavior.floating,
         backgroundColor: textPrimary,
         contentTextStyle: _textTheme.bodyMedium?.copyWith(color: Colors.white),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
-      ),
-      navigationBarTheme: NavigationBarThemeData(
-        height: 72,
-        backgroundColor: surfaceCard,
-        indicatorColor: brandSoft,
-        surfaceTintColor: Colors.transparent,
-        labelTextStyle: WidgetStateProperty.resolveWith((states) {
-          final selected = states.contains(WidgetState.selected);
-          return TextStyle(
-            fontSize: 13,
-            height: 1.2,
-            fontWeight: selected ? FontWeight.w700 : FontWeight.w600,
-            color: selected ? brandPrimary : textSecondary,
-          );
-        }),
-        iconTheme: WidgetStateProperty.resolveWith((states) {
-          final selected = states.contains(WidgetState.selected);
-          return IconThemeData(
-            size: 26,
-            color: selected ? brandPrimary : textSecondary,
-          );
-        }),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
       ),
       filledButtonTheme: FilledButtonThemeData(
         style: FilledButton.styleFrom(
@@ -218,7 +209,7 @@ class AppTheme {
           textStyle: _textTheme.labelLarge,
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(8),
+            borderRadius: BorderRadius.circular(10),
           ),
         ),
       ),
@@ -229,7 +220,7 @@ class AppTheme {
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
           side: const BorderSide(color: borderColor),
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(8),
+            borderRadius: BorderRadius.circular(10),
           ),
         ),
       ),
@@ -251,23 +242,23 @@ class AppTheme {
         prefixIconColor: textSecondary,
         suffixIconColor: textSecondary,
         border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(8),
-          borderSide: const BorderSide(color: borderColor),
+          borderRadius: BorderRadius.circular(10),
+          borderSide: const BorderSide(color: inputBorder),
         ),
         enabledBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(8),
-          borderSide: const BorderSide(color: borderColor),
+          borderRadius: BorderRadius.circular(10),
+          borderSide: const BorderSide(color: inputBorder),
         ),
         focusedBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(8),
+          borderRadius: BorderRadius.circular(10),
           borderSide: const BorderSide(color: brandPrimary, width: 1.5),
         ),
         errorBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(8),
+          borderRadius: BorderRadius.circular(10),
           borderSide: const BorderSide(color: dangerPrimary),
         ),
         focusedErrorBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(8),
+          borderRadius: BorderRadius.circular(10),
           borderSide: const BorderSide(color: dangerPrimary, width: 1.5),
         ),
       ),

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../core/app_theme.dart';
 import '../../core/date_time_helper.dart';
+import '../../models/booking_model.dart';
 import '../../models/room_model.dart';
 import '../../state/app_state.dart';
 import '../../widgets/app_dropdown.dart';
@@ -35,30 +36,24 @@ class _PeminjamBookingFormTabState extends State<PeminjamBookingFormTab> {
   late DateTime _date;
   late String _startHour;
   late String _startMinute;
-  int _durationHours = 1;
-  int _durationMinutes = 0;
+  int _durationMinutes = 60;
   String? _validationError;
+  List<BookingModel> _roomUsedBookings = [];
+  bool _loadingTimeline = false;
 
-  static const List<int> _durationHourOptions = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9];
-  static const List<int> _durationMinuteOptions = [
-    0,
-    5,
-    10,
-    15,
-    20,
-    25,
-    30,
-    35,
-    40,
-    45,
-    50,
-    55,
+  static const List<(int, String)> _durationPresets = [
+    (60, '1 jam'),
+    (90, '1,5 jam'),
+    (120, '2 jam'),
+    (150, '2,5 jam'),
+    (180, '3 jam'),
+    (240, '4 jam'),
   ];
 
   String get _startTime =>
       DateTimeHelper.formatHourMinute(_startHour, _startMinute);
 
-  int get _totalDurationMinutes => _durationHours * 60 + _durationMinutes;
+  int get _totalDurationMinutes => _durationMinutes;
 
   int get _computedEndTotalMinutes =>
       DateTimeHelper.toTotalMinutes(_startTime) + _totalDurationMinutes;
@@ -74,6 +69,7 @@ class _PeminjamBookingFormTabState extends State<PeminjamBookingFormTab> {
   void initState() {
     super.initState();
     _syncPreselected();
+    _loadRoomTimeline();
   }
 
   @override
@@ -83,7 +79,71 @@ class _PeminjamBookingFormTabState extends State<PeminjamBookingFormTab> {
         oldWidget.preselectedDate != widget.preselectedDate ||
         oldWidget.preselectedSession != widget.preselectedSession) {
       _syncPreselected();
+      _loadRoomTimeline();
     }
+  }
+
+  Future<void> _loadRoomTimeline({bool forceRefresh = false}) async {
+    final roomId = _roomId;
+    if (roomId == null || roomId.isEmpty) {
+      if (mounted) {
+        setState(() {
+          _roomUsedBookings = [];
+          _loadingTimeline = false;
+        });
+      }
+      return;
+    }
+    final isoDate = DateTimeHelper.toIsoDate(_date);
+    final cached = widget.appState.cachedUsedBookings(isoDate);
+    if (!forceRefresh && cached != null) {
+      if (mounted) {
+        setState(() {
+          _roomUsedBookings = _filterRoomBookings(cached, roomId);
+          _loadingTimeline = false;
+        });
+      }
+      return;
+    }
+    if (mounted) setState(() => _loadingTimeline = true);
+    final list = await widget.appState.fetchUsedBookingsForDate(
+      isoDate,
+      forceRefresh: forceRefresh,
+    );
+    if (!mounted) return;
+    if (_roomId == roomId && DateTimeHelper.toIsoDate(_date) == isoDate) {
+      setState(() {
+        _roomUsedBookings = _filterRoomBookings(list, roomId);
+        _loadingTimeline = false;
+      });
+    }
+  }
+
+  List<BookingModel> _filterRoomBookings(
+    List<BookingModel> all,
+    String roomId,
+  ) {
+    return all
+        .where(
+          (b) =>
+              b.roomId == roomId &&
+              b.status != 'DIBATALKAN' &&
+              b.status != 'DITOLAK',
+        )
+        .toList()
+      ..sort((a, b) => a.startTime.compareTo(b.startTime));
+  }
+
+  BookingModel? _findConflictingBooking(int startMin, int endMin) {
+    if (endMin <= startMin) return null;
+    for (final b in _roomUsedBookings) {
+      final bStart = DateTimeHelper.toTotalMinutes(b.startTime);
+      final bEnd = DateTimeHelper.toTotalMinutes(b.endTime);
+      if (startMin < bEnd && endMin > bStart) {
+        return b;
+      }
+    }
+    return null;
   }
 
   void _syncPreselected() {
@@ -113,8 +173,7 @@ class _PeminjamBookingFormTabState extends State<PeminjamBookingFormTab> {
       _startHour = sh;
       _startMinute = sm;
     }
-    _durationHours = 1;
-    _durationMinutes = 0;
+    _durationMinutes = 60;
 
     final units = widget.appState.units;
     final userUnit = widget.appState.currentUser?.unit.trim();
@@ -169,7 +228,7 @@ class _PeminjamBookingFormTabState extends State<PeminjamBookingFormTab> {
         return Dialog(
           clipBehavior: Clip.antiAlias,
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(18),
+            borderRadius: BorderRadius.circular(16),
             side: const BorderSide(color: AppTheme.dangerBorder),
           ),
           child: ConstrainedBox(
@@ -179,7 +238,7 @@ class _PeminjamBookingFormTabState extends State<PeminjamBookingFormTab> {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 Container(
-                  padding: const EdgeInsets.fromLTRB(20, 16, 12, 16),
+                  padding: const EdgeInsets.fromLTRB(20, 14, 12, 14),
                   decoration: const BoxDecoration(
                     color: AppTheme.dangerSoft,
                     border: Border(
@@ -274,6 +333,7 @@ class _PeminjamBookingFormTabState extends State<PeminjamBookingFormTab> {
         _date = picked;
         _validationError = null;
       });
+      _loadRoomTimeline();
     }
   }
 
@@ -296,7 +356,7 @@ class _PeminjamBookingFormTabState extends State<PeminjamBookingFormTab> {
               children: [
                 Padding(
                   padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
-                  child: Text('Pilih Ruangan', style: textTheme.titleLarge),
+                  child: Text('Pilih Ruangan', style: textTheme.titleMedium),
                 ),
                 const Divider(),
                 Flexible(
@@ -323,7 +383,7 @@ class _PeminjamBookingFormTabState extends State<PeminjamBookingFormTab> {
                           ),
                         ),
                         subtitle: Text(
-                          '${r.location} · ${r.capacity} orang',
+                          '${r.location} · ${r.capacity} org',
                           style: textTheme.bodySmall?.copyWith(
                             fontFeatures: AppTheme.tabularNums,
                           ),
@@ -351,6 +411,7 @@ class _PeminjamBookingFormTabState extends State<PeminjamBookingFormTab> {
         _roomId = chosen;
         _validationError = null;
       });
+      _loadRoomTimeline();
     }
   }
 
@@ -398,7 +459,7 @@ class _PeminjamBookingFormTabState extends State<PeminjamBookingFormTab> {
         return Dialog(
           clipBehavior: Clip.antiAlias,
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(18),
+            borderRadius: BorderRadius.circular(16),
             side: const BorderSide(color: AppTheme.brandBorder),
           ),
           child: ConstrainedBox(
@@ -408,7 +469,7 @@ class _PeminjamBookingFormTabState extends State<PeminjamBookingFormTab> {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 Container(
-                  padding: const EdgeInsets.fromLTRB(20, 16, 12, 16),
+                  padding: const EdgeInsets.fromLTRB(20, 14, 12, 14),
                   decoration: const BoxDecoration(
                     color: AppTheme.neutralSoft,
                     border: Border(
@@ -552,8 +613,13 @@ class _PeminjamBookingFormTabState extends State<PeminjamBookingFormTab> {
 
     final durationMinutes = _totalDurationMinutes;
     final endTime = _computedEndTime;
+    final startMin = DateTimeHelper.toTotalMinutes(_startTime);
+    final endMin = _computedEndTotalMinutes;
     final zeroDuration = durationMinutes <= 0;
-    final exceedsClose = !zeroDuration && _computedEndTotalMinutes > 16 * 60;
+    final exceedsClose = !zeroDuration && endMin > 16 * 60;
+    final conflictBooking = (!zeroDuration && !exceedsClose)
+        ? _findConflictingBooking(startMin, endMin)
+        : null;
     final isPast = DateTimeHelper.isPastSession(_date, _startTime);
     final selectedRoom = rooms.where((r) => r.id == _roomId).firstOrNull;
     final roomMaintenance = selectedRoom?.maintenanceMode == true;
@@ -561,13 +627,12 @@ class _PeminjamBookingFormTabState extends State<PeminjamBookingFormTab> {
         !isPast &&
         !zeroDuration &&
         !exceedsClose &&
+        conflictBooking == null &&
         !roomMaintenance;
 
     final fieldBorder = OutlineInputBorder(
       borderRadius: BorderRadius.circular(10),
-      borderSide: BorderSide(
-        color: AppTheme.borderStrong.withValues(alpha: 0.75),
-      ),
+      borderSide: const BorderSide(color: AppTheme.inputBorder),
     );
 
     return GestureDetector(
@@ -576,431 +641,741 @@ class _PeminjamBookingFormTabState extends State<PeminjamBookingFormTab> {
       child: ListView(
         controller: _scrollCtrl,
         keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-        padding: const EdgeInsets.fromLTRB(16, 16, 16, 28),
-      children: [
-        // 1. Kartu Ringkasan Ruangan & Tanggal
-        Card(
-          clipBehavior: Clip.antiAlias,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(14),
-            side: const BorderSide(color: AppTheme.borderColor),
-          ),
-          child: Column(
-            children: [
-              Padding(
-                padding: const EdgeInsets.fromLTRB(16, 15, 10, 15),
-                child: Row(
-                  children: [
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            selectedRoom?.name ?? 'Belum ada ruangan',
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: textTheme.titleSmall?.copyWith(
-                              fontWeight: FontWeight.w700,
-                            ),
-                          ),
-                          const SizedBox(height: 3),
-                          Text(
-                            selectedRoom != null
-                                ? '${selectedRoom.location} · ${selectedRoom.capacity} orang'
-                                : 'Ketuk Ubah untuk memilih ruangan',
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: textTheme.bodySmall?.copyWith(
-                              fontFeatures: AppTheme.tabularNums,
-                            ),
-                          ),
-                        ],
+        padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
+        children: [
+          if (_validationError != null) ...[
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+              decoration: BoxDecoration(
+                color: AppTheme.dangerSoft,
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(color: AppTheme.dangerBorder),
+              ),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Padding(
+                    padding: EdgeInsets.only(top: 1),
+                    child: Icon(
+                      Icons.error_outline_rounded,
+                      size: 20,
+                      color: AppTheme.dangerPrimary,
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Text(
+                      _validationError!,
+                      style: textTheme.bodySmall?.copyWith(
+                        color: AppTheme.dangerPrimary,
+                        fontWeight: FontWeight.w600,
                       ),
                     ),
-                    if (rooms.length > 1)
-                      TextButton(
-                        onPressed: () => _pickRoomSheet(rooms),
-                        style: TextButton.styleFrom(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 10,
-                            vertical: 8,
-                          ),
-                          minimumSize: Size.zero,
-                          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                        ),
-                        child: const Text('Ubah'),
-                      ),
-                  ],
-                ),
-              ),
-              const Divider(height: 1),
-              InkWell(
-                onTap: _pickDate,
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 16,
-                    vertical: 14,
                   ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 14),
+          ],
+
+          // ==================== 1. INFORMASI RUANGAN ====================
+          const _SectionHeader('INFORMASI RUANGAN'),
+          const SizedBox(height: 8),
+          Card(
+            clipBehavior: Clip.antiAlias,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(14),
+              side: const BorderSide(color: AppTheme.borderColor),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(15, 14, 10, 14),
                   child: Row(
                     children: [
-                      const Icon(
-                        Icons.calendar_today_outlined,
-                        size: 19,
-                        color: AppTheme.textSecondary,
-                      ),
-                      const SizedBox(width: 12),
                       Expanded(
-                        child: Text(
-                          DateTimeHelper.toFullReadableDate(_date),
-                          style: textTheme.bodyMedium?.copyWith(
-                            fontSize: 16,
-                            fontWeight: FontWeight.w500,
-                            fontFeatures: AppTheme.tabularNums,
-                          ),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              selectedRoom?.name ?? 'Belum ada ruangan',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: textTheme.titleSmall?.copyWith(
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                            const SizedBox(height: 3),
+                            Text(
+                              selectedRoom != null
+                                  ? '${selectedRoom.location} · ${selectedRoom.capacity} org'
+                                  : 'Ketuk Ubah untuk memilih ruangan',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: textTheme.bodySmall?.copyWith(
+                                fontFeatures: AppTheme.tabularNums,
+                              ),
+                            ),
+                          ],
                         ),
                       ),
-                      const Icon(
-                        Icons.chevron_right_rounded,
-                        size: 20,
-                        color: AppTheme.textMuted,
-                      ),
+                      if (rooms.length > 1)
+                        TextButton(
+                          onPressed: () => _pickRoomSheet(rooms),
+                          style: TextButton.styleFrom(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 10,
+                              vertical: 8,
+                            ),
+                            minimumSize: Size.zero,
+                            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                          ),
+                          child: const Text('Ubah'),
+                        ),
                     ],
                   ),
                 ),
-              ),
-            ],
-          ),
-        ),
-
-        if (_validationError != null) ...[
-          const SizedBox(height: 16),
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-            decoration: BoxDecoration(
-              color: AppTheme.dangerSoft,
-              borderRadius: BorderRadius.circular(12),
-              border: Border.all(color: AppTheme.dangerBorder),
-            ),
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                const Padding(
-                  padding: EdgeInsets.only(top: 1),
-                  child: Icon(
-                    Icons.error_outline_rounded,
-                    size: 20,
-                    color: AppTheme.dangerPrimary,
+                const Divider(height: 1),
+                InkWell(
+                  onTap: _pickDate,
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 15,
+                      vertical: 13,
+                    ),
+                    child: Row(
+                      children: [
+                        const Icon(
+                          Icons.calendar_today_outlined,
+                          size: 18,
+                          color: AppTheme.textSecondary,
+                        ),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: Text(
+                            DateTimeHelper.toFullReadableDate(_date),
+                            style: textTheme.bodyMedium?.copyWith(
+                              fontSize: 15.5,
+                              fontWeight: FontWeight.w500,
+                              fontFeatures: AppTheme.tabularNums,
+                            ),
+                          ),
+                        ),
+                        const Icon(
+                          Icons.chevron_right_rounded,
+                          size: 20,
+                          color: AppTheme.textMuted,
+                        ),
+                      ],
+                    ),
                   ),
                 ),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: Text(
-                    _validationError!,
-                    style: textTheme.bodySmall?.copyWith(
-                      color: AppTheme.dangerPrimary,
-                      fontWeight: FontWeight.w600,
-                    ),
+                const Divider(height: 1),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(15, 14, 15, 14),
+                  child: _AvailabilityTimelineSection(
+                    usedBookings: _roomUsedBookings,
+                    loading: _loadingTimeline,
+                    selectedStartMin: startMin,
+                    selectedEndMin: endMin,
+                    hasConflict: conflictBooking != null,
+                    showSelection: !zeroDuration && !exceedsClose,
                   ),
                 ),
               ],
             ),
           ),
-        ],
 
-        const SizedBox(height: 20),
+          const SizedBox(height: 20),
 
-        // 2. Jam Mulai (kiri: 2 dropdown Jam : Menit) & Durasi Manual (kanan: Jam & Menit) dalam 1 baris
-        Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Expanded(
+          // ==================== 2. WAKTU PEMINJAMAN ====================
+          const _SectionHeader('WAKTU PEMINJAMAN'),
+          const SizedBox(height: 8),
+          Card(
+            clipBehavior: Clip.antiAlias,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(14),
+              side: const BorderSide(color: AppTheme.borderColor),
+            ),
+            child: Padding(
+              padding: const EdgeInsets.all(14),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  const _FieldLabel('Jam Mulai', required: true),
                   Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Expanded(
-                        child: AppDropdown<String>(
-                          value: _startHour,
-                          contentPadding: const EdgeInsets.symmetric(
-                            horizontal: 10,
-                            vertical: 14,
-                          ),
-                          textStyle: textTheme.bodyMedium?.copyWith(
-                            fontFeatures: AppTheme.tabularNums,
-                          ),
-                          items: DateTimeHelper.startHourValues
-                              .map((h) => AppDropdownItem(value: h, label: h))
-                              .toList(),
-                          onChanged: (val) {
-                            if (val != null) {
-                              setState(() {
-                                _startHour = val;
-                                _validationError = null;
-                              });
-                            }
-                          },
+                        flex: 11,
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            const _FieldLabel('Jam Mulai', required: true),
+                            Row(
+                              children: [
+                                Expanded(
+                                  child: AppDropdown<String>(
+                                    value: _startHour,
+                                    contentPadding: const EdgeInsets.symmetric(
+                                      horizontal: 10,
+                                      vertical: 13,
+                                    ),
+                                    textStyle: textTheme.bodyMedium?.copyWith(
+                                      fontSize: 15,
+                                      color: AppTheme.textPrimary,
+                                      fontWeight: FontWeight.w500,
+                                      fontFeatures: AppTheme.tabularNums,
+                                    ),
+                                    items: DateTimeHelper.startHourValues
+                                        .map(
+                                          (h) => AppDropdownItem(
+                                            value: h,
+                                            label: h,
+                                          ),
+                                        )
+                                        .toList(),
+                                    onChanged: (val) {
+                                      if (val != null) {
+                                        setState(() {
+                                          _startHour = val;
+                                          _validationError = null;
+                                        });
+                                      }
+                                    },
+                                  ),
+                                ),
+                                const Padding(
+                                  padding: EdgeInsets.symmetric(horizontal: 4),
+                                  child: Text(
+                                    ':',
+                                    style: TextStyle(
+                                      fontSize: 16,
+                                      fontWeight: FontWeight.w700,
+                                      color: AppTheme.textSecondary,
+                                    ),
+                                  ),
+                                ),
+                                Expanded(
+                                  child: AppDropdown<String>(
+                                    value: _startMinute,
+                                    contentPadding: const EdgeInsets.symmetric(
+                                      horizontal: 10,
+                                      vertical: 13,
+                                    ),
+                                    textStyle: textTheme.bodyMedium?.copyWith(
+                                      fontSize: 15,
+                                      color: AppTheme.textPrimary,
+                                      fontWeight: FontWeight.w500,
+                                      fontFeatures: AppTheme.tabularNums,
+                                    ),
+                                    items: DateTimeHelper.minuteValues
+                                        .map(
+                                          (m) => AppDropdownItem(
+                                            value: m,
+                                            label: m,
+                                          ),
+                                        )
+                                        .toList(),
+                                    onChanged: (val) {
+                                      if (val != null) {
+                                        setState(() {
+                                          _startMinute = val;
+                                          _validationError = null;
+                                        });
+                                      }
+                                    },
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ],
                         ),
                       ),
-                      const Padding(
-                        padding: EdgeInsets.symmetric(horizontal: 4),
-                        child: Text(
-                          ':',
-                          style: TextStyle(
-                            fontSize: 16,
-                            fontWeight: FontWeight.w700,
-                            color: AppTheme.textSecondary,
-                          ),
-                        ),
-                      ),
+                      const SizedBox(width: 10),
                       Expanded(
-                        child: AppDropdown<String>(
-                          value: _startMinute,
-                          contentPadding: const EdgeInsets.symmetric(
-                            horizontal: 10,
-                            vertical: 14,
-                          ),
-                          textStyle: textTheme.bodyMedium?.copyWith(
-                            fontFeatures: AppTheme.tabularNums,
-                          ),
-                          items: DateTimeHelper.minuteValues
-                              .map((m) => AppDropdownItem(value: m, label: m))
-                              .toList(),
-                          onChanged: (val) {
-                            if (val != null) {
-                              setState(() {
-                                _startMinute = val;
-                                _validationError = null;
-                              });
-                            }
-                          },
+                        flex: 9,
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            const _FieldLabel('Durasi', required: true),
+                            AppDropdown<int>(
+                              value: _durationMinutes,
+                              contentPadding: const EdgeInsets.symmetric(
+                                horizontal: 12,
+                                vertical: 13,
+                              ),
+                              textStyle: textTheme.bodyMedium?.copyWith(
+                                fontSize: 15,
+                                color: AppTheme.textPrimary,
+                                fontWeight: FontWeight.w500,
+                                fontFeatures: AppTheme.tabularNums,
+                              ),
+                              items: _durationPresets
+                                  .map(
+                                    (p) => AppDropdownItem(
+                                      value: p.$1,
+                                      label: p.$2,
+                                    ),
+                                  )
+                                  .toList(),
+                              onChanged: (val) {
+                                if (val != null) {
+                                  setState(() {
+                                    _durationMinutes = val;
+                                    _validationError = null;
+                                  });
+                                }
+                              },
+                            ),
+                          ],
                         ),
                       ),
                     ],
+                  ),
+                  const SizedBox(height: 12),
+                  // Banner Ringkasan Jadwal (Jam Selesai otomatis + cek konflik real-time)
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 12,
+                      vertical: 11,
+                    ),
+                    decoration: BoxDecoration(
+                      color: canSubmitNow
+                          ? AppTheme.successSoft
+                          : (conflictBooking != null
+                              ? AppTheme.dangerSoft
+                              : AppTheme.warningSoft),
+                      borderRadius: BorderRadius.circular(10),
+                      border: Border.all(
+                        color: canSubmitNow
+                            ? AppTheme.successBorder
+                            : (conflictBooking != null
+                                ? AppTheme.dangerBorder
+                                : AppTheme.warningBorder),
+                      ),
+                    ),
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Padding(
+                          padding: const EdgeInsets.only(top: 2),
+                          child: Icon(
+                            canSubmitNow
+                                ? Icons.check_circle_outline_rounded
+                                : (conflictBooking != null
+                                    ? Icons.event_busy_rounded
+                                    : Icons.info_outline_rounded),
+                            size: 19,
+                            color: canSubmitNow
+                                ? AppTheme.successPrimary
+                                : (conflictBooking != null
+                                    ? AppTheme.dangerPrimary
+                                    : AppTheme.warningPrimary),
+                          ),
+                        ),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                canSubmitNow
+                                    ? '$_startTime–$endTime WIB (${DateTimeHelper.formatDurationMinutes(durationMinutes)})'
+                                    : (conflictBooking != null
+                                        ? '$_startTime–$endTime WIB'
+                                        : (zeroDuration
+                                            ? 'Durasi belum dipilih'
+                                            : (exceedsClose
+                                                ? '$_startTime–$endTime WIB'
+                                                : (isPast
+                                                    ? 'Jam mulai $_startTime sudah terlewat'
+                                                    : 'Ruangan dalam pemeliharaan')))),
+                                style: textTheme.bodyMedium?.copyWith(
+                                  fontWeight: FontWeight.w700,
+                                  color: canSubmitNow
+                                      ? AppTheme.successPrimary
+                                      : (conflictBooking != null
+                                          ? AppTheme.dangerPrimary
+                                          : AppTheme.warningPrimary),
+                                  fontFeatures: AppTheme.tabularNums,
+                                ),
+                              ),
+                              const SizedBox(height: 2),
+                              Text(
+                                canSubmitNow
+                                    ? 'Waktu peminjaman tersedia'
+                                    : (conflictBooking != null
+                                        ? 'Ruangan sudah digunakan pada ${conflictBooking.startTime}–${conflictBooking.endTime} WIB'
+                                        : (zeroDuration
+                                            ? 'Pilih durasi minimal 5 menit untuk melihat jam selesai.'
+                                            : (exceedsClose
+                                                ? 'Melebihi batas jam operasional 16:00 WIB.'
+                                                : (isPast
+                                                    ? 'Pilih jam mulai yang belum terlewat.'
+                                                    : 'Pilih ruangan lain yang tersedia.')))),
+                                style: textTheme.bodySmall?.copyWith(
+                                  color: canSubmitNow
+                                      ? AppTheme.successPrimary
+                                      : (conflictBooking != null
+                                          ? AppTheme.dangerPrimary
+                                          : AppTheme.warningPrimary),
+                                  fontFeatures: AppTheme.tabularNums,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
                 ],
               ),
             ),
-            const SizedBox(width: 12),
-            Expanded(
+          ),
+
+          const SizedBox(height: 20),
+
+          // ==================== 3. DETAIL KEGIATAN ====================
+          const _SectionHeader('DETAIL KEGIATAN'),
+          const SizedBox(height: 8),
+          Card(
+            clipBehavior: Clip.antiAlias,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(14),
+              side: const BorderSide(color: AppTheme.borderColor),
+            ),
+            child: Padding(
+              padding: const EdgeInsets.all(15),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  const _FieldLabel('Durasi', required: true),
-                  Row(
-                    children: [
-                      Expanded(
-                        child: AppDropdown<int>(
-                          value: _durationHours,
-                          contentPadding: const EdgeInsets.symmetric(
-                            horizontal: 10,
-                            vertical: 14,
-                          ),
-                          textStyle: textTheme.bodyMedium?.copyWith(
-                            fontFeatures: AppTheme.tabularNums,
-                          ),
-                          items: _durationHourOptions
-                              .map(
-                                (h) => AppDropdownItem(value: h, label: '${h}j'),
-                              )
-                              .toList(),
-                          onChanged: (val) {
-                            if (val != null) {
-                              setState(() {
-                                _durationHours = val;
-                                _validationError = null;
-                              });
-                            }
-                          },
+                  const _FieldLabel('Unit', required: true),
+                  AppDropdown<String>(
+                    value: _selectedUnit,
+                    hintText: units.isEmpty
+                        ? 'Belum ada data unit'
+                        : 'Pilih unit…',
+                    enabled: units.isNotEmpty,
+                    contentPadding: const EdgeInsets.symmetric(
+                      horizontal: 14,
+                      vertical: 14,
+                    ),
+                    items: units
+                        .map((u) => AppDropdownItem(value: u, label: u))
+                        .toList(),
+                    onChanged: (val) => setState(() {
+                      _selectedUnit = val;
+                      _validationError = null;
+                    }),
+                  ),
+                  const SizedBox(height: 16),
+                  const _FieldLabel('Nama Kegiatan', required: true),
+                  TextField(
+                    controller: _titleCtrl,
+                    textInputAction: TextInputAction.next,
+                    onTapOutside: (_) =>
+                        FocusManager.instance.primaryFocus?.unfocus(),
+                    onChanged: (_) {
+                      if (_validationError != null) {
+                        setState(() => _validationError = null);
+                      }
+                    },
+                    decoration: InputDecoration(
+                      hintText: 'Contoh: Rapat Koordinasi Unit',
+                      border: fieldBorder,
+                      enabledBorder: fieldBorder,
+                      focusedBorder: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(10),
+                        borderSide: const BorderSide(
+                          color: AppTheme.brandPrimary,
+                          width: 1.5,
                         ),
                       ),
-                      const SizedBox(width: 6),
-                      Expanded(
-                        child: AppDropdown<int>(
-                          value: _durationMinutes,
-                          contentPadding: const EdgeInsets.symmetric(
-                            horizontal: 10,
-                            vertical: 14,
-                          ),
-                          textStyle: textTheme.bodyMedium?.copyWith(
-                            fontFeatures: AppTheme.tabularNums,
-                          ),
-                          items: _durationMinuteOptions
-                              .map(
-                                (m) => AppDropdownItem(value: m, label: '${m}m'),
-                              )
-                              .toList(),
-                          onChanged: (val) {
-                            if (val != null) {
-                              setState(() {
-                                _durationMinutes = val;
-                                _validationError = null;
-                              });
-                            }
-                          },
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+                  const _FieldLabel('Keterangan', optional: true),
+                  TextField(
+                    controller: _noteCtrl,
+                    minLines: 3,
+                    maxLines: 5,
+                    onTapOutside: (_) =>
+                        FocusManager.instance.primaryFocus?.unfocus(),
+                    onChanged: (_) {
+                      if (_validationError != null) {
+                        setState(() => _validationError = null);
+                      }
+                    },
+                    decoration: InputDecoration(
+                      hintText: 'Tulis keterangan tambahan',
+                      alignLabelWithHint: true,
+                      border: fieldBorder,
+                      enabledBorder: fieldBorder,
+                      focusedBorder: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(10),
+                        borderSide: const BorderSide(
+                          color: AppTheme.brandPrimary,
+                          width: 1.5,
                         ),
                       ),
-                    ],
+                    ),
                   ),
                 ],
+              ),
+            ),
+          ),
+
+          const SizedBox(height: 20),
+
+          // Tombol Submit
+          FilledButton(
+            onPressed:
+                (widget.appState.submitting || !canSubmitNow) ? null : _submit,
+            style: FilledButton.styleFrom(
+              minimumSize: const Size.fromHeight(52),
+              padding: const EdgeInsets.symmetric(vertical: 14),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(10),
+              ),
+            ),
+            child: widget.appState.submitting
+                ? const SizedBox(
+                    width: 18,
+                    height: 18,
+                    child: CircularProgressIndicator(
+                      strokeWidth: 2,
+                      color: Colors.white,
+                    ),
+                  )
+                : const Text('Jadwalkan Peminjaman'),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _SectionHeader extends StatelessWidget {
+  final String title;
+
+  const _SectionHeader(this.title);
+
+  @override
+  Widget build(BuildContext context) {
+    return Text(title, style: AppTheme.sectionHeaderStyle);
+  }
+}
+
+class _AvailabilityTimelineSection extends StatelessWidget {
+  final List<BookingModel> usedBookings;
+  final bool loading;
+  final int selectedStartMin;
+  final int selectedEndMin;
+  final bool hasConflict;
+  final bool showSelection;
+
+  const _AvailabilityTimelineSection({
+    required this.usedBookings,
+    required this.loading,
+    required this.selectedStartMin,
+    required this.selectedEndMin,
+    required this.hasConflict,
+    required this.showSelection,
+  });
+
+  static const int _dayStartMin = 7 * 60; // 07:00
+  static const int _dayEndMin = 16 * 60; // 16:00
+  static const int _totalMin = _dayEndMin - _dayStartMin; // 540 menit
+  static const Color _availableTrackColor = AppTheme.timelineFree;
+  static const Color _usedBarColor = AppTheme.timelineUsed;
+
+  @override
+  Widget build(BuildContext context) {
+    final textTheme = Theme.of(context).textTheme;
+    final selectionColor =
+        hasConflict ? AppTheme.dangerPrimary : AppTheme.brandPrimary;
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Row(
+          children: [
+            Expanded(
+              child: Text(
+                'Ketersediaan ruangan',
+                style: textTheme.titleSmall?.copyWith(
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            ),
+            if (loading)
+              const SizedBox(
+                width: 14,
+                height: 14,
+                child: CircularProgressIndicator(strokeWidth: 2),
+              ),
+          ],
+        ),
+        const SizedBox(height: 10),
+        LayoutBuilder(
+          builder: (context, constraints) {
+            final fullWidth = constraints.maxWidth;
+            final clampedSelStart =
+                selectedStartMin.clamp(_dayStartMin, _dayEndMin);
+            final clampedSelEnd =
+                selectedEndMin.clamp(_dayStartMin, _dayEndMin);
+            final hasValidSelection =
+                showSelection && clampedSelEnd > clampedSelStart;
+            final selLeft =
+                ((clampedSelStart - _dayStartMin) / _totalMin) * fullWidth;
+            final selWidth = hasValidSelection
+                ? (((clampedSelEnd - clampedSelStart) / _totalMin) * fullWidth)
+                    .clamp(8.0, fullWidth - selLeft)
+                : 0.0;
+
+            return SizedBox(
+              height: 16,
+              width: fullWidth,
+              child: Stack(
+                alignment: Alignment.centerLeft,
+                children: [
+                  // Track hijau lembut = tersedia 07:00–16:00
+                  Container(
+                    height: 10,
+                    width: fullWidth,
+                    decoration: BoxDecoration(
+                      color: _availableTrackColor,
+                      borderRadius: BorderRadius.circular(999),
+                    ),
+                  ),
+                  // Balok Terpakai
+                  for (final b in usedBookings) ...[
+                    Builder(
+                      builder: (_) {
+                        final rawStart =
+                            DateTimeHelper.toTotalMinutes(b.startTime);
+                        final rawEnd = DateTimeHelper.toTotalMinutes(b.endTime);
+                        final cStart = rawStart.clamp(_dayStartMin, _dayEndMin);
+                        final cEnd = rawEnd.clamp(_dayStartMin, _dayEndMin);
+                        if (cEnd <= cStart) return const SizedBox.shrink();
+                        final left =
+                            ((cStart - _dayStartMin) / _totalMin) * fullWidth;
+                        final width =
+                            (((cEnd - cStart) / _totalMin) * fullWidth)
+                                .clamp(6.0, fullWidth - left);
+                        return Positioned(
+                          left: left,
+                          width: width,
+                          height: 10,
+                          child: Container(
+                            decoration: BoxDecoration(
+                              color: _usedBarColor,
+                              borderRadius: BorderRadius.circular(999),
+                            ),
+                          ),
+                        );
+                      },
+                    ),
+                  ],
+                  // Balok Pilihan Anda (sedikit lebih tinggi agar menonjol)
+                  if (hasValidSelection)
+                    Positioned(
+                      left: selLeft,
+                      width: selWidth,
+                      height: 14,
+                      child: Container(
+                        decoration: BoxDecoration(
+                          color: selectionColor,
+                          borderRadius: BorderRadius.circular(5),
+                          border: Border.all(color: Colors.white, width: 1),
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+            );
+          },
+        ),
+        const SizedBox(height: 5),
+        const Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            Text(
+              '07:00',
+              style: TextStyle(
+                fontSize: 12,
+                color: AppTheme.textMuted,
+                fontFeatures: AppTheme.tabularNums,
+              ),
+            ),
+            Text(
+              '12:00',
+              style: TextStyle(
+                fontSize: 12,
+                color: AppTheme.textMuted,
+                fontFeatures: AppTheme.tabularNums,
+              ),
+            ),
+            Text(
+              '16:00',
+              style: TextStyle(
+                fontSize: 12,
+                color: AppTheme.textMuted,
+                fontFeatures: AppTheme.tabularNums,
               ),
             ),
           ],
         ),
-
-        const SizedBox(height: 14),
-
-        // 3. Banner Ringkasan Jadwal (Jam Selesai otomatis)
-        Container(
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
-          decoration: BoxDecoration(
-            color: canSubmitNow ? AppTheme.successSoft : AppTheme.warningSoft,
-            borderRadius: BorderRadius.circular(10),
-            border: Border.all(
-              color: canSubmitNow
-                  ? AppTheme.successBorder
-                  : AppTheme.warningBorder,
+        const SizedBox(height: 8),
+        Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            const _TimelineLegendItem(
+              color: _availableTrackColor,
+              label: 'Tersedia',
             ),
-          ),
-          child: Row(
-            children: [
-              Icon(
-                canSubmitNow
-                    ? Icons.check_circle_outline_rounded
-                    : Icons.info_outline_rounded,
-                size: 20,
-                color: canSubmitNow
-                    ? AppTheme.successPrimary
-                    : AppTheme.warningPrimary,
-              ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: Text(
-                  canSubmitNow
-                      ? '$_startTime–$endTime WIB (${DateTimeHelper.formatDurationMinutes(durationMinutes)})'
-                      : (zeroDuration
-                          ? 'Isi durasi minimal 1 menit untuk melihat jam selesai.'
-                          : (exceedsClose
-                              ? 'Jam selesai ($endTime WIB) melebihi batas operasional 16:00 WIB.'
-                              : (isPast
-                                  ? 'Jam mulai $_startTime sudah terlewat. Pilih jam berikutnya.'
-                                  : 'Ruangan sedang dalam pemeliharaan.'))),
-                  style: textTheme.bodySmall?.copyWith(
-                    fontWeight: FontWeight.w600,
-                    color: canSubmitNow
-                        ? AppTheme.successPrimary
-                        : AppTheme.warningPrimary,
-                    fontFeatures: AppTheme.tabularNums,
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ),
-
-        const SizedBox(height: 20),
-
-        // 4. Unit
-        const _FieldLabel('Unit', required: true),
-        AppDropdown<String>(
-          value: _selectedUnit,
-          hintText: units.isEmpty
-              ? 'Belum ada data unit'
-              : 'Pilih unit…',
-          enabled: units.isNotEmpty,
-          contentPadding: const EdgeInsets.symmetric(
-            horizontal: 14,
-            vertical: 14,
-          ),
-          items: units.map((u) => AppDropdownItem(value: u, label: u)).toList(),
-          onChanged: (val) => setState(() {
-            _selectedUnit = val;
-            _validationError = null;
-          }),
-        ),
-
-        const SizedBox(height: 20),
-
-        // 5. Nama Kegiatan
-        const _FieldLabel('Nama Kegiatan', required: true),
-        TextField(
-          controller: _titleCtrl,
-          textInputAction: TextInputAction.next,
-          onTapOutside: (_) => FocusManager.instance.primaryFocus?.unfocus(),
-          onChanged: (_) {
-            if (_validationError != null) {
-              setState(() => _validationError = null);
-            }
-          },
-          decoration: InputDecoration(
-            hintText: 'Contoh: Rapat Koordinasi Unit',
-            border: fieldBorder,
-            enabledBorder: fieldBorder,
-            focusedBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(10),
-              borderSide: const BorderSide(
-                color: AppTheme.brandPrimary,
-                width: 1.5,
-              ),
+            const _TimelineLegendItem(
+              color: _usedBarColor,
+              label: 'Terpakai',
             ),
-          ),
-        ),
-
-        const SizedBox(height: 20),
-
-        // 6. Keterangan
-        const _FieldLabel('Keterangan', optional: true),
-        TextField(
-          controller: _noteCtrl,
-          minLines: 3,
-          maxLines: 5,
-          onTapOutside: (_) => FocusManager.instance.primaryFocus?.unfocus(),
-          onChanged: (_) {
-            if (_validationError != null) {
-              setState(() => _validationError = null);
-            }
-          },
-          decoration: InputDecoration(
-            hintText: 'Tulis keterangan tambahan',
-            alignLabelWithHint: true,
-            border: fieldBorder,
-            enabledBorder: fieldBorder,
-            focusedBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(10),
-              borderSide: const BorderSide(
-                color: AppTheme.brandPrimary,
-                width: 1.5,
-              ),
+            _TimelineLegendItem(
+              color: selectionColor,
+              label: 'Pilihan Anda',
             ),
-          ),
-        ),
-
-        const SizedBox(height: 24),
-
-        // 7. Tombol Submit
-        FilledButton(
-          onPressed:
-              (widget.appState.submitting || !canSubmitNow) ? null : _submit,
-          style: FilledButton.styleFrom(
-            padding: const EdgeInsets.symmetric(vertical: 15),
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(10),
-            ),
-          ),
-          child: widget.appState.submitting
-              ? const SizedBox(
-                  width: 18,
-                  height: 18,
-                  child: CircularProgressIndicator(
-                    strokeWidth: 2,
-                    color: Colors.white,
-                  ),
-                )
-              : const Text('Jadwalkan Peminjaman'),
+          ],
         ),
       ],
-      ),
+    );
+  }
+}
+
+class _TimelineLegendItem extends StatelessWidget {
+  final Color color;
+  final String label;
+
+  const _TimelineLegendItem({required this.color, required this.label});
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Container(
+          width: 9,
+          height: 9,
+          decoration: BoxDecoration(color: color, shape: BoxShape.circle),
+        ),
+        const SizedBox(width: 6),
+        Text(
+          label,
+          style: const TextStyle(
+            fontSize: 12.5,
+            color: AppTheme.textSecondary,
+            fontWeight: FontWeight.w500,
+          ),
+        ),
+      ],
     );
   }
 }
@@ -1049,7 +1424,12 @@ class _FieldLabel extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final baseStyle = Theme.of(context).textTheme.titleSmall;
+    const baseStyle = TextStyle(
+      fontSize: 14.5,
+      fontWeight: FontWeight.w600,
+      height: 1.35,
+      color: AppTheme.textPrimary,
+    );
     return Padding(
       padding: const EdgeInsets.only(bottom: 8),
       child: RichText(
