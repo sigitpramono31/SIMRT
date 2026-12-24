@@ -33,9 +33,42 @@ class _PeminjamBookingFormTabState extends State<PeminjamBookingFormTab> {
   String? _roomId;
   String? _selectedUnit;
   late DateTime _date;
-  late String _startTime;
+  late String _startHour;
+  late String _startMinute;
   int _durationHours = 1;
+  int _durationMinutes = 0;
   String? _validationError;
+
+  static const List<int> _durationHourOptions = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9];
+  static const List<int> _durationMinuteOptions = [
+    0,
+    5,
+    10,
+    15,
+    20,
+    25,
+    30,
+    35,
+    40,
+    45,
+    50,
+    55,
+  ];
+
+  String get _startTime =>
+      DateTimeHelper.formatHourMinute(_startHour, _startMinute);
+
+  int get _totalDurationMinutes => _durationHours * 60 + _durationMinutes;
+
+  int get _computedEndTotalMinutes =>
+      DateTimeHelper.toTotalMinutes(_startTime) + _totalDurationMinutes;
+
+  String get _computedEndTime {
+    final total = _computedEndTotalMinutes.clamp(0, 23 * 60 + 59);
+    final h = (total ~/ 60).toString().padLeft(2, '0');
+    final m = (total % 60).toString().padLeft(2, '0');
+    return '$h:$m';
+  }
 
   @override
   void initState() {
@@ -63,15 +96,25 @@ class _PeminjamBookingFormTabState extends State<PeminjamBookingFormTab> {
     }
 
     _date = widget.preselectedDate ?? DateTime.now().add(const Duration(days: 1));
-    final initialSession = (widget.preselectedSession != null &&
-            DateTimeHelper.sessionOptions.contains(widget.preselectedSession))
-        ? widget.preselectedSession!
-        : DateTimeHelper.defaultSessionForDate(_date);
-    final (start, _) = DateTimeHelper.splitSession(initialSession);
-    _startTime = DateTimeHelper.startHourOptions.contains(start)
-        ? start
-        : DateTimeHelper.startHourOptions.first;
+    if (widget.preselectedSession != null &&
+        widget.preselectedSession!.contains(' - ')) {
+      final (start, _) = DateTimeHelper.splitSession(
+        widget.preselectedSession!,
+      );
+      final sp = start.split(':');
+      _startHour = sp.length == 2 && DateTimeHelper.startHourValues.contains(sp[0])
+          ? sp[0]
+          : '09';
+      _startMinute = sp.length == 2 && DateTimeHelper.minuteValues.contains(sp[1])
+          ? sp[1]
+          : '00';
+    } else {
+      final (sh, sm, _, _) = DateTimeHelper.defaultTimeRangeForDate(_date);
+      _startHour = sh;
+      _startMinute = sm;
+    }
     _durationHours = 1;
+    _durationMinutes = 0;
 
     final units = widget.appState.units;
     final userUnit = widget.appState.currentUser?.unit.trim();
@@ -333,7 +376,18 @@ class _PeminjamBookingFormTabState extends State<PeminjamBookingFormTab> {
       return;
     }
 
-    final endTime = DateTimeHelper.addHours(_startTime, _durationHours);
+    if (_totalDurationMinutes <= 0) {
+      _setErrorAndScrollTop('Isi durasi peminjaman minimal 1 menit.');
+      return;
+    }
+    if (_computedEndTotalMinutes > 16 * 60) {
+      _setErrorAndScrollTop(
+        'Jam selesai ($_computedEndTime WIB) melebihi batas operasional 16:00 WIB.',
+      );
+      return;
+    }
+
+    final endTime = _computedEndTime;
     final selectedRoom = widget.appState.bookableRooms
         .where((r) => r.id == _roomId)
         .firstOrNull;
@@ -496,15 +550,18 @@ class _PeminjamBookingFormTabState extends State<PeminjamBookingFormTab> {
       _selectedUnit = null;
     }
 
-    final maxDuration = DateTimeHelper.maxDurationHours(_startTime);
-    if (_durationHours > maxDuration) {
-      _durationHours = maxDuration;
-    }
-    final endTime = DateTimeHelper.addHours(_startTime, _durationHours);
+    final durationMinutes = _totalDurationMinutes;
+    final endTime = _computedEndTime;
+    final zeroDuration = durationMinutes <= 0;
+    final exceedsClose = !zeroDuration && _computedEndTotalMinutes > 16 * 60;
     final isPast = DateTimeHelper.isPastSession(_date, _startTime);
     final selectedRoom = rooms.where((r) => r.id == _roomId).firstOrNull;
     final roomMaintenance = selectedRoom?.maintenanceMode == true;
-    final canSubmitNow = _roomId != null && !isPast && !roomMaintenance;
+    final canSubmitNow = _roomId != null &&
+        !isPast &&
+        !zeroDuration &&
+        !exceedsClose &&
+        !roomMaintenance;
 
     final fieldBorder = OutlineInputBorder(
       borderRadius: BorderRadius.circular(10),
@@ -513,9 +570,13 @@ class _PeminjamBookingFormTabState extends State<PeminjamBookingFormTab> {
       ),
     );
 
-    return ListView(
-      controller: _scrollCtrl,
-      padding: const EdgeInsets.fromLTRB(16, 16, 16, 28),
+    return GestureDetector(
+      behavior: HitTestBehavior.translucent,
+      onTap: () => FocusManager.instance.primaryFocus?.unfocus(),
+      child: ListView(
+        controller: _scrollCtrl,
+        keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+        padding: const EdgeInsets.fromLTRB(16, 16, 16, 28),
       children: [
         // 1. Kartu Ringkasan Ruangan & Tanggal
         Card(
@@ -648,7 +709,7 @@ class _PeminjamBookingFormTabState extends State<PeminjamBookingFormTab> {
 
         const SizedBox(height: 20),
 
-        // 2. Jam Mulai & Durasi
+        // 2. Jam Mulai (kiri: 2 dropdown Jam : Menit) & Durasi Manual (kanan: Jam & Menit) dalam 1 baris
         Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -657,30 +718,66 @@ class _PeminjamBookingFormTabState extends State<PeminjamBookingFormTab> {
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   const _FieldLabel('Jam Mulai', required: true),
-                  AppDropdown<String>(
-                    value: _startTime,
-                    contentPadding: const EdgeInsets.symmetric(
-                      horizontal: 14,
-                      vertical: 14,
-                    ),
-                    textStyle: textTheme.bodyMedium?.copyWith(
-                      fontFeatures: AppTheme.tabularNums,
-                    ),
-                    items: DateTimeHelper.startHourOptions
-                        .map((h) => AppDropdownItem(value: h, label: h))
-                        .toList(),
-                    onChanged: (val) {
-                      if (val != null) {
-                        setState(() {
-                          _startTime = val;
-                          final maxD = DateTimeHelper.maxDurationHours(val);
-                          if (_durationHours > maxD) {
-                            _durationHours = maxD;
-                          }
-                          _validationError = null;
-                        });
-                      }
-                    },
+                  Row(
+                    children: [
+                      Expanded(
+                        child: AppDropdown<String>(
+                          value: _startHour,
+                          contentPadding: const EdgeInsets.symmetric(
+                            horizontal: 10,
+                            vertical: 14,
+                          ),
+                          textStyle: textTheme.bodyMedium?.copyWith(
+                            fontFeatures: AppTheme.tabularNums,
+                          ),
+                          items: DateTimeHelper.startHourValues
+                              .map((h) => AppDropdownItem(value: h, label: h))
+                              .toList(),
+                          onChanged: (val) {
+                            if (val != null) {
+                              setState(() {
+                                _startHour = val;
+                                _validationError = null;
+                              });
+                            }
+                          },
+                        ),
+                      ),
+                      const Padding(
+                        padding: EdgeInsets.symmetric(horizontal: 4),
+                        child: Text(
+                          ':',
+                          style: TextStyle(
+                            fontSize: 16,
+                            fontWeight: FontWeight.w700,
+                            color: AppTheme.textSecondary,
+                          ),
+                        ),
+                      ),
+                      Expanded(
+                        child: AppDropdown<String>(
+                          value: _startMinute,
+                          contentPadding: const EdgeInsets.symmetric(
+                            horizontal: 10,
+                            vertical: 14,
+                          ),
+                          textStyle: textTheme.bodyMedium?.copyWith(
+                            fontFeatures: AppTheme.tabularNums,
+                          ),
+                          items: DateTimeHelper.minuteValues
+                              .map((m) => AppDropdownItem(value: m, label: m))
+                              .toList(),
+                          onChanged: (val) {
+                            if (val != null) {
+                              setState(() {
+                                _startMinute = val;
+                                _validationError = null;
+                              });
+                            }
+                          },
+                        ),
+                      ),
+                    ],
                   ),
                 ],
               ),
@@ -691,26 +788,60 @@ class _PeminjamBookingFormTabState extends State<PeminjamBookingFormTab> {
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   const _FieldLabel('Durasi', required: true),
-                  AppDropdown<int>(
-                    value: _durationHours,
-                    contentPadding: const EdgeInsets.symmetric(
-                      horizontal: 14,
-                      vertical: 14,
-                    ),
-                    textStyle: textTheme.bodyMedium?.copyWith(
-                      fontFeatures: AppTheme.tabularNums,
-                    ),
-                    items: List.generate(maxDuration, (i) => i + 1)
-                        .map((h) => AppDropdownItem(value: h, label: '$h Jam'))
-                        .toList(),
-                    onChanged: (val) {
-                      if (val != null) {
-                        setState(() {
-                          _durationHours = val;
-                          _validationError = null;
-                        });
-                      }
-                    },
+                  Row(
+                    children: [
+                      Expanded(
+                        child: AppDropdown<int>(
+                          value: _durationHours,
+                          contentPadding: const EdgeInsets.symmetric(
+                            horizontal: 10,
+                            vertical: 14,
+                          ),
+                          textStyle: textTheme.bodyMedium?.copyWith(
+                            fontFeatures: AppTheme.tabularNums,
+                          ),
+                          items: _durationHourOptions
+                              .map(
+                                (h) => AppDropdownItem(value: h, label: '${h}j'),
+                              )
+                              .toList(),
+                          onChanged: (val) {
+                            if (val != null) {
+                              setState(() {
+                                _durationHours = val;
+                                _validationError = null;
+                              });
+                            }
+                          },
+                        ),
+                      ),
+                      const SizedBox(width: 6),
+                      Expanded(
+                        child: AppDropdown<int>(
+                          value: _durationMinutes,
+                          contentPadding: const EdgeInsets.symmetric(
+                            horizontal: 10,
+                            vertical: 14,
+                          ),
+                          textStyle: textTheme.bodyMedium?.copyWith(
+                            fontFeatures: AppTheme.tabularNums,
+                          ),
+                          items: _durationMinuteOptions
+                              .map(
+                                (m) => AppDropdownItem(value: m, label: '${m}m'),
+                              )
+                              .toList(),
+                          onChanged: (val) {
+                            if (val != null) {
+                              setState(() {
+                                _durationMinutes = val;
+                                _validationError = null;
+                              });
+                            }
+                          },
+                        ),
+                      ),
+                    ],
                   ),
                 ],
               ),
@@ -720,7 +851,7 @@ class _PeminjamBookingFormTabState extends State<PeminjamBookingFormTab> {
 
         const SizedBox(height: 14),
 
-        // 3. Banner Ringkasan Jadwal
+        // 3. Banner Ringkasan Jadwal (Jam Selesai otomatis)
         Container(
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
           decoration: BoxDecoration(
@@ -747,10 +878,14 @@ class _PeminjamBookingFormTabState extends State<PeminjamBookingFormTab> {
               Expanded(
                 child: Text(
                   canSubmitNow
-                      ? '$_startTime–$endTime WIB ($_durationHours jam)'
-                      : (isPast
-                          ? 'Jam mulai $_startTime sudah terlewat. Pilih jam berikutnya.'
-                          : 'Ruangan sedang dalam pemeliharaan.'),
+                      ? '$_startTime–$endTime WIB (${DateTimeHelper.formatDurationMinutes(durationMinutes)})'
+                      : (zeroDuration
+                          ? 'Isi durasi minimal 1 menit untuk melihat jam selesai.'
+                          : (exceedsClose
+                              ? 'Jam selesai ($endTime WIB) melebihi batas operasional 16:00 WIB.'
+                              : (isPast
+                                  ? 'Jam mulai $_startTime sudah terlewat. Pilih jam berikutnya.'
+                                  : 'Ruangan sedang dalam pemeliharaan.'))),
                   style: textTheme.bodySmall?.copyWith(
                     fontWeight: FontWeight.w600,
                     color: canSubmitNow
@@ -791,6 +926,8 @@ class _PeminjamBookingFormTabState extends State<PeminjamBookingFormTab> {
         const _FieldLabel('Nama Kegiatan', required: true),
         TextField(
           controller: _titleCtrl,
+          textInputAction: TextInputAction.next,
+          onTapOutside: (_) => FocusManager.instance.primaryFocus?.unfocus(),
           onChanged: (_) {
             if (_validationError != null) {
               setState(() => _validationError = null);
@@ -812,19 +949,20 @@ class _PeminjamBookingFormTabState extends State<PeminjamBookingFormTab> {
 
         const SizedBox(height: 20),
 
-        // 6. Keterangan / Keperluan
-        const _FieldLabel('Keterangan / Keperluan', optional: true),
+        // 6. Keterangan
+        const _FieldLabel('Keterangan', optional: true),
         TextField(
           controller: _noteCtrl,
           minLines: 3,
           maxLines: 5,
+          onTapOutside: (_) => FocusManager.instance.primaryFocus?.unfocus(),
           onChanged: (_) {
             if (_validationError != null) {
               setState(() => _validationError = null);
             }
           },
           decoration: InputDecoration(
-            hintText: 'Jelaskan keperluan peminjaman',
+            hintText: 'Tulis keterangan tambahan',
             alignLabelWithHint: true,
             border: fieldBorder,
             enabledBorder: fieldBorder,
@@ -862,6 +1000,7 @@ class _PeminjamBookingFormTabState extends State<PeminjamBookingFormTab> {
               : const Text('Jadwalkan Peminjaman'),
         ),
       ],
+      ),
     );
   }
 }

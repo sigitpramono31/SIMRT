@@ -8,8 +8,8 @@ class AppConfig {
     if (kIsWeb) {
       return 'http://localhost:8080/SIMRT/api';
     }
-    // 10.0.2.2 mengarah ke localhost komputer host dari Android Emulator
-    return 'http://10.0.2.2:8080/SIMRT/api';
+    // Alamat default server SIMRT di jaringan lokal
+    return 'http://192.168.225.204:8080/SIMRT/api';
   }
 
   static String normalizeBaseUrl(String raw) {

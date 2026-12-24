@@ -296,7 +296,38 @@ class AppState extends ChangeNotifier {
     );
   }
 
-  /// Mengambil seluruh jadwal terpakai seharian untuk 1 tanggal (tab Terpakai).
+  /// Mengambil seluruh jadwal terpakai semua tanggal & semua ruangan (tab Terpakai).
+  List<BookingModel>? cachedAllUsedBookings() => _usedBookingsCache['ALL'];
+
+  Future<List<BookingModel>> fetchAllUsedBookings({
+    bool forceRefresh = false,
+  }) async {
+    if (!forceRefresh && _usedBookingsCache.containsKey('ALL')) {
+      return _usedBookingsCache['ALL']!;
+    }
+    try {
+      final fetched = await api.fetchBookings(scope: 'used', date: 'ALL');
+      _usedBookingsCache['ALL'] = fetched;
+      return fetched;
+    } catch (_) {
+      final fallback = bookings
+          .where(
+            (b) => b.status != 'DIBATALKAN' && b.status != 'DITOLAK',
+          )
+          .toList()
+        ..sort((a, b) {
+          final cmpDate = b.date.compareTo(a.date);
+          if (cmpDate != 0) return cmpDate;
+          final cmpTime = a.startTime.compareTo(b.startTime);
+          return cmpTime != 0
+              ? cmpTime
+              : a.roomName.toLowerCase().compareTo(b.roomName.toLowerCase());
+        });
+      return fallback;
+    }
+  }
+
+  /// Mengambil seluruh jadwal terpakai seharian untuk 1 tanggal.
   List<BookingModel>? cachedUsedBookings(String isoDate) =>
       _usedBookingsCache[isoDate];
 
