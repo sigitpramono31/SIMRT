@@ -114,6 +114,21 @@ public class ApiServlet extends HttpServlet {
             write(response, HttpServletResponse.SC_OK, true, "OK", store.getAllUnits());
             return;
         }
+        if ("GET".equals(method) && "/users/directory".equals(path)) {
+            requireDatabase();
+            List<Map<String, Object>> directory = new ArrayList<>();
+            for (UserItem u : store.getAllUsers()) {
+                if (!u.isActive()) continue;
+                Map<String, Object> item = new LinkedHashMap<>();
+                item.put("id", u.getNip());
+                item.put("nip", u.getNip());
+                item.put("name", u.getFullName());
+                item.put("unit", u.getUnit() == null ? "" : u.getUnit());
+                directory.add(item);
+            }
+            write(response, HttpServletResponse.SC_OK, true, "OK", directory);
+            return;
+        }
         if ("GET".equals(method) && "/rooms".equals(path)) {
             getRooms(request, response);
             return;

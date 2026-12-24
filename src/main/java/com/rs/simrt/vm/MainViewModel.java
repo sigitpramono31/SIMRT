@@ -26,6 +26,7 @@ import java.util.Comparator;
 import java.util.Date;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -130,6 +131,15 @@ public class MainViewModel implements Serializable {
     private transient List<BookingLogItem> bookingLogs = new ArrayList<>();
     private boolean bookingLogsLoading;
     private String bookingLogsLoadError;
+
+    // Pop-up Buat Undangan Rapat (Peminjam)
+    private boolean invitationModalOpen = false;
+    private BookingItem invitationBooking;
+    private String invitationTemplate = "resmi";
+    private String invitationSignerTitle = "";
+    private String invitationSignerName = "";
+    private String invitationSearchQuery = "";
+    private Set<String> selectedInvitationNips = new LinkedHashSet<>();
 
     @Init
     public void init() {
@@ -2525,5 +2535,242 @@ public class MainViewModel implements Serializable {
     public boolean isBookingHistoryModalOpen() { return bookingHistoryModalOpen; }
     public BookingItem getSelectedHistoryBooking() { return selectedHistoryBooking; }
     public List<BookingHistoryItem> getSelectedBookingHistory() { return selectedBookingHistory; }
+
+    // ==================== FITUR BUAT UNDANGAN (PEMINJAM) ====================
+
+    @Command
+    @NotifyChange({
+        "invitationModalOpen", "invitationBooking", "invitationTemplate",
+        "invitationSignerTitle", "invitationSignerName", "invitationSearchQuery",
+        "filteredInvitationUsers", "selectedInvitationUsers", "selectedInvitationCount"
+    })
+    public void openInvitationModal(@BindingParam("booking") BookingItem booking) {
+        if (booking == null) return;
+        this.invitationBooking = booking;
+        this.invitationTemplate = "resmi";
+        this.invitationSignerTitle = booking.getBorrowerName() != null ? booking.getBorrowerName().trim() : "";
+        this.invitationSignerName = currentUserName != null ? currentUserName : "";
+        this.invitationSearchQuery = "";
+        this.selectedInvitationNips = new LinkedHashSet<>();
+        this.invitationModalOpen = true;
+    }
+
+    @Command
+    @NotifyChange({"invitationModalOpen"})
+    public void closeInvitationModal() {
+        this.invitationModalOpen = false;
+    }
+
+    @Command
+    @NotifyChange({"filteredInvitationUsers", "selectedInvitationUsers", "selectedInvitationCount"})
+    public void toggleInvitationStaff(@BindingParam("nip") String nip) {
+        if (nip == null || nip.trim().isEmpty()) return;
+        if (selectedInvitationNips.contains(nip)) {
+            selectedInvitationNips.remove(nip);
+        } else {
+            selectedInvitationNips.add(nip);
+        }
+    }
+
+    @Command
+    @NotifyChange({"filteredInvitationUsers"})
+    public void filterInvitationStaff() {
+        // memicu refresh daftar petugas berdasarkan invitationSearchQuery
+    }
+
+    public boolean isInvitationStaffSelected(String nip) {
+        return nip != null && selectedInvitationNips.contains(nip);
+    }
+
+    public List<UserItem> getFilteredInvitationUsers() {
+        List<UserItem> all = SimrtRoomStore.getInstance().getAllUsers();
+        String q = invitationSearchQuery == null ? "" : invitationSearchQuery.trim().toLowerCase();
+        List<UserItem> result = new ArrayList<>();
+        for (UserItem u : all) {
+            if (!u.isActive()) continue;
+            if (!q.isEmpty()) {
+                String name = u.getFullName() == null ? "" : u.getFullName().toLowerCase();
+                String unit = u.getUnit() == null ? "" : u.getUnit().toLowerCase();
+                if (!name.contains(q) && !unit.contains(q)) continue;
+            }
+            result.add(u);
+        }
+        return result;
+    }
+
+    public List<UserItem> getSelectedInvitationUsers() {
+        if (selectedInvitationNips.isEmpty()) return Collections.emptyList();
+        Map<String, UserItem> byNip = new HashMap<>();
+        for (UserItem u : SimrtRoomStore.getInstance().getAllUsers()) {
+            byNip.put(u.getNip(), u);
+        }
+        List<UserItem> selected = new ArrayList<>();
+        for (String nip : selectedInvitationNips) {
+            UserItem u = byNip.get(nip);
+            if (u != null) selected.add(u);
+        }
+        return selected;
+    }
+
+    public int getSelectedInvitationCount() {
+        return selectedInvitationNips.size();
+    }
+
+    @Command
+    public void printInvitation() {
+        if (invitationBooking == null) return;
+        List<UserItem> recipients = getSelectedInvitationUsers();
+        if (recipients.isEmpty()) {
+            Clients.showNotification("Pilih minimal 1 nama petugas terlebih dahulu.", "warning", null, "top_center", 2600);
+            return;
+        }
+
+        String dayName = resolveIndonesianDay(invitationBooking.getDate());
+        String dateLong = resolveIndonesianDateLong(invitationBooking.getDate());
+        String todayLong = resolveIndonesianDateLong(LocalDate.now(APP_ZONE).toString());
+        String startDot = invitationBooking.getStartTime() == null ? "" : invitationBooking.getStartTime().replace(':', '.');
+        String endDot = invitationBooking.getEndTime() == null ? "" : invitationBooking.getEndTime().replace(':', '.');
+        String timeText = "Pukul " + startDot + " - " + endDot + " WIB";
+
+        String placeText = invitationBooking.getRoomName() == null ? "" : invitationBooking.getRoomName();
+        for (RoomItem r : SimrtRoomStore.getInstance().getAllRooms()) {
+            if (r.getId().equals(invitationBooking.getRoomId()) && r.getFloor() != null && !r.getFloor().trim().isEmpty()) {
+                placeText = placeText + " " + r.getFloor().trim();
+                break;
+            }
+        }
+
+        boolean isResmi = !"singkat".equalsIgnoreCase(invitationTemplate);
+        String signerTitle = invitationSignerTitle == null ? "" : invitationSignerTitle.trim();
+        String signerName = (invitationSignerName == null || invitationSignerName.trim().isEmpty())
+            ? "Penyelenggara" : invitationSignerName.trim();
+        String agenda = invitationBooking.getTitle() == null ? "" : invitationBooking.getTitle().trim();
+        String note = invitationBooking.getNote() == null ? "" : invitationBooking.getNote().trim();
+
+        StringBuilder recHtml = new StringBuilder();
+        for (int i = 0; i < recipients.size(); i++) {
+            recHtml.append("<div class='rec-row'><span class='rec-no'>")
+                .append(i + 1).append(".</span><span class='rec-name'>")
+                .append(escapeHtmlInv(recipients.get(i).getFullName()))
+                .append("</span></div>");
+        }
+
+        StringBuilder html = new StringBuilder();
+        html.append("<!DOCTYPE html><html><head><meta charset='UTF-8'><title>Undangan - ")
+            .append(escapeHtmlInv(agenda))
+            .append("</title><style>")
+            .append("@page{size:A4;margin:14mm 16mm;}")
+            .append("body{font-family:'Times New Roman',Times,serif;color:#000;margin:0;background:#eef3f7;}")
+            .append(".toolbar{position:sticky;top:0;background:#1682ab;color:#fff;padding:10px 18px;display:flex;justify-content:space-between;align-items:center;font-family:Arial,sans-serif;}")
+            .append(".toolbar button{background:#fff;color:#102a3c;border:none;border-radius:8px;padding:8px 14px;font-weight:700;cursor:pointer;margin-left:8px;}")
+            .append(".sheet{width:210mm;min-height:297mm;margin:16px auto;background:#fff;padding:16mm 18mm;box-sizing:border-box;box-shadow:0 6px 24px rgba(16,42,60,.12);}")
+            .append(".kop{display:flex;align-items:center;gap:14px;}")
+            .append(".kop img{width:62px;height:62px;object-fit:contain;}")
+            .append(".kop-title{font-family:Arial,sans-serif;font-size:18px;font-weight:700;margin:0;}")
+            .append(".kop-sub{font-family:Arial,sans-serif;font-size:11px;margin:3px 0 0;}")
+            .append(".line-thick{height:3px;background:#000;margin-top:8px;}")
+            .append(".line-thin{height:1px;background:#000;margin-top:2px;margin-bottom:22px;}")
+            .append(".cols{display:flex;gap:28px;align-items:flex-start;}")
+            .append(".col-left{flex:0 0 38%;font-size:13.5px;line-height:1.5;}")
+            .append(".col-right{flex:1;font-size:14.5px;line-height:1.65;}")
+            .append(".rec-row{display:flex;gap:6px;margin-bottom:4px;}")
+            .append(".rec-no{min-width:22px;}")
+            .append(".und-title{font-size:17px;font-weight:700;font-style:italic;text-decoration:underline;margin:0 0 18px;}")
+            .append(".salam{font-style:italic;margin:0 0 14px;}")
+            .append(".detail-table{border-collapse:collapse;margin:14px 0 18px;width:100%;}")
+            .append(".detail-table td{vertical-align:top;padding:3px 0;font-size:14.5px;}")
+            .append(".detail-table td.lbl{width:76px;}")
+            .append(".detail-table td.sep{width:16px;}")
+            .append(".sign{margin-top:34px;}")
+            .append(".sign-space{height:64px;}")
+            .append("@media print{body{background:#fff;}.toolbar{display:none;}.sheet{margin:0;width:auto;min-height:auto;padding:0;box-shadow:none;}}")
+            .append("</style></head><body>")
+            .append("<div class='toolbar'><strong>Pratinjau Surat Undangan — RSU PKU Muhammadiyah Bantul</strong>")
+            .append("<div><button onclick='window.print()'>Cetak / Simpan PDF</button><button onclick='window.close()'>Tutup</button></div></div>")
+            .append("<div class='sheet'>")
+            .append("<div class='kop'><img src='assets/images/logo_pku_bantul.jpg' alt='Logo PKU'/><div>")
+            .append("<p class='kop-title'>RSU PKU MUHAMMADIYAH BANTUL</p>")
+            .append("<p class='kop-sub'>Jl. Jend. Sudirman 124 Bantul Yogyakarta 55711 Telp: 367 437 Fax: 368586</p>")
+            .append("</div></div><div class='line-thick'></div><div class='line-thin'></div>")
+            .append("<div class='cols'><div class='col-left'>")
+            .append("<div>Kepada yth</div><div>Bapak/Ibu/Saudara</div><div style='margin:10px 0;'>")
+            .append(recHtml)
+            .append("</div><div>di PKU Bantul</div></div>")
+            .append("<div class='col-right'><p class='und-title'>UNDANGAN</p>");
+        if (isResmi) {
+            html.append("<p class='salam'>Assalaamu'alaikum wr. wb</p>");
+        }
+        html.append("<p style='text-align:justify;margin:0;'>")
+            .append(isResmi
+                ? "Mengharap kehadiran Bapak/Ibu/Saudara pada pertemuan yang Insya Allah akan kami selenggarakan pada :"
+                : "Dengan hormat, kami mengharap kehadiran Bapak/Ibu/Saudara pada kegiatan koordinasi yang akan dilaksanakan pada :")
+            .append("</p><table class='detail-table'>")
+            .append("<tr><td class='lbl'>Hari</td><td class='sep'>:</td><td>").append(escapeHtmlInv(dayName)).append("</td></tr>")
+            .append("<tr><td class='lbl'>Tanggal</td><td class='sep'>:</td><td>").append(escapeHtmlInv(dateLong)).append("</td></tr>")
+            .append("<tr><td class='lbl'>Waktu</td><td class='sep'>:</td><td>").append(escapeHtmlInv(timeText)).append("</td></tr>")
+            .append("<tr><td class='lbl'>Tempat</td><td class='sep'>:</td><td>").append(escapeHtmlInv(placeText)).append("</td></tr>")
+            .append("<tr><td class='lbl'>Agenda</td><td class='sep'>:</td><td>").append(escapeHtmlInv(agenda)).append("</td></tr>");
+        if (!note.isEmpty()) {
+            html.append("<tr><td class='lbl'>Catatan</td><td class='sep'>:</td><td>").append(escapeHtmlInv(note)).append("</td></tr>");
+        }
+        html.append("</table><p style='text-align:justify;margin:0 0 10px;'>Atas perhatian dan kehadiran Bpk/Ibu/Sdr kami ucapkan terima kasih.</p>");
+        if (isResmi) {
+            html.append("<p class='salam'>Wassalaamu'alaikum wr. wb.</p>");
+        }
+        html.append("<div class='sign'><div>Bantul, ").append(escapeHtmlInv(todayLong)).append("</div>");
+        if (!signerTitle.isEmpty()) {
+            html.append("<div>").append(escapeHtmlInv(signerTitle)).append("</div>");
+        }
+        html.append("<div class='sign-space'></div><div><strong>").append(escapeHtmlInv(signerName)).append("</strong></div></div>")
+            .append("</div></div></div></body></html>");
+
+        String js = "(function(){var w=window.open('','_blank','width=900,height=780');"
+            + "if(!w){alert('Izinkan pop-up browser untuk membuka pratinjau surat undangan.');return;}"
+            + "w.document.open();w.document.write('" + escapeJsInv(html.toString()) + "');w.document.close();})();";
+        Clients.evalJavaScript(js);
+    }
+
+    private String resolveIndonesianDay(String isoDate) {
+        try {
+            LocalDate d = LocalDate.parse(isoDate);
+            String[] days = {"Senin", "Selasa", "Rabu", "Kamis", "Jumat", "Sabtu", "Minggu"};
+            return days[d.getDayOfWeek().getValue() - 1];
+        } catch (Exception e) {
+            return "-";
+        }
+    }
+
+    private String resolveIndonesianDateLong(String isoDate) {
+        try {
+            LocalDate d = LocalDate.parse(isoDate);
+            String[] months = {"Januari", "Februari", "Maret", "April", "Mei", "Juni",
+                "Juli", "Agustus", "September", "Oktober", "November", "Desember"};
+            return d.getDayOfMonth() + " " + months[d.getMonthValue() - 1] + " " + d.getYear();
+        } catch (Exception e) {
+            return isoDate == null ? "" : isoDate;
+        }
+    }
+
+    private String escapeHtmlInv(String s) {
+        if (s == null) return "";
+        return s.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
+            .replace("\"", "&quot;").replace("'", "&#39;");
+    }
+
+    private String escapeJsInv(String s) {
+        if (s == null) return "";
+        return s.replace("\\", "\\\\").replace("'", "\\'").replace("\n", "\\n").replace("\r", "");
+    }
+
+    public boolean isInvitationModalOpen() { return invitationModalOpen; }
+    public BookingItem getInvitationBooking() { return invitationBooking; }
+    public String getInvitationTemplate() { return invitationTemplate; }
+    public void setInvitationTemplate(String invitationTemplate) { this.invitationTemplate = invitationTemplate; }
+    public String getInvitationSignerTitle() { return invitationSignerTitle; }
+    public void setInvitationSignerTitle(String invitationSignerTitle) { this.invitationSignerTitle = invitationSignerTitle; }
+    public String getInvitationSignerName() { return invitationSignerName; }
+    public void setInvitationSignerName(String invitationSignerName) { this.invitationSignerName = invitationSignerName; }
+    public String getInvitationSearchQuery() { return invitationSearchQuery; }
+    public void setInvitationSearchQuery(String invitationSearchQuery) { this.invitationSearchQuery = invitationSearchQuery; }
 
 }
