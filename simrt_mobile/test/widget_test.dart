@@ -74,8 +74,9 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    // Halaman awal langsung Ruangan dengan header Halo + 2 tab Tersedia/Terpakai + grup gedung
-    expect(find.text('Halo, Staf Peminjam'), findsOneWidget);
+    // Halaman awal langsung Ruangan dengan header SIMRT (tanpa sapaan) + 2 tab Tersedia/Terpakai + grup gedung
+    expect(find.text('SIMRT'), findsOneWidget);
+    expect(find.text('Halo, Staf Peminjam'), findsNothing);
     expect(find.text('Tersedia'), findsOneWidget);
     expect(find.text('Terpakai'), findsOneWidget);
     expect(find.text('Siti Bariyah'), findsOneWidget);
@@ -119,7 +120,7 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    expect(find.text('Unit', findRichText: true), findsOneWidget);
+    expect(find.text('Unit *', findRichText: true), findsOneWidget);
     expect(find.text('Unit Pelayanan'), findsOneWidget);
 
     // Uji buka dropdown Unit dan pilih opsi lain

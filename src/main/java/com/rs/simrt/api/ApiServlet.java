@@ -288,7 +288,7 @@ public class ApiServlet extends HttpServlet {
         JsonObject body = readJson(request);
         String roomId = requiredString(body, "roomId", 80);
         String title = requiredString(body, "title", 200);
-        String note = requiredString(body, "note", 2000);
+        String note = optionalString(body, "note", "", 2000);
         String dateValue = requiredString(body, "date", 10);
         String startValue = requiredString(body, "startTime", 5);
         String endValue = requiredString(body, "endTime", 5);
@@ -319,7 +319,7 @@ public class ApiServlet extends HttpServlet {
         }
         if (store.hasApprovedRoomConflict(roomId, date.toString(), TIME_FORMAT.format(start),
                 TIME_FORMAT.format(end), null)) {
-            throw new ApiException(HttpServletResponse.SC_CONFLICT, "Jadwal ruangan berbenturan dengan peminjaman lain.");
+            throw new ApiException(HttpServletResponse.SC_CONFLICT, "Ruangan sudah digunakan pada jam yang dipilih.");
         }
 
         String bookingId = "BK-" + UUID.randomUUID().toString().substring(0, 12).toUpperCase(Locale.ROOT);
