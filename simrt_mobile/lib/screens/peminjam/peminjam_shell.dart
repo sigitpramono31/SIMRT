@@ -144,13 +144,13 @@ class _PeminjamShellState extends State<PeminjamShell> {
                         const _GuideStep(
                           number: '2',
                           text:
-                              'Ketuk ruangan untuk melihat daftar sesi jam kosong (07:00–16:00 WIB).',
+                              'Ruangan tanpa peminjam tersedia 07:00–16:00 WIB. Ketuk ruangan untuk melihat jadwal terpakai atau langsung meminjam.',
                         ),
                         const SizedBox(height: 8),
                         const _GuideStep(
                           number: '3',
                           text:
-                              'Pilih slot kosong, lengkapi durasi, Unit, dan Nama Kegiatan, lalu konfirmasi peminjaman.',
+                              'Pilih jam & menit mulai, isi durasi (jam & menit), lengkapi Unit dan Nama Kegiatan, lalu konfirmasi peminjaman.',
                         ),
                         const SizedBox(height: 8),
                         const _GuideStep(
@@ -333,108 +333,104 @@ class _PeminjamShellState extends State<PeminjamShell> {
                     constraints: const BoxConstraints(
                       maxWidth: AppTheme.maxContentWidth,
                     ),
-                    child: SizedBox(
-                      height: 60,
-                      child: Padding(
-                        padding: const EdgeInsets.symmetric(horizontal: 16),
-                        child: Row(
-                          children: [
-                            // Logo S + SIMRT (tanpa sapaan di kiri atas)
-                            Container(
-                              width: 36,
-                              height: 36,
-                              decoration: BoxDecoration(
-                                color: Colors.white,
-                                borderRadius: BorderRadius.circular(11),
-                                boxShadow: const [
-                                  BoxShadow(
-                                    color: Color(0x24102A3C),
-                                    blurRadius: 6,
-                                    offset: Offset(0, 2),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 16,
+                        vertical: 10,
+                      ),
+                      child: Row(
+                        children: [
+                          // Judul SIMRT beserta kepanjangannya
+                          const Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Text(
+                                  'SIMRT',
+                                  style: TextStyle(
+                                    fontSize: 18,
+                                    fontWeight: FontWeight.w800,
+                                    color: Colors.white,
+                                    letterSpacing: 0.4,
+                                    height: 1.1,
                                   ),
-                                ],
-                              ),
-                              alignment: Alignment.center,
-                              child: const Text(
-                                'S',
-                                style: TextStyle(
-                                  fontSize: 17,
-                                  fontWeight: FontWeight.w800,
-                                  color: AppTheme.brandPrimary,
                                 ),
-                              ),
+                                SizedBox(height: 2),
+                                Text(
+                                  'Sistem Informasi Manajemen Ruangan Terpadu',
+                                  maxLines: 2,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: TextStyle(
+                                    fontSize: 11.5,
+                                    fontWeight: FontWeight.w500,
+                                    color: Color(0xE6FFFFFF),
+                                    height: 1.15,
+                                  ),
+                                ),
+                              ],
                             ),
-                            const SizedBox(width: 10),
-                            const Text(
-                              'SIMRT',
-                              style: TextStyle(
-                                fontSize: 18,
-                                fontWeight: FontWeight.w800,
+                          ),
+                          const SizedBox(width: 6),
+                          IconButton(
+                            tooltip: 'Notifikasi',
+                            onPressed: () => showNotificationSheet(
+                              context,
+                              widget.appState,
+                            ),
+                            icon: Badge(
+                              isLabelVisible: unread > 0,
+                              label: Text('$unread'),
+                              child: const Icon(
+                                Icons.notifications_outlined,
                                 color: Colors.white,
-                                letterSpacing: 0.3,
                               ),
                             ),
-                            const Spacer(),
-                            IconButton(
-                              tooltip: 'Notifikasi',
-                              onPressed: () => showNotificationSheet(
-                                context,
-                                widget.appState,
-                              ),
-                              icon: Badge(
-                                isLabelVisible: unread > 0,
-                                label: Text('$unread'),
-                                child: const Icon(
-                                  Icons.notifications_outlined,
-                                  color: Colors.white,
-                                ),
-                              ),
-                            ),
-                            const SizedBox(width: 4),
-                            Tooltip(
-                              message: 'Menu Akun',
-                              child: Material(
-                                color: Colors.white.withValues(alpha: 0.18),
+                          ),
+                          const SizedBox(width: 4),
+                          Tooltip(
+                            message: 'Menu Akun',
+                            child: Material(
+                              color: Colors.white.withValues(alpha: 0.18),
+                              borderRadius: BorderRadius.circular(999),
+                              child: InkWell(
+                                onTap: _showProfileSheet,
                                 borderRadius: BorderRadius.circular(999),
-                                child: InkWell(
-                                  onTap: _showProfileSheet,
-                                  borderRadius: BorderRadius.circular(999),
-                                  child: Padding(
-                                    padding: const EdgeInsets.fromLTRB(
-                                      4,
-                                      4,
-                                      8,
-                                      4,
-                                    ),
-                                    child: Row(
-                                      mainAxisSize: MainAxisSize.min,
-                                      children: [
-                                        CircleAvatar(
-                                          radius: 16,
-                                          backgroundColor: Colors.white,
-                                          child: Text(
-                                            _initialsFor(user?.fullName ?? 'P'),
-                                            style: const TextStyle(
-                                              fontSize: 13,
-                                              fontWeight: FontWeight.w800,
-                                              color: AppTheme.brandPrimary,
-                                            ),
+                                child: Padding(
+                                  padding: const EdgeInsets.fromLTRB(
+                                    4,
+                                    4,
+                                    8,
+                                    4,
+                                  ),
+                                  child: Row(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      CircleAvatar(
+                                        radius: 16,
+                                        backgroundColor: Colors.white,
+                                        child: Text(
+                                          _initialsFor(user?.fullName ?? 'P'),
+                                          style: const TextStyle(
+                                            fontSize: 13,
+                                            fontWeight: FontWeight.w800,
+                                            color: AppTheme.brandPrimary,
                                           ),
                                         ),
-                                        const SizedBox(width: 4),
-                                        const Icon(
-                                          Icons.keyboard_arrow_down_rounded,
-                                          size: 18,
-                                          color: Colors.white,
-                                        ),
-                                      ],
-                                    ),
+                                      ),
+                                      const SizedBox(width: 4),
+                                      const Icon(
+                                        Icons.keyboard_arrow_down_rounded,
+                                        size: 18,
+                                        color: Colors.white,
+                                      ),
+                                    ],
                                   ),
                                 ),
                               ),
                             ),
-                          ],
-                        ),
+                          ),
+                        ],
                       ),
                     ),
                   ),

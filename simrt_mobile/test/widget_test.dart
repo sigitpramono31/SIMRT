@@ -74,8 +74,12 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    // Halaman awal langsung Ruangan dengan header SIMRT (tanpa sapaan) + 2 tab Tersedia/Terpakai + grup gedung
+    // Halaman awal langsung Ruangan dengan header SIMRT + kepanjangan (tanpa sapaan) + 2 tab Tersedia/Terpakai + grup gedung
     expect(find.text('SIMRT'), findsOneWidget);
+    expect(
+      find.text('Sistem Informasi Manajemen Ruangan Terpadu'),
+      findsOneWidget,
+    );
     expect(find.text('Halo, Staf Peminjam'), findsNothing);
     expect(find.text('Tersedia'), findsOneWidget);
     expect(find.text('Terpakai'), findsOneWidget);
@@ -86,8 +90,9 @@ void main() {
       scrollable: find.byType(Scrollable).first,
     );
     expect(find.text('Ruangan OK'), findsOneWidget);
+    expect(find.text('Tersedia 07:00–16:00'), findsOneWidget);
 
-    // Cek sub-tab Terpakai
+    // Cek sub-tab Terpakai (default semua ruangan & semua tanggal + filter)
     await tester.scrollUntilVisible(
       find.text('Terpakai'),
       -200,
@@ -95,7 +100,9 @@ void main() {
     );
     await tester.tap(find.text('Terpakai'));
     await tester.pumpAndSettle();
-    expect(find.textContaining('Ruangan Terpakai ·'), findsOneWidget);
+    expect(find.textContaining('Ruangan Terpakai ('), findsOneWidget);
+    expect(find.text('Semua Ruangan'), findsOneWidget);
+    expect(find.text('Semua Tanggal'), findsOneWidget);
 
     // Pindah ke tab Peminjaman Saya dan pastikan booking & arsip tampil
     await tester.tap(find.text('Peminjaman'));
@@ -120,6 +127,8 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
+    expect(find.text('Jam Mulai *', findRichText: true), findsOneWidget);
+    expect(find.text('Durasi *', findRichText: true), findsOneWidget);
     expect(find.text('Unit *', findRichText: true), findsOneWidget);
     expect(find.text('Unit Pelayanan'), findsOneWidget);
 

@@ -4,6 +4,7 @@ import '../../core/date_time_helper.dart';
 import '../../models/booking_model.dart';
 import '../../models/room_model.dart';
 import '../../state/app_state.dart';
+import '../../widgets/app_dropdown.dart';
 import '../../widgets/room_session_sheet.dart';
 import '../../widgets/status_badge.dart';
 
@@ -31,10 +32,15 @@ class _PeminjamRoomsTabState extends State<PeminjamRoomsTab> {
   int _subTab = 0; // 0: Tersedia, 1: Terpakai
   late DateTime _selectedDate;
   late DateTime _stripStartDate;
-  bool _loadingCounts = false;
   bool _loadingUsed = false;
-  Map<String, int> _availableCounts = {};
+  bool _hasLoadedUsed = false;
   List<BookingModel> _usedBookings = [];
+
+  // State khusus tab Terpakai (default: semua ruangan & semua tanggal)
+  bool _loadingAllUsed = false;
+  List<BookingModel> _allUsedBookings = [];
+  String _usedFilterRoomId = 'ALL';
+  DateTime? _usedFilterDate;
 
   DateTime get _today {
     final now = DateTime.now();
@@ -46,21 +52,21 @@ class _PeminjamRoomsTabState extends State<PeminjamRoomsTab> {
     super.initState();
     final now = DateTime.now();
     final today = DateTime(now.year, now.month, now.day);
-    // Jika semua sesi hari ini sudah lewat (>= 15:00), default ke besok agar langsung siap pilih sesi
-    _selectedDate = now.hour >= 15
+    // Jika jam operasional hari ini sudah selesai (>= 16:00), default ke besok
+    _selectedDate = now.hour >= 16
         ? DateTime(now.year, now.month, now.day + 1)
         : today;
     _stripStartDate = today;
-    _loadDailyCounts();
+    _loadUsedBookings();
   }
 
   @override
   void didUpdateWidget(covariant PeminjamRoomsTab oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.refreshNonce != widget.refreshNonce) {
-      _loadDailyCounts(forceRefresh: true);
+      _loadUsedBookings(forceRefresh: true);
       if (_subTab == 1) {
-        _loadUsedBookings(forceRefresh: true);
+        _loadAllUsedBookings(forceRefresh: true);
       }
     }
   }
@@ -74,35 +80,6 @@ class _PeminjamRoomsTabState extends State<PeminjamRoomsTab> {
         ),
       );
 
-  Future<void> _loadDailyCounts({bool forceRefresh = false}) async {
-    final isoDate = DateTimeHelper.toIsoDate(_selectedDate);
-    final cached = widget.appState.cachedDailyAvailableCounts(isoDate);
-    if (!forceRefresh && cached != null) {
-      if (mounted) {
-        setState(() {
-          _availableCounts = cached;
-          _loadingCounts = false;
-        });
-      }
-      return;
-    }
-
-    if (mounted) {
-      setState(() => _loadingCounts = true);
-    }
-    final counts = await widget.appState.fetchDailyAvailableCounts(
-      isoDate,
-      forceRefresh: forceRefresh,
-    );
-    if (!mounted) return;
-    if (DateTimeHelper.toIsoDate(_selectedDate) == isoDate) {
-      setState(() {
-        _availableCounts = counts;
-        _loadingCounts = false;
-      });
-    }
-  }
-
   Future<void> _loadUsedBookings({bool forceRefresh = false}) async {
     final isoDate = DateTimeHelper.toIsoDate(_selectedDate);
     final cached = widget.appState.cachedUsedBookings(isoDate);
@@ -111,6 +88,7 @@ class _PeminjamRoomsTabState extends State<PeminjamRoomsTab> {
         setState(() {
           _usedBookings = cached;
           _loadingUsed = false;
+          _hasLoadedUsed = true;
         });
       }
       return;
@@ -128,6 +106,47 @@ class _PeminjamRoomsTabState extends State<PeminjamRoomsTab> {
       setState(() {
         _usedBookings = list;
         _loadingUsed = false;
+        _hasLoadedUsed = true;
+      });
+    }
+  }
+
+  Future<void> _loadAllUsedBookings({bool forceRefresh = false}) async {
+    final cached = widget.appState.cachedAllUsedBookings();
+    if (!forceRefresh && cached != null) {
+      if (mounted) {
+        setState(() {
+          _allUsedBookings = cached;
+          _loadingAllUsed = false;
+        });
+      }
+      return;
+    }
+
+    if (mounted) {
+      setState(() => _loadingAllUsed = true);
+    }
+    final list = await widget.appState.fetchAllUsedBookings(
+      forceRefresh: forceRefresh,
+    );
+    if (!mounted) return;
+    setState(() {
+      _allUsedBookings = list;
+      _loadingAllUsed = false;
+    });
+  }
+
+  Future<void> _pickUsedFilterDate() async {
+    final today = _today;
+    final picked = await showDatePicker(
+      context: context,
+      initialDate: _usedFilterDate ?? today,
+      firstDate: today.subtract(const Duration(days: 90)),
+      lastDate: today.add(const Duration(days: 365)),
+    );
+    if (picked != null) {
+      setState(() {
+        _usedFilterDate = DateTime(picked.year, picked.month, picked.day);
       });
     }
   }
@@ -157,12 +176,10 @@ class _PeminjamRoomsTabState extends State<PeminjamRoomsTab> {
     setState(() {
       _selectedDate = normalized;
       _stripStartDate = nextStripStart;
+      _hasLoadedUsed = false;
     });
 
-    await _loadDailyCounts();
-    if (_subTab == 1) {
-      await _loadUsedBookings();
-    }
+    await _loadUsedBookings();
   }
 
   Future<void> _pickDate() async {
@@ -187,7 +204,7 @@ class _PeminjamRoomsTabState extends State<PeminjamRoomsTab> {
     if (index == 0 && _selectedDate.isBefore(_today)) {
       await _selectDate(_today);
     } else if (index == 1) {
-      await _loadUsedBookings();
+      await _loadAllUsedBookings();
     }
   }
 
@@ -233,55 +250,27 @@ class _PeminjamRoomsTabState extends State<PeminjamRoomsTab> {
   Widget build(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
     final today = _today;
-    final selectedIsoDate = DateTimeHelper.toIsoDate(_selectedDate);
     final groupedRooms = _groupRoomsByBuilding(widget.appState.rooms);
+    final sortedAllRooms = List<RoomModel>.from(widget.appState.rooms)
+      ..sort((a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()));
+    final usedFilterIso = _usedFilterDate == null
+        ? null
+        : DateTimeHelper.toIsoDate(_usedFilterDate!);
+    final filteredUsedBookings = _allUsedBookings.where((b) {
+      if (_usedFilterRoomId != 'ALL' && b.roomId != _usedFilterRoomId) {
+        return false;
+      }
+      if (usedFilterIso != null && b.date != usedFilterIso) {
+        return false;
+      }
+      return true;
+    }).toList();
+    final hasUsedFilter =
+        _usedFilterRoomId != 'ALL' || _usedFilterDate != null;
 
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 14, 16, 24),
       children: [
-        // Baris Bulan & Tahun + ikon kalender
-        Row(
-          children: [
-            Expanded(
-              child: Text(
-                DateTimeHelper.toMonthYear(_selectedDate),
-                style: textTheme.titleLarge?.copyWith(
-                  fontFeatures: AppTheme.tabularNums,
-                ),
-              ),
-            ),
-            IconButton(
-              tooltip: 'Pilih Tanggal Lain',
-              onPressed: _pickDate,
-              visualDensity: VisualDensity.compact,
-              icon: const Icon(
-                Icons.calendar_month_outlined,
-                color: AppTheme.brandPrimary,
-                size: 24,
-              ),
-            ),
-          ],
-        ),
-        const SizedBox(height: 10),
-        // Date Strip 5 Hari
-        Row(
-          children: [
-            for (int i = 0; i < _stripDates.length; i++) ...[
-              if (i > 0) const SizedBox(width: 8),
-              Expanded(
-                child: _DateStripCard(
-                  date: _stripDates[i],
-                  isSelected:
-                      DateTimeHelper.isSameDay(_stripDates[i], _selectedDate),
-                  isToday: DateTimeHelper.isSameDay(_stripDates[i], today),
-                  disabled: _subTab == 0 && _stripDates[i].isBefore(today),
-                  onTap: () => _selectDate(_stripDates[i]),
-                ),
-              ),
-            ],
-          ],
-        ),
-        const SizedBox(height: 16),
         // Underline Sub-Tab: Tersedia | Terpakai
         Container(
           decoration: const BoxDecoration(
@@ -306,10 +295,53 @@ class _PeminjamRoomsTabState extends State<PeminjamRoomsTab> {
             ],
           ),
         ),
-        const SizedBox(height: 18),
+        const SizedBox(height: 16),
 
-        // KONTEN TAB 1: TERSEDIA (dikelompokkan per gedung urut A–Z)
+        // KONTEN TAB 1: TERSEDIA (Date strip 5 hari + dikelompokkan per gedung urut A–Z)
         if (_subTab == 0) ...[
+          // Baris Bulan & Tahun + ikon kalender
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  DateTimeHelper.toMonthYear(_selectedDate),
+                  style: textTheme.titleLarge?.copyWith(
+                    fontFeatures: AppTheme.tabularNums,
+                  ),
+                ),
+              ),
+              IconButton(
+                tooltip: 'Pilih Tanggal Lain',
+                onPressed: _pickDate,
+                visualDensity: VisualDensity.compact,
+                icon: const Icon(
+                  Icons.calendar_month_outlined,
+                  color: AppTheme.brandPrimary,
+                  size: 24,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 10),
+          // Date Strip 5 Hari
+          Row(
+            children: [
+              for (int i = 0; i < _stripDates.length; i++) ...[
+                if (i > 0) const SizedBox(width: 8),
+                Expanded(
+                  child: _DateStripCard(
+                    date: _stripDates[i],
+                    isSelected:
+                        DateTimeHelper.isSameDay(_stripDates[i], _selectedDate),
+                    isToday: DateTimeHelper.isSameDay(_stripDates[i], today),
+                    disabled: _stripDates[i].isBefore(today),
+                    onTap: () => _selectDate(_stripDates[i]),
+                  ),
+                ),
+              ],
+            ],
+          ),
+          const SizedBox(height: 18),
           if (widget.appState.loading && groupedRooms.isEmpty)
             const Padding(
               padding: EdgeInsets.all(24),
@@ -351,20 +383,125 @@ class _PeminjamRoomsTabState extends State<PeminjamRoomsTab> {
               const SizedBox(height: 20),
             ],
         ] else ...[
-          // KONTEN TAB 2: TERPAKAI SEHARIAN (lengkap dengan Unit, Kegiatan, & Jam)
-          Text(
-            'Ruangan Terpakai · ${DateTimeHelper.toReadableDate(selectedIsoDate)}',
-            style: textTheme.titleMedium?.copyWith(
-              fontFeatures: AppTheme.tabularNums,
-            ),
+          // KONTEN TAB 2: TERPAKAI (Default semua ruangan & semua tanggal + filter)
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  'Ruangan Terpakai (${filteredUsedBookings.length})',
+                  style: textTheme.titleMedium?.copyWith(
+                    fontFeatures: AppTheme.tabularNums,
+                  ),
+                ),
+              ),
+              if (hasUsedFilter)
+                TextButton(
+                  onPressed: () => setState(() {
+                    _usedFilterRoomId = 'ALL';
+                    _usedFilterDate = null;
+                  }),
+                  style: TextButton.styleFrom(
+                    visualDensity: VisualDensity.compact,
+                    padding: const EdgeInsets.symmetric(horizontal: 8),
+                  ),
+                  child: const Text('Reset Filter'),
+                ),
+            ],
           ),
-          const SizedBox(height: 12),
-          if (_loadingUsed && _usedBookings.isEmpty)
+          const SizedBox(height: 10),
+          // Filter Ruangan + Filter Tanggal
+          Row(
+            children: [
+              Expanded(
+                flex: 3,
+                child: AppDropdown<String>(
+                  value: _usedFilterRoomId,
+                  contentPadding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 12,
+                  ),
+                  textStyle: textTheme.bodySmall?.copyWith(
+                    color: AppTheme.textPrimary,
+                    fontWeight: FontWeight.w600,
+                  ),
+                  items: [
+                    const AppDropdownItem(
+                      value: 'ALL',
+                      label: 'Semua Ruangan',
+                    ),
+                    ...sortedAllRooms.map(
+                      (r) => AppDropdownItem(value: r.id, label: r.name),
+                    ),
+                  ],
+                  onChanged: (val) {
+                    if (val != null) {
+                      setState(() => _usedFilterRoomId = val);
+                    }
+                  },
+                ),
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                flex: 2,
+                child: InkWell(
+                  onTap: _pickUsedFilterDate,
+                  borderRadius: BorderRadius.circular(10),
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: 12,
+                    ),
+                    decoration: BoxDecoration(
+                      color: AppTheme.surfaceCard,
+                      borderRadius: BorderRadius.circular(10),
+                      border: Border.all(
+                        color: _usedFilterDate != null
+                            ? AppTheme.brandPrimary
+                            : AppTheme.borderStrong.withValues(alpha: 0.75),
+                      ),
+                    ),
+                    child: Row(
+                      children: [
+                        Icon(
+                          Icons.calendar_today_outlined,
+                          size: 16,
+                          color: _usedFilterDate != null
+                              ? AppTheme.brandPrimary
+                              : AppTheme.textSecondary,
+                        ),
+                        const SizedBox(width: 6),
+                        Expanded(
+                          child: Text(
+                            _usedFilterDate == null
+                                ? 'Semua Tanggal'
+                                : DateTimeHelper.toDisplayDate(
+                                    _usedFilterDate!,
+                                  ),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: textTheme.bodySmall?.copyWith(
+                              color: _usedFilterDate != null
+                                  ? AppTheme.brandPrimary
+                                  : AppTheme.textPrimary,
+                              fontWeight: FontWeight.w600,
+                              fontFeatures: AppTheme.tabularNums,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 14),
+          if (_loadingAllUsed && _allUsedBookings.isEmpty)
             const Padding(
               padding: EdgeInsets.all(24),
               child: Center(child: CircularProgressIndicator()),
             )
-          else if (_usedBookings.isEmpty)
+          else if (filteredUsedBookings.isEmpty)
             Card(
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(14),
@@ -373,7 +510,9 @@ class _PeminjamRoomsTabState extends State<PeminjamRoomsTab> {
               child: Padding(
                 padding: const EdgeInsets.all(20),
                 child: Text(
-                  'Belum ada ruangan terpakai pada tanggal ini.',
+                  hasUsedFilter
+                      ? 'Tidak ada ruangan terpakai sesuai filter.'
+                      : 'Belum ada ruangan terpakai.',
                   textAlign: TextAlign.center,
                   style: textTheme.bodySmall,
                 ),
@@ -388,9 +527,9 @@ class _PeminjamRoomsTabState extends State<PeminjamRoomsTab> {
               ),
               child: Column(
                 children: [
-                  for (int i = 0; i < _usedBookings.length; i++) ...[
+                  for (int i = 0; i < filteredUsedBookings.length; i++) ...[
                     if (i > 0) const Divider(indent: 16, endIndent: 16),
-                    _buildUsedBookingRow(_usedBookings[i], textTheme),
+                    _buildUsedBookingRow(filteredUsedBookings[i], textTheme),
                   ],
                 ],
               ),
@@ -402,8 +541,15 @@ class _PeminjamRoomsTabState extends State<PeminjamRoomsTab> {
 
   Widget _buildGroupedRoomRow(RoomModel room, TextTheme textTheme) {
     final isMaintenance = room.maintenanceMode || room.statusCode == 'RUSAK';
-    final hasCount = _availableCounts.containsKey(room.id);
-    final availCount = _availableCounts[room.id] ?? 0;
+    final roomBookings = _usedBookings
+        .where(
+          (b) =>
+              b.roomId == room.id &&
+              b.status != 'DIBATALKAN' &&
+              b.status != 'DITOLAK',
+        )
+        .toList()
+      ..sort((a, b) => a.startTime.compareTo(b.startTime));
 
     Color dotColor;
     String statusText;
@@ -412,20 +558,18 @@ class _PeminjamRoomsTabState extends State<PeminjamRoomsTab> {
       statusText = room.maintenanceReason.isNotEmpty
           ? 'Pemeliharaan: ${room.maintenanceReason}'
           : 'Dalam pemeliharaan';
-    } else if (hasCount) {
-      if (availCount > 0) {
-        dotColor = AppTheme.successPrimary;
-        statusText = '$availCount sesi tersedia';
-      } else {
-        dotColor = AppTheme.warningPrimary;
-        statusText = 'Penuh pada tanggal ini';
-      }
-    } else if (_loadingCounts) {
+    } else if (_loadingUsed && !_hasLoadedUsed) {
       dotColor = AppTheme.textMuted;
-      statusText = 'Memeriksa sesi…';
-    } else {
+      statusText = 'Memeriksa jadwal…';
+    } else if (roomBookings.isEmpty) {
       dotColor = AppTheme.successPrimary;
-      statusText = 'Ketuk untuk lihat sesi';
+      statusText = 'Tersedia 07:00–16:00';
+    } else {
+      dotColor = AppTheme.warningPrimary;
+      final ranges = roomBookings
+          .map((b) => '${b.startTime}–${b.endTime}')
+          .join(', ');
+      statusText = 'Terpakai $ranges';
     }
 
     final floorCapacity = room.floor.trim().isEmpty
@@ -472,20 +616,24 @@ class _PeminjamRoomsTabState extends State<PeminjamRoomsTab> {
                   ),
                   const SizedBox(height: 6),
                   Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Container(
-                        width: 8,
-                        height: 8,
-                        decoration: BoxDecoration(
-                          color: dotColor,
-                          shape: BoxShape.circle,
+                      Padding(
+                        padding: const EdgeInsets.only(top: 6),
+                        child: Container(
+                          width: 8,
+                          height: 8,
+                          decoration: BoxDecoration(
+                            color: dotColor,
+                            shape: BoxShape.circle,
+                          ),
                         ),
                       ),
                       const SizedBox(width: 7),
                       Expanded(
                         child: Text(
                           statusText,
-                          maxLines: 1,
+                          maxLines: 2,
                           overflow: TextOverflow.ellipsis,
                           style: TextStyle(
                             fontSize: 14.5,
@@ -524,6 +672,8 @@ class _PeminjamRoomsTabState extends State<PeminjamRoomsTab> {
         ? '-'
         : booking.borrowerName.trim();
 
+    final bookingDate = DateTimeHelper.parseIsoDate(booking.date);
+
     return InkWell(
       onTap: room == null
           ? null
@@ -531,7 +681,7 @@ class _PeminjamRoomsTabState extends State<PeminjamRoomsTab> {
                 context: context,
                 appState: widget.appState,
                 room: room,
-                initialDate: _selectedDate,
+                initialDate: bookingDate ?? _selectedDate,
                 onSelectSlot: (date, session) => widget.onQuickBook(
                   room,
                   date: date,
@@ -625,15 +775,23 @@ class _PeminjamRoomsTabState extends State<PeminjamRoomsTab> {
                     color: AppTheme.brandPrimary,
                   ),
                   const SizedBox(width: 6),
-                  Text(
-                    'Waktu Terpakai',
-                    style: textTheme.labelSmall,
+                  Expanded(
+                    child: Text(
+                      DateTimeHelper.toReadableDate(booking.date),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: textTheme.labelSmall?.copyWith(
+                        color: AppTheme.brandDark,
+                        fontWeight: FontWeight.w600,
+                        fontFeatures: AppTheme.tabularNums,
+                      ),
+                    ),
                   ),
-                  const Spacer(),
+                  const SizedBox(width: 8),
                   Text(
                     '${booking.startTime}–${booking.endTime} WIB',
                     style: textTheme.labelLarge?.copyWith(
-                      fontSize: 14.5,
+                      fontSize: 14,
                       fontFeatures: AppTheme.tabularNums,
                     ),
                   ),

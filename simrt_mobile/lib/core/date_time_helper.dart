@@ -1,6 +1,93 @@
 import 'package:flutter/material.dart';
 
 class DateTimeHelper {
+  /// Pilihan jam mulai operasional (07 - 15)
+  static const List<String> startHourValues = [
+    '07',
+    '08',
+    '09',
+    '10',
+    '11',
+    '12',
+    '13',
+    '14',
+    '15',
+  ];
+
+  /// Pilihan jam selesai operasional (07 - 16)
+  static const List<String> endHourValues = [
+    '07',
+    '08',
+    '09',
+    '10',
+    '11',
+    '12',
+    '13',
+    '14',
+    '15',
+    '16',
+  ];
+
+  /// Pilihan menit kelipatan 5 menit (00 - 55)
+  static const List<String> minuteValues = [
+    '00',
+    '05',
+    '10',
+    '15',
+    '20',
+    '25',
+    '30',
+    '35',
+    '40',
+    '45',
+    '50',
+    '55',
+  ];
+
+  static String formatHourMinute(String hour, String minute) => '$hour:$minute';
+
+  static int toTotalMinutes(String hhmm) {
+    final parsed = parseTime24(hhmm);
+    if (parsed == null) return 0;
+    return parsed.hour * 60 + parsed.minute;
+  }
+
+  static String formatDurationMinutes(int minutes) {
+    if (minutes <= 0) return '0 menit';
+    final h = minutes ~/ 60;
+    final m = minutes % 60;
+    if (h > 0 && m > 0) return '$h jam $m menit';
+    if (h > 0) return '$h jam';
+    return '$m menit';
+  }
+
+  /// Menghitung default (startHour, startMinute, endHour, endMinute) dalam 07:00-16:00
+  static (String, String, String, String) defaultTimeRangeForDate(
+    DateTime date,
+  ) {
+    final now = DateTime.now();
+    final isToday = isSameDay(date, now);
+    if (!isToday) {
+      return ('09', '00', '10', '00');
+    }
+    int startTotal = now.hour * 60 + now.minute;
+    // Bulatkan naik ke kelipatan 5 menit berikutnya
+    final rem = startTotal % 5;
+    startTotal = rem == 0 ? startTotal + 5 : startTotal + (5 - rem);
+    if (startTotal < 7 * 60) {
+      startTotal = 7 * 60;
+    }
+    if (startTotal >= 15 * 60 + 55) {
+      return ('15', '00', '16', '00');
+    }
+    final endTotal = (startTotal + 60).clamp(startTotal + 5, 16 * 60);
+    final sh = (startTotal ~/ 60).toString().padLeft(2, '0');
+    final sm = (startTotal % 60).toString().padLeft(2, '0');
+    final eh = (endTotal ~/ 60).toString().padLeft(2, '0');
+    final em = (endTotal % 60).toString().padLeft(2, '0');
+    return (sh, sm, eh, em);
+  }
+
   /// Daftar jam mulai (07:00 - 15:00) untuk peminjaman kelipatan 1 jam hingga 16:00
   static final List<String> startHourOptions = List.generate(9, (index) {
     final hour = 7 + index;

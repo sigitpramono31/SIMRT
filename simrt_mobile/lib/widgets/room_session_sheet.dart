@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../core/app_theme.dart';
 import '../core/date_time_helper.dart';
+import '../models/booking_model.dart';
 import '../models/room_model.dart';
 import '../state/app_state.dart';
 import 'status_badge.dart';
@@ -16,77 +17,81 @@ Future<void> showRoomSessionSheet({
     context: context,
     isScrollControlled: true,
     showDragHandle: true,
-    builder: (ctx) => _RoomSessionSheetBody(
+    builder: (ctx) => _RoomScheduleSheetBody(
       appState: appState,
       room: room,
       initialDate: initialDate ?? DateTime.now(),
-      onSelectSlot: onSelectSlot,
+      onBookRoom: (date) => onSelectSlot(date, ''),
     ),
   );
 }
 
-class _RoomSessionSheetBody extends StatefulWidget {
+class _RoomScheduleSheetBody extends StatefulWidget {
   final AppState appState;
   final RoomModel room;
   final DateTime initialDate;
-  final void Function(DateTime date, String session) onSelectSlot;
+  final void Function(DateTime date) onBookRoom;
 
-  const _RoomSessionSheetBody({
+  const _RoomScheduleSheetBody({
     required this.appState,
     required this.room,
     required this.initialDate,
-    required this.onSelectSlot,
+    required this.onBookRoom,
   });
 
   @override
-  State<_RoomSessionSheetBody> createState() => _RoomSessionSheetBodyState();
+  State<_RoomScheduleSheetBody> createState() => _RoomScheduleSheetBodyState();
 }
 
-class _RoomSessionSheetBodyState extends State<_RoomSessionSheetBody> {
+class _RoomScheduleSheetBodyState extends State<_RoomScheduleSheetBody> {
   late DateTime _selectedDate;
-  String _statusFilter = 'ALL'; // ALL | AVAILABLE | OCCUPIED
-  late Future<List<RoomSessionSlot>> _slotsFuture;
+  late Future<List<BookingModel>> _bookingsFuture;
+
+  DateTime get _today {
+    final now = DateTime.now();
+    return DateTime(now.year, now.month, now.day);
+  }
 
   @override
   void initState() {
     super.initState();
-    _selectedDate = widget.initialDate;
-    _reloadSlots();
+    _selectedDate = DateTime(
+      widget.initialDate.year,
+      widget.initialDate.month,
+      widget.initialDate.day,
+    );
+    _reloadBookings();
   }
 
-  void _reloadSlots() {
-    _slotsFuture = widget.appState.fetchRoomHourlySlots(
-      widget.room.id,
-      DateTimeHelper.toIsoDate(_selectedDate),
-    );
-  }
-
-  Future<void> _pickDate() async {
-    final now = DateTime.now();
-    final today = DateTime(now.year, now.month, now.day);
-    final picked = await showDatePicker(
-      context: context,
-      initialDate: _selectedDate.isBefore(today) ? today : _selectedDate,
-      firstDate: today,
-      lastDate: now.add(const Duration(days: 365)),
-    );
-    if (picked != null) {
-      setState(() {
-        _selectedDate = picked;
-        _reloadSlots();
-      });
-    }
+  void _reloadBookings({bool forceRefresh = false}) {
+    _bookingsFuture = widget.appState
+        .fetchUsedBookingsForDate(
+          DateTimeHelper.toIsoDate(_selectedDate),
+          forceRefresh: forceRefresh,
+        )
+        .then(
+          (all) => all
+              .where(
+                (b) =>
+                    b.roomId == widget.room.id &&
+                    b.status != 'DIBATALKAN' &&
+                    b.status != 'DITOLAK',
+              )
+              .toList()
+            ..sort((a, b) => a.startTime.compareTo(b.startTime)),
+        );
   }
 
   @override
   Widget build(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
+    final isPastDate = _selectedDate.isBefore(_today);
 
     return DraggableScrollableSheet(
       expand: false,
-      initialChildSize: 0.75,
+      initialChildSize: 0.68,
       minChildSize: 0.45,
-      maxChildSize: 0.92,
+      maxChildSize: 0.9,
       builder: (_, scrollController) {
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -96,7 +101,7 @@ class _RoomSessionSheetBodyState extends State<_RoomSessionSheetBody> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text('Jadwal Sesi · ${widget.room.name}', style: textTheme.titleLarge),
+                  Text(widget.room.name, style: textTheme.titleLarge),
                   const SizedBox(height: 4),
                   Text(
                     '${widget.room.location} · Kapasitas ${widget.room.capacity} org',
@@ -104,66 +109,34 @@ class _RoomSessionSheetBodyState extends State<_RoomSessionSheetBody> {
                       fontFeatures: AppTheme.tabularNums,
                     ),
                   ),
-                  const SizedBox(height: 12),
+                  const SizedBox(height: 10),
                   Row(
                     children: [
-                      Expanded(
-                        child: OutlinedButton.icon(
-                          onPressed: _pickDate,
-                          style: OutlinedButton.styleFrom(
-                            alignment: Alignment.centerLeft,
-                          ),
-                          icon: const Icon(Icons.calendar_today, size: 16),
-                          label: Text(
-                            DateTimeHelper.toReadableDate(
-                              DateTimeHelper.toIsoDate(_selectedDate),
-                            ),
-                            style: const TextStyle(
-                              fontFeatures: AppTheme.tabularNums,
-                            ),
-                          ),
-                        ),
+                      const Icon(
+                        Icons.calendar_today_outlined,
+                        size: 16,
+                        color: AppTheme.brandPrimary,
                       ),
                       const SizedBox(width: 8),
-                      TextButton(
-                        onPressed: () {
-                          setState(() {
-                            _selectedDate = DateTime.now();
-                            _reloadSlots();
-                          });
-                        },
-                        child: const Text('Hari Ini'),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 8),
-                  Wrap(
-                    spacing: 8,
-                    children: [
-                      _FilterPill(
-                        label: 'Semua',
-                        selected: _statusFilter == 'ALL',
-                        onTap: () => setState(() => _statusFilter = 'ALL'),
-                      ),
-                      _FilterPill(
-                        label: 'Tersedia',
-                        selected: _statusFilter == 'AVAILABLE',
-                        onTap: () => setState(() => _statusFilter = 'AVAILABLE'),
-                      ),
-                      _FilterPill(
-                        label: 'Terisi',
-                        selected: _statusFilter == 'OCCUPIED',
-                        onTap: () => setState(() => _statusFilter = 'OCCUPIED'),
+                      Expanded(
+                        child: Text(
+                          DateTimeHelper.toFullReadableDate(_selectedDate),
+                          style: textTheme.bodyMedium?.copyWith(
+                            fontWeight: FontWeight.w600,
+                            color: AppTheme.textPrimary,
+                            fontFeatures: AppTheme.tabularNums,
+                          ),
+                        ),
                       ),
                     ],
                   ),
                 ],
               ),
             ),
-            const Divider(),
+            const Divider(height: 1),
             Expanded(
-              child: FutureBuilder<List<RoomSessionSlot>>(
-                future: _slotsFuture,
+              child: FutureBuilder<List<BookingModel>>(
+                future: _bookingsFuture,
                 builder: (context, snapshot) {
                   if (snapshot.connectionState == ConnectionState.waiting) {
                     return const Center(child: CircularProgressIndicator());
@@ -184,7 +157,9 @@ class _RoomSessionSheetBodyState extends State<_RoomSessionSheetBody> {
                             ),
                             const SizedBox(height: 8),
                             TextButton(
-                              onPressed: () => setState(_reloadSlots),
+                              onPressed: () => setState(
+                                () => _reloadBookings(forceRefresh: true),
+                              ),
                               child: const Text('Coba Lagi'),
                             ),
                           ],
@@ -193,27 +168,54 @@ class _RoomSessionSheetBodyState extends State<_RoomSessionSheetBody> {
                     );
                   }
 
-                  final rawSlots = snapshot.data ?? const [];
-                  final filtered = rawSlots.where((s) {
-                    final past = DateTimeHelper.isPastSession(
-                      _selectedDate,
-                      s.startTime,
-                    );
-                    if (_statusFilter == 'AVAILABLE') {
-                      return s.isAvailable && !past;
-                    }
-                    if (_statusFilter == 'OCCUPIED') {
-                      return !s.isAvailable;
-                    }
-                    return true;
-                  }).toList();
-
-                  if (filtered.isEmpty) {
-                    return Center(
-                      child: Text(
-                        'Tidak ada sesi yang sesuai filter.',
-                        style: textTheme.bodySmall,
-                      ),
+                  final used = snapshot.data ?? const [];
+                  if (used.isEmpty) {
+                    return ListView(
+                      controller: scrollController,
+                      padding: const EdgeInsets.all(16),
+                      children: [
+                        Container(
+                          padding: const EdgeInsets.all(16),
+                          decoration: BoxDecoration(
+                            color: AppTheme.successSoft,
+                            borderRadius: BorderRadius.circular(14),
+                            border: Border.all(color: AppTheme.successBorder),
+                          ),
+                          child: Row(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              const Icon(
+                                Icons.check_circle_outline_rounded,
+                                color: AppTheme.successPrimary,
+                                size: 22,
+                              ),
+                              const SizedBox(width: 12),
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      'Tersedia 07:00–16:00 WIB',
+                                      style: textTheme.titleSmall?.copyWith(
+                                        color: AppTheme.successPrimary,
+                                        fontWeight: FontWeight.w700,
+                                        fontFeatures: AppTheme.tabularNums,
+                                      ),
+                                    ),
+                                    const SizedBox(height: 4),
+                                    Text(
+                                      'Belum ada peminjam pada tanggal ini. Anda bebas memilih jam dan menit mulai maupun selesai.',
+                                      style: textTheme.bodySmall?.copyWith(
+                                        color: AppTheme.textPrimary,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
                     );
                   }
 
@@ -221,17 +223,30 @@ class _RoomSessionSheetBodyState extends State<_RoomSessionSheetBody> {
                     controller: scrollController,
                     padding: const EdgeInsets.all(16),
                     children: [
+                      Text(
+                        'Jadwal Terpakai (${used.length})',
+                        style: textTheme.titleSmall?.copyWith(
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        'Jam di luar daftar berikut masih tersedia dalam jam operasional 07:00–16:00 WIB.',
+                        style: textTheme.bodySmall,
+                      ),
+                      const SizedBox(height: 12),
                       Card(
                         clipBehavior: Clip.antiAlias,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(14),
+                          side: const BorderSide(color: AppTheme.borderColor),
+                        ),
                         child: Column(
                           children: [
-                            for (int i = 0; i < filtered.length; i++) ...[
-                              if (i > 0) const Divider(indent: 64),
-                              _buildSlotRow(
-                                context,
-                                filtered[i],
-                                textTheme,
-                              ),
+                            for (int i = 0; i < used.length; i++) ...[
+                              if (i > 0)
+                                const Divider(indent: 16, endIndent: 16),
+                              _buildUsedRow(used[i], textTheme),
                             ],
                           ],
                         ),
@@ -241,108 +256,111 @@ class _RoomSessionSheetBodyState extends State<_RoomSessionSheetBody> {
                 },
               ),
             ),
+            SafeArea(
+              top: false,
+              child: Container(
+                padding: const EdgeInsets.fromLTRB(16, 10, 16, 14),
+                decoration: const BoxDecoration(
+                  color: AppTheme.surfaceCard,
+                  border: Border(top: BorderSide(color: AppTheme.borderColor)),
+                ),
+                child: FilledButton(
+                  onPressed: isPastDate
+                      ? null
+                      : () {
+                          Navigator.pop(context);
+                          widget.onBookRoom(_selectedDate);
+                        },
+                  style: FilledButton.styleFrom(
+                    padding: const EdgeInsets.symmetric(vertical: 14),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                  ),
+                  child: Text(
+                    isPastDate
+                        ? 'Tanggal Sudah Terlewat'
+                        : 'Pinjam Ruangan Ini',
+                  ),
+                ),
+              ),
+            ),
           ],
         );
       },
     );
   }
 
-  Widget _buildSlotRow(
-    BuildContext context,
-    RoomSessionSlot slot,
-    TextTheme textTheme,
-  ) {
-    final past = DateTimeHelper.isPastSession(_selectedDate, slot.startTime);
-    final canBook = slot.isAvailable && !past;
+  Widget _buildUsedRow(BookingModel booking, TextTheme textTheme) {
+    final currentNip = widget.appState.currentUser?.nip;
+    final isMine = currentNip != null &&
+        currentNip.isNotEmpty &&
+        currentNip == booking.borrowerNip;
+    final unitName = booking.borrowerName.trim().isEmpty
+        ? '-'
+        : booking.borrowerName.trim();
 
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-      child: Row(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Container(
-            width: 36,
-            height: 36,
-            decoration: BoxDecoration(
-              color: canBook ? AppTheme.brandSoft : AppTheme.neutralSoft,
-              borderRadius: BorderRadius.circular(8),
-            ),
-            alignment: Alignment.center,
-            child: Icon(
-              Icons.schedule_outlined,
-              size: 18,
-              color: canBook ? AppTheme.brandPrimary : AppTheme.textMuted,
+          Row(
+            children: [
+              const Icon(
+                Icons.schedule_outlined,
+                size: 16,
+                color: AppTheme.warningPrimary,
+              ),
+              const SizedBox(width: 6),
+              Text(
+                '${booking.startTime}–${booking.endTime} WIB',
+                style: textTheme.titleSmall?.copyWith(
+                  fontWeight: FontWeight.w700,
+                  color: AppTheme.textPrimary,
+                  fontFeatures: AppTheme.tabularNums,
+                ),
+              ),
+              const Spacer(),
+              isMine
+                  ? Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 10,
+                        vertical: 3,
+                      ),
+                      decoration: BoxDecoration(
+                        color: AppTheme.brandSoft,
+                        borderRadius: BorderRadius.circular(999),
+                        border: Border.all(color: AppTheme.brandBorder),
+                      ),
+                      child: const Text(
+                        'Jadwal Anda',
+                        style: TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w700,
+                          color: AppTheme.brandPrimary,
+                        ),
+                      ),
+                    )
+                  : StatusBadge(
+                      label: booking.statusLabel,
+                      code: booking.status,
+                    ),
+            ],
+          ),
+          const SizedBox(height: 6),
+          Text(
+            booking.title,
+            style: textTheme.bodyMedium?.copyWith(
+              fontWeight: FontWeight.w600,
             ),
           ),
-          const SizedBox(width: 14),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  DateTimeHelper.formatSessionLabel(slot.session),
-                  style: textTheme.titleSmall?.copyWith(
-                    fontFeatures: AppTheme.tabularNums,
-                  ),
-                ),
-                const SizedBox(height: 6),
-                StatusBadge(
-                  label: past && slot.isAvailable
-                      ? 'Terlewat'
-                      : (slot.isAvailable ? 'Tersedia' : slot.statusLabel),
-                  code: past && slot.isAvailable
-                      ? 'SELESAI_LEWAT'
-                      : slot.statusCode,
-                ),
-                if (!slot.isAvailable && slot.detail.isNotEmpty) ...[
-                  const SizedBox(height: 4),
-                  Text(slot.detail, style: textTheme.labelSmall),
-                ],
-              ],
-            ),
+          const SizedBox(height: 2),
+          Text(
+            'Unit: $unitName',
+            style: textTheme.bodySmall,
           ),
-          if (canBook) ...[
-            const SizedBox(width: 10),
-            FilledButton(
-              onPressed: () {
-                Navigator.pop(context);
-                widget.onSelectSlot(_selectedDate, slot.session);
-              },
-              child: const Text('Pinjam'),
-            ),
-          ],
         ],
-      ),
-    );
-  }
-}
-
-class _FilterPill extends StatelessWidget {
-  final String label;
-  final bool selected;
-  final VoidCallback onTap;
-
-  const _FilterPill({
-    required this.label,
-    required this.selected,
-    required this.onTap,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return ChoiceChip(
-      label: Text(label),
-      selected: selected,
-      onSelected: (_) => onTap(),
-      showCheckmark: false,
-      selectedColor: AppTheme.brandSoft,
-      backgroundColor: AppTheme.surfaceCard,
-      side: BorderSide(
-        color: selected ? AppTheme.brandBorder : AppTheme.borderColor,
-      ),
-      labelStyle: TextStyle(
-        fontSize: 14,
-        fontWeight: FontWeight.w600,
-        color: selected ? AppTheme.brandPrimary : AppTheme.textSecondary,
       ),
     );
   }
