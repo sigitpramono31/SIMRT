@@ -26,6 +26,7 @@ class PeminjamBookingFormTab extends StatefulWidget {
 }
 
 class _PeminjamBookingFormTabState extends State<PeminjamBookingFormTab> {
+  final _scrollCtrl = ScrollController();
   final _titleCtrl = TextEditingController();
   final _noteCtrl = TextEditingController();
 
@@ -86,9 +87,134 @@ class _PeminjamBookingFormTabState extends State<PeminjamBookingFormTab> {
 
   @override
   void dispose() {
+    _scrollCtrl.dispose();
     _titleCtrl.dispose();
     _noteCtrl.dispose();
     super.dispose();
+  }
+
+  void _setErrorAndScrollTop(String message) {
+    setState(() => _validationError = message);
+    if (_scrollCtrl.hasClients) {
+      _scrollCtrl.animateTo(
+        0,
+        duration: const Duration(milliseconds: 280),
+        curve: Curves.easeOut,
+      );
+    }
+  }
+
+  Future<void> _showSubmitErrorDialog(String message) async {
+    final lower = message.toLowerCase();
+    final isConflict = lower.contains('bentur') ||
+        lower.contains('terpakai') ||
+        lower.contains('terisi') ||
+        lower.contains('sudah digunakan') ||
+        lower.contains('slot');
+    final displayMessage = lower.contains('bentur')
+        ? 'Ruangan sudah digunakan pada jam yang dipilih.'
+        : message;
+    final title = isConflict ? 'Jadwal Sudah Terisi' : 'Gagal Menjadwalkan';
+    final helperText = isConflict
+        ? 'Silakan pilih jam mulai, durasi, tanggal, atau ruangan lain yang masih tersedia.'
+        : null;
+
+    await showDialog<void>(
+      context: context,
+      builder: (ctx) {
+        final textTheme = Theme.of(ctx).textTheme;
+        return Dialog(
+          clipBehavior: Clip.antiAlias,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(18),
+            side: const BorderSide(color: AppTheme.dangerBorder),
+          ),
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 420),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Container(
+                  padding: const EdgeInsets.fromLTRB(20, 16, 12, 16),
+                  decoration: const BoxDecoration(
+                    color: AppTheme.dangerSoft,
+                    border: Border(
+                      bottom: BorderSide(color: AppTheme.dangerBorder),
+                    ),
+                  ),
+                  child: Row(
+                    children: [
+                      Icon(
+                        isConflict
+                            ? Icons.event_busy_rounded
+                            : Icons.error_outline_rounded,
+                        color: AppTheme.dangerPrimary,
+                        size: 22,
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Text(
+                          title,
+                          style: textTheme.titleMedium?.copyWith(
+                            color: AppTheme.dangerPrimary,
+                          ),
+                        ),
+                      ),
+                      IconButton(
+                        onPressed: () => Navigator.of(ctx).pop(),
+                        visualDensity: VisualDensity.compact,
+                        icon: const Icon(
+                          Icons.close,
+                          size: 20,
+                          color: AppTheme.dangerPrimary,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                Padding(
+                  padding: const EdgeInsets.all(20),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        displayMessage,
+                        style: textTheme.bodyMedium?.copyWith(
+                          fontWeight: FontWeight.w600,
+                          color: AppTheme.textPrimary,
+                        ),
+                      ),
+                      if (helperText != null) ...[
+                        const SizedBox(height: 8),
+                        Text(
+                          helperText,
+                          style: textTheme.bodySmall?.copyWith(
+                            color: AppTheme.textSecondary,
+                          ),
+                        ),
+                      ],
+                    ],
+                  ),
+                ),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(20, 0, 20, 18),
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.end,
+                    children: [
+                      FilledButton(
+                        onPressed: () => Navigator.of(ctx).pop(),
+                        child: Text(isConflict ? 'Ubah Waktu' : 'Mengerti'),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+        );
+      },
+    );
   }
 
   Future<void> _pickDate() async {
@@ -189,28 +315,145 @@ class _PeminjamBookingFormTabState extends State<PeminjamBookingFormTab> {
     setState(() => _validationError = null);
 
     if (_roomId == null || _roomId!.isEmpty) {
-      setState(() => _validationError = 'Pilih ruangan terlebih dahulu.');
+      _setErrorAndScrollTop('Pilih ruangan terlebih dahulu.');
+      return;
+    }
+    if (widget.appState.units.isNotEmpty &&
+        (_selectedUnit == null || _selectedUnit!.trim().isEmpty)) {
+      _setErrorAndScrollTop('Unit wajib dipilih.');
       return;
     }
     if (_titleCtrl.text.trim().isEmpty) {
-      setState(() => _validationError = 'Nama kegiatan wajib diisi.');
-      return;
-    }
-    if (_noteCtrl.text.trim().isEmpty) {
-      setState(
-        () => _validationError = 'Keterangan / keperluan wajib diisi.',
-      );
+      _setErrorAndScrollTop('Nama kegiatan wajib diisi.');
       return;
     }
 
     if (DateTimeHelper.isPastSession(_date, _startTime)) {
-      setState(
-        () => _validationError = 'Tanggal atau jam mulai sudah terlewat.',
-      );
+      _setErrorAndScrollTop('Tanggal atau jam mulai sudah terlewat.');
       return;
     }
 
     final endTime = DateTimeHelper.addHours(_startTime, _durationHours);
+    final selectedRoom = widget.appState.bookableRooms
+        .where((r) => r.id == _roomId)
+        .firstOrNull;
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) {
+        final textTheme = Theme.of(ctx).textTheme;
+        return Dialog(
+          clipBehavior: Clip.antiAlias,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(18),
+            side: const BorderSide(color: AppTheme.brandBorder),
+          ),
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 440),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Container(
+                  padding: const EdgeInsets.fromLTRB(20, 16, 12, 16),
+                  decoration: const BoxDecoration(
+                    color: AppTheme.neutralSoft,
+                    border: Border(
+                      bottom: BorderSide(color: AppTheme.brandBorder),
+                    ),
+                  ),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          'Konfirmasi Peminjaman',
+                          style: textTheme.titleMedium,
+                        ),
+                      ),
+                      IconButton(
+                        onPressed: () => Navigator.of(ctx).pop(false),
+                        visualDensity: VisualDensity.compact,
+                        icon: const Icon(Icons.close, size: 20),
+                      ),
+                    ],
+                  ),
+                ),
+                Padding(
+                  padding: const EdgeInsets.all(20),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Text(
+                        'Pastikan data peminjaman sudah benar sebelum dijadwalkan:',
+                        style: textTheme.bodySmall?.copyWith(
+                          fontWeight: FontWeight.w600,
+                          color: AppTheme.textPrimary,
+                        ),
+                      ),
+                      const SizedBox(height: 12),
+                      Container(
+                        padding: const EdgeInsets.all(14),
+                        decoration: BoxDecoration(
+                          color: AppTheme.neutralSoft,
+                          borderRadius: BorderRadius.circular(12),
+                          border: Border.all(color: AppTheme.brandBorder),
+                        ),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            _ConfirmRow(
+                              label: 'Ruangan',
+                              value: selectedRoom?.name ?? _roomId!,
+                            ),
+                            const SizedBox(height: 6),
+                            _ConfirmRow(
+                              label: 'Waktu',
+                              value:
+                                  '${DateTimeHelper.toFullReadableDate(_date)}, $_startTime–$endTime WIB',
+                            ),
+                            const SizedBox(height: 6),
+                            _ConfirmRow(
+                              label: 'Kegiatan',
+                              value: _titleCtrl.text.trim(),
+                            ),
+                            if (_selectedUnit != null &&
+                                _selectedUnit!.isNotEmpty) ...[
+                              const SizedBox(height: 6),
+                              _ConfirmRow(
+                                label: 'Unit',
+                                value: _selectedUnit!,
+                              ),
+                            ],
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(20, 0, 20, 18),
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.end,
+                    children: [
+                      OutlinedButton(
+                        onPressed: () => Navigator.of(ctx).pop(false),
+                        child: const Text('Batal'),
+                      ),
+                      const SizedBox(width: 10),
+                      FilledButton(
+                        onPressed: () => Navigator.of(ctx).pop(true),
+                        child: const Text('Ya, Jadwalkan'),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+    if (confirmed != true || !mounted) return;
+
     final err = await widget.appState.submitBooking(
       roomId: _roomId!,
       title: _titleCtrl.text,
@@ -223,7 +466,11 @@ class _PeminjamBookingFormTabState extends State<PeminjamBookingFormTab> {
 
     if (!mounted) return;
     if (err != null) {
-      setState(() => _validationError = err);
+      final friendlyErr = err.toLowerCase().contains('bentur')
+          ? 'Ruangan sudah digunakan pada jam yang dipilih.'
+          : err;
+      _setErrorAndScrollTop(friendlyErr);
+      await _showSubmitErrorDialog(friendlyErr);
       return;
     }
 
@@ -267,6 +514,7 @@ class _PeminjamBookingFormTabState extends State<PeminjamBookingFormTab> {
     );
 
     return ListView(
+      controller: _scrollCtrl,
       padding: const EdgeInsets.fromLTRB(16, 16, 16, 28),
       children: [
         // 1. Kartu Ringkasan Ruangan & Tanggal
@@ -282,21 +530,6 @@ class _PeminjamBookingFormTabState extends State<PeminjamBookingFormTab> {
                 padding: const EdgeInsets.fromLTRB(16, 15, 10, 15),
                 child: Row(
                   children: [
-                    Container(
-                      width: 44,
-                      height: 44,
-                      decoration: BoxDecoration(
-                        color: AppTheme.brandSoft,
-                        borderRadius: BorderRadius.circular(12),
-                      ),
-                      alignment: Alignment.center,
-                      child: const Icon(
-                        Icons.meeting_room_outlined,
-                        color: AppTheme.brandPrimary,
-                        size: 22,
-                      ),
-                    ),
-                    const SizedBox(width: 14),
                     Expanded(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
@@ -381,18 +614,34 @@ class _PeminjamBookingFormTabState extends State<PeminjamBookingFormTab> {
         if (_validationError != null) ...[
           const SizedBox(height: 16),
           Container(
-            padding: const EdgeInsets.all(12),
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
             decoration: BoxDecoration(
               color: AppTheme.dangerSoft,
-              borderRadius: BorderRadius.circular(10),
+              borderRadius: BorderRadius.circular(12),
               border: Border.all(color: AppTheme.dangerBorder),
             ),
-            child: Text(
-              _validationError!,
-              style: textTheme.bodySmall?.copyWith(
-                color: AppTheme.dangerPrimary,
-                fontWeight: FontWeight.w600,
-              ),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Padding(
+                  padding: EdgeInsets.only(top: 1),
+                  child: Icon(
+                    Icons.error_outline_rounded,
+                    size: 20,
+                    color: AppTheme.dangerPrimary,
+                  ),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Text(
+                    _validationError!,
+                    style: textTheme.bodySmall?.copyWith(
+                      color: AppTheme.dangerPrimary,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ),
+              ],
             ),
           ),
         ],
@@ -518,13 +767,12 @@ class _PeminjamBookingFormTabState extends State<PeminjamBookingFormTab> {
         const SizedBox(height: 20),
 
         // 4. Unit
-        const _FieldLabel('Unit'),
+        const _FieldLabel('Unit', required: true),
         AppDropdown<String>(
           value: _selectedUnit,
           hintText: units.isEmpty
-              ? 'Belum ada data unit (opsional)'
+              ? 'Belum ada data unit'
               : 'Pilih unit…',
-          prefixIcon: Icons.apartment_outlined,
           enabled: units.isNotEmpty,
           contentPadding: const EdgeInsets.symmetric(
             horizontal: 14,
@@ -550,7 +798,6 @@ class _PeminjamBookingFormTabState extends State<PeminjamBookingFormTab> {
           },
           decoration: InputDecoration(
             hintText: 'Contoh: Rapat Koordinasi Unit',
-            prefixIcon: const Icon(Icons.title),
             border: fieldBorder,
             enabledBorder: fieldBorder,
             focusedBorder: OutlineInputBorder(
@@ -566,7 +813,7 @@ class _PeminjamBookingFormTabState extends State<PeminjamBookingFormTab> {
         const SizedBox(height: 20),
 
         // 6. Keterangan / Keperluan
-        const _FieldLabel('Keterangan / Keperluan', required: true),
+        const _FieldLabel('Keterangan / Keperluan', optional: true),
         TextField(
           controller: _noteCtrl,
           minLines: 3,
@@ -619,11 +866,47 @@ class _PeminjamBookingFormTabState extends State<PeminjamBookingFormTab> {
   }
 }
 
+class _ConfirmRow extends StatelessWidget {
+  final String label;
+  final String value;
+
+  const _ConfirmRow({required this.label, required this.value});
+
+  @override
+  Widget build(BuildContext context) {
+    final textTheme = Theme.of(context).textTheme;
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        SizedBox(
+          width: 78,
+          child: Text(label, style: textTheme.labelSmall),
+        ),
+        Expanded(
+          child: Text(
+            value,
+            style: textTheme.bodySmall?.copyWith(
+              fontWeight: FontWeight.w700,
+              color: AppTheme.textPrimary,
+              fontFeatures: AppTheme.tabularNums,
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
 class _FieldLabel extends StatelessWidget {
   final String text;
   final bool required;
+  final bool optional;
 
-  const _FieldLabel(this.text, {this.required = false});
+  const _FieldLabel(
+    this.text, {
+    this.required = false,
+    this.optional = false,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -634,14 +917,22 @@ class _FieldLabel extends StatelessWidget {
         text: TextSpan(
           text: text,
           style: baseStyle,
-          children: required
-              ? const [
-                  TextSpan(
-                    text: ' *',
-                    style: TextStyle(color: AppTheme.dangerPrimary),
-                  ),
-                ]
-              : null,
+          children: [
+            if (required)
+              const TextSpan(
+                text: ' *',
+                style: TextStyle(color: AppTheme.dangerPrimary),
+              ),
+            if (optional)
+              const TextSpan(
+                text: ' (opsional)',
+                style: TextStyle(
+                  color: AppTheme.textMuted,
+                  fontWeight: FontWeight.w400,
+                  fontSize: 13,
+                ),
+              ),
+          ],
         ),
       ),
     );

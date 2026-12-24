@@ -21,10 +21,13 @@ class _PeminjamShellState extends State<PeminjamShell> {
   int _index = 0; // 0: Ruangan, 1: Peminjaman Saya
   int _refreshNonce = 0;
 
-  String _initialFor(String name) {
-    final trimmed = name.trim();
-    if (trimmed.isEmpty) return 'P';
-    return trimmed[0].toUpperCase();
+  String _initialsFor(String name) {
+    final parts = name.trim().split(RegExp(r'\s+'));
+    if (parts.isEmpty || parts.first.isEmpty) return 'P';
+    if (parts.length == 1) {
+      return parts.first.substring(0, parts.first.length >= 2 ? 2 : 1).toUpperCase();
+    }
+    return '${parts.first[0]}${parts.last[0]}'.toUpperCase();
   }
 
   Future<void> _openBookingForm(
@@ -35,7 +38,16 @@ class _PeminjamShellState extends State<PeminjamShell> {
     final submitted = await Navigator.of(context).push<bool>(
       MaterialPageRoute(
         builder: (ctx) => Scaffold(
-          appBar: AppBar(title: const Text('Pinjam Ruangan')),
+          appBar: AppBar(
+            title: const Text('Pinjam Ruangan'),
+            backgroundColor: AppTheme.brandPrimary,
+            foregroundColor: Colors.white,
+            titleTextStyle: Theme.of(ctx)
+                .textTheme
+                .titleLarge
+                ?.copyWith(color: Colors.white),
+            shape: const Border(bottom: BorderSide(color: AppTheme.brandDark)),
+          ),
           body: Center(
             child: ConstrainedBox(
               constraints: const BoxConstraints(
@@ -59,6 +71,113 @@ class _PeminjamShellState extends State<PeminjamShell> {
         _refreshNonce++;
       });
     }
+  }
+
+  Future<void> _showGuideDialog() async {
+    await showDialog<void>(
+      context: context,
+      builder: (ctx) {
+        final textTheme = Theme.of(ctx).textTheme;
+        return Dialog(
+          clipBehavior: Clip.antiAlias,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(18),
+            side: const BorderSide(color: AppTheme.brandBorder),
+          ),
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 480),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Container(
+                  padding: const EdgeInsets.fromLTRB(20, 16, 12, 16),
+                  decoration: const BoxDecoration(
+                    color: AppTheme.neutralSoft,
+                    border: Border(
+                      bottom: BorderSide(color: AppTheme.brandBorder),
+                    ),
+                  ),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          'Panduan Peminjaman Ruangan',
+                          style: textTheme.titleMedium?.copyWith(
+                            color: AppTheme.textPrimary,
+                          ),
+                        ),
+                      ),
+                      IconButton(
+                        onPressed: () => Navigator.of(ctx).pop(),
+                        visualDensity: VisualDensity.compact,
+                        icon: const Icon(Icons.close, size: 20),
+                      ),
+                    ],
+                  ),
+                ),
+                Padding(
+                  padding: const EdgeInsets.all(20),
+                  child: Container(
+                    padding: const EdgeInsets.all(16),
+                    decoration: BoxDecoration(
+                      color: AppTheme.neutralSoft,
+                      borderRadius: BorderRadius.circular(14),
+                      border: Border.all(color: AppTheme.brandBorder),
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'Alur Cepat Peminjaman',
+                          style: textTheme.titleSmall?.copyWith(
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                        const SizedBox(height: 10),
+                        const _GuideStep(
+                          number: '1',
+                          text:
+                              'Pilih tab Tersedia lalu pilih tanggal pada strip tanggal atau ikon kalender.',
+                        ),
+                        const SizedBox(height: 8),
+                        const _GuideStep(
+                          number: '2',
+                          text:
+                              'Ketuk ruangan untuk melihat daftar sesi jam kosong (07:00–16:00 WIB).',
+                        ),
+                        const SizedBox(height: 8),
+                        const _GuideStep(
+                          number: '3',
+                          text:
+                              'Pilih slot kosong, lengkapi durasi, Unit, dan Nama Kegiatan, lalu konfirmasi peminjaman.',
+                        ),
+                        const SizedBox(height: 8),
+                        const _GuideStep(
+                          number: '4',
+                          text:
+                              'Pantau riwayat atau batalkan jadwal aktif di tab Peminjaman.',
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(20, 0, 20, 18),
+                  child: Align(
+                    alignment: Alignment.centerRight,
+                    child: FilledButton(
+                      onPressed: () => Navigator.of(ctx).pop(),
+                      child: const Text('Mengerti'),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        );
+      },
+    );
   }
 
   Future<void> _showProfileSheet() async {
@@ -86,7 +205,7 @@ class _PeminjamShellState extends State<PeminjamShell> {
                       radius: 24,
                       backgroundColor: AppTheme.brandSoft,
                       child: Text(
-                        _initialFor(user.fullName),
+                        _initialsFor(user.fullName),
                         style: textTheme.titleMedium?.copyWith(
                           color: AppTheme.brandPrimary,
                         ),
@@ -100,10 +219,19 @@ class _PeminjamShellState extends State<PeminjamShell> {
                           Text(user.fullName, style: textTheme.titleMedium),
                           const SizedBox(height: 2),
                           Text(
+                            'NIP: ${user.nip}',
+                            style: textTheme.bodySmall?.copyWith(
+                              fontFeatures: AppTheme.tabularNums,
+                            ),
+                          ),
+                          const SizedBox(height: 2),
+                          Text(
                             user.unit.isEmpty
-                                ? '${user.roleLabel} · NIP ${user.nip}'
+                                ? user.roleLabel
                                 : '${user.unit} · ${user.roleLabel}',
-                            style: textTheme.bodySmall,
+                            style: textTheme.labelMedium?.copyWith(
+                              color: AppTheme.brandPrimary,
+                            ),
                           ),
                         ],
                       ),
@@ -112,7 +240,28 @@ class _PeminjamShellState extends State<PeminjamShell> {
                 ),
                 const SizedBox(height: 16),
                 const Divider(),
-                const SizedBox(height: 14),
+                const SizedBox(height: 8),
+                ListTile(
+                  contentPadding: const EdgeInsets.symmetric(horizontal: 4),
+                  leading: const Icon(
+                    Icons.help_outline_rounded,
+                    color: AppTheme.brandPrimary,
+                  ),
+                  title: Text(
+                    'Panduan Peminjaman',
+                    style: textTheme.titleSmall,
+                  ),
+                  trailing: const Icon(
+                    Icons.chevron_right_rounded,
+                    color: AppTheme.textMuted,
+                  ),
+                  onTap: () {
+                    Navigator.of(ctx).pop();
+                    _showGuideDialog();
+                  },
+                ),
+                const Divider(),
+                const SizedBox(height: 12),
                 OutlinedButton.icon(
                   onPressed: () {
                     Navigator.of(ctx).pop();
@@ -124,7 +273,7 @@ class _PeminjamShellState extends State<PeminjamShell> {
                     padding: const EdgeInsets.symmetric(vertical: 13),
                   ),
                   icon: const Icon(Icons.logout, size: 20),
-                  label: const Text('Keluar dari Akun'),
+                  label: const Text('Keluar'),
                 ),
               ],
             ),
@@ -146,18 +295,6 @@ class _PeminjamShellState extends State<PeminjamShell> {
     final user = widget.appState.currentUser;
     final unread = widget.appState.unreadNotificationCount;
     final error = widget.appState.errorMessage;
-    final textTheme = Theme.of(context).textTheme;
-
-    final headerTitle = _index == 0
-        ? (user != null ? 'Halo, ${user.fullName}' : 'Ruangan')
-        : 'Peminjaman Saya';
-    final headerSubtitle = _index == 0
-        ? (user == null
-            ? ''
-            : (user.unit.isEmpty
-                ? user.roleLabel
-                : '${user.unit} · ${user.roleLabel}'))
-        : 'Jadwal aktif & riwayat peminjaman';
 
     return PopScope(
       canPop: _index == 0,
@@ -170,9 +307,25 @@ class _PeminjamShellState extends State<PeminjamShell> {
         backgroundColor: AppTheme.surfaceBg,
         body: Column(
           children: [
-            // Header bersih menyatu dengan profil pengguna
-            Material(
-              color: AppTheme.surfaceCard,
+            // Header Medical Cerulean seragam Web SIMRT (tanpa teks sapaan)
+            Container(
+              decoration: const BoxDecoration(
+                gradient: LinearGradient(
+                  colors: [AppTheme.brandPrimary, AppTheme.brandAccent],
+                  begin: Alignment.centerLeft,
+                  end: Alignment.centerRight,
+                ),
+                border: Border(
+                  bottom: BorderSide(color: AppTheme.brandDark),
+                ),
+                boxShadow: [
+                  BoxShadow(
+                    color: Color(0x2E1682AB),
+                    blurRadius: 10,
+                    offset: Offset(0, 3),
+                  ),
+                ],
+              ),
               child: SafeArea(
                 bottom: false,
                 child: Center(
@@ -180,73 +333,108 @@ class _PeminjamShellState extends State<PeminjamShell> {
                     constraints: const BoxConstraints(
                       maxWidth: AppTheme.maxContentWidth,
                     ),
-                    child: Container(
-                      padding: const EdgeInsets.fromLTRB(16, 14, 14, 14),
-                      decoration: const BoxDecoration(
-                        border: Border(
-                          bottom: BorderSide(color: AppTheme.borderColor),
-                        ),
-                      ),
-                      child: Row(
-                        children: [
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                Text(
-                                  headerTitle,
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: textTheme.titleLarge,
-                                ),
-                                if (headerSubtitle.isNotEmpty) ...[
-                                  const SizedBox(height: 3),
-                                  Text(
-                                    headerSubtitle,
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: textTheme.bodySmall,
+                    child: SizedBox(
+                      height: 60,
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 16),
+                        child: Row(
+                          children: [
+                            // Logo S + SIMRT (tanpa sapaan di kiri atas)
+                            Container(
+                              width: 36,
+                              height: 36,
+                              decoration: BoxDecoration(
+                                color: Colors.white,
+                                borderRadius: BorderRadius.circular(11),
+                                boxShadow: const [
+                                  BoxShadow(
+                                    color: Color(0x24102A3C),
+                                    blurRadius: 6,
+                                    offset: Offset(0, 2),
                                   ),
                                 ],
-                              ],
-                            ),
-                          ),
-                          const SizedBox(width: 8),
-                          IconButton(
-                            tooltip: 'Notifikasi',
-                            onPressed: () =>
-                                showNotificationSheet(context, widget.appState),
-                            icon: Badge(
-                              isLabelVisible: unread > 0,
-                              label: Text('$unread'),
-                              child: const Icon(
-                                Icons.notifications_outlined,
-                                color: AppTheme.textPrimary,
+                              ),
+                              alignment: Alignment.center,
+                              child: const Text(
+                                'S',
+                                style: TextStyle(
+                                  fontSize: 17,
+                                  fontWeight: FontWeight.w800,
+                                  color: AppTheme.brandPrimary,
+                                ),
                               ),
                             ),
-                          ),
-                          const SizedBox(width: 4),
-                          Tooltip(
-                            message: 'Profil & Keluar',
-                            child: InkWell(
-                              onTap: _showProfileSheet,
-                              borderRadius: BorderRadius.circular(22),
-                              child: CircleAvatar(
-                                radius: 21,
-                                backgroundColor: AppTheme.brandSoft,
-                                child: Text(
-                                  _initialFor(user?.fullName ?? 'P'),
-                                  style: const TextStyle(
-                                    fontSize: 17,
-                                    fontWeight: FontWeight.w700,
-                                    color: AppTheme.brandPrimary,
+                            const SizedBox(width: 10),
+                            const Text(
+                              'SIMRT',
+                              style: TextStyle(
+                                fontSize: 18,
+                                fontWeight: FontWeight.w800,
+                                color: Colors.white,
+                                letterSpacing: 0.3,
+                              ),
+                            ),
+                            const Spacer(),
+                            IconButton(
+                              tooltip: 'Notifikasi',
+                              onPressed: () => showNotificationSheet(
+                                context,
+                                widget.appState,
+                              ),
+                              icon: Badge(
+                                isLabelVisible: unread > 0,
+                                label: Text('$unread'),
+                                child: const Icon(
+                                  Icons.notifications_outlined,
+                                  color: Colors.white,
+                                ),
+                              ),
+                            ),
+                            const SizedBox(width: 4),
+                            Tooltip(
+                              message: 'Menu Akun',
+                              child: Material(
+                                color: Colors.white.withValues(alpha: 0.18),
+                                borderRadius: BorderRadius.circular(999),
+                                child: InkWell(
+                                  onTap: _showProfileSheet,
+                                  borderRadius: BorderRadius.circular(999),
+                                  child: Padding(
+                                    padding: const EdgeInsets.fromLTRB(
+                                      4,
+                                      4,
+                                      8,
+                                      4,
+                                    ),
+                                    child: Row(
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: [
+                                        CircleAvatar(
+                                          radius: 16,
+                                          backgroundColor: Colors.white,
+                                          child: Text(
+                                            _initialsFor(user?.fullName ?? 'P'),
+                                            style: const TextStyle(
+                                              fontSize: 13,
+                                              fontWeight: FontWeight.w800,
+                                              color: AppTheme.brandPrimary,
+                                            ),
+                                          ),
+                                        ),
+                                        const SizedBox(width: 4),
+                                        const Icon(
+                                          Icons.keyboard_arrow_down_rounded,
+                                          size: 18,
+                                          color: Colors.white,
+                                        ),
+                                      ],
+                                    ),
                                   ),
                                 ),
                               ),
                             ),
-                          ),
-                        ],
+                          ],
+                        ),
                       ),
                     ),
                   ),
@@ -256,6 +444,7 @@ class _PeminjamShellState extends State<PeminjamShell> {
             // Konten utama
             Expanded(
               child: RefreshIndicator(
+                color: AppTheme.brandPrimary,
                 onRefresh: _handleRefresh,
                 child: Center(
                   child: ConstrainedBox(
@@ -322,6 +511,48 @@ class _PeminjamShellState extends State<PeminjamShell> {
       );
     }
     return PeminjamMyBookingsTab(appState: widget.appState);
+  }
+}
+
+class _GuideStep extends StatelessWidget {
+  final String number;
+  final String text;
+
+  const _GuideStep({required this.number, required this.text});
+
+  @override
+  Widget build(BuildContext context) {
+    final textTheme = Theme.of(context).textTheme;
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Container(
+          width: 22,
+          height: 22,
+          margin: const EdgeInsets.only(top: 1),
+          decoration: const BoxDecoration(
+            color: AppTheme.brandPrimary,
+            shape: BoxShape.circle,
+          ),
+          alignment: Alignment.center,
+          child: Text(
+            number,
+            style: const TextStyle(
+              fontSize: 12,
+              fontWeight: FontWeight.w700,
+              color: Colors.white,
+            ),
+          ),
+        ),
+        const SizedBox(width: 10),
+        Expanded(
+          child: Text(
+            text,
+            style: textTheme.bodySmall?.copyWith(color: AppTheme.textPrimary),
+          ),
+        ),
+      ],
+    );
   }
 }
 

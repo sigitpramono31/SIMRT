@@ -1,22 +1,24 @@
 import 'package:flutter/material.dart';
 
 class AppTheme {
-  // Brand tokens selaras warna biru logo SIMRT (#005090–#0070B0)
-  static const Color brandPrimary = Color(0xFF005A9C);
-  static const Color brandSoft = Color(0xFFEAF4FB);
-  static const Color brandBorder = Color(0xFFC2DDF2);
-  static const Color onBrandMuted = Color(0xFFD4ECFA);
+  // Brand tokens selaras tema Web SIMRT Modern (Medical Cerulean / Cyan-Blue)
+  static const Color brandPrimary = Color(0xFF1682AB);
+  static const Color brandAccent = Color(0xFF229EC4);
+  static const Color brandDark = Color(0xFF126D90);
+  static const Color brandSoft = Color(0xFFEAF6FA);
+  static const Color brandBorder = Color(0xFFCDE2E8);
+  static const Color onBrandMuted = Color(0xFFD9F0F7);
   static const Color onBrandBorder = Color(0x8CFFFFFF);
 
-  // Neutral surface & text tokens
-  static const Color surfaceBg = Color(0xFFF3F5F8);
+  // Neutral surface & text tokens (Ice-Blue / Slate)
+  static const Color surfaceBg = Color(0xFFF0F6FA);
   static const Color surfaceCard = Color(0xFFFFFFFF);
-  static const Color neutralSoft = Color(0xFFF1F5F9);
-  static const Color borderColor = Color(0xFFE4E7EC);
-  static const Color borderStrong = Color(0xFFCBD5E1);
-  static const Color textPrimary = Color(0xFF17243B);
-  static const Color textSecondary = Color(0xFF3E4F69);
-  static const Color textMuted = Color(0xFF4B5C74);
+  static const Color neutralSoft = Color(0xFFEFF6F8);
+  static const Color borderColor = Color(0xFFDCEBF3);
+  static const Color borderStrong = Color(0xFFBBD4E2);
+  static const Color textPrimary = Color(0xFF102A3C);
+  static const Color textSecondary = Color(0xFF3F5B69);
+  static const Color textMuted = Color(0xFF5A7482);
 
   // Semantic status tokens (kontras >= 5.2:1 pada soft surface, tone kalem tanpa neon)
   static const Color successPrimary = Color(0xFF11694D);
