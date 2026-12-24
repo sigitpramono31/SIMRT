@@ -86,6 +86,7 @@ public class MainViewModel implements Serializable {
     private String newUnitName;
     private String selectedFormUnit;
     private String roomSearchQuery;
+    private String filterBookingStatus = "ALL";
     private String formTitle;
     private String formNote;
     private String formErrorField;
@@ -1778,6 +1779,12 @@ public class MainViewModel implements Serializable {
         }
     }
 
+    @Command
+    @NotifyChange({"filterBookingStatus", "usedBookingsForFilterDate"})
+    public void selectFilterBookingStatus(@BindingParam("status") String status) {
+        this.filterBookingStatus = (status == null || status.trim().isEmpty()) ? "ALL" : status;
+    }
+
     public String getRoomSearchQuery() { return roomSearchQuery; }
     @NotifyChange({"roomSearchQuery", "filteredRooms", "sortedFilteredRooms",
         "usedBookingsForFilterDate", "pagedUsedBookings", "usedTotalCount",
@@ -2096,6 +2103,7 @@ public class MainViewModel implements Serializable {
                 }
             })
             .filter(b -> filterRoomId == null || "ALL".equals(filterRoomId) || filterRoomId.equals(b.getRoomId()))
+            .filter(b -> filterBookingStatus == null || "ALL".equals(filterBookingStatus) || filterBookingStatus.equals(b.getStatus()))
             .filter(b -> q.isEmpty()
                 || (b.getRoomName() != null && b.getRoomName().toLowerCase().contains(q))
                 || (b.getTitle() != null && b.getTitle().toLowerCase().contains(q))
