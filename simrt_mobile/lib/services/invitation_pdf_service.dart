@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'package:flutter/services.dart';
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
@@ -138,6 +139,23 @@ Bantul, ${_todayDateOnlyLong()}
 ${signerTitle.trim().isNotEmpty ? '${signerTitle.trim()}\n' : ''}$signerName''';
   }
 
+  static Uint8List? _decodeParafBase64(String raw) {
+    final trimmed = raw.trim();
+    if (trimmed.isEmpty || trimmed.length == 65535) return null;
+    try {
+      final commaIdx = trimmed.indexOf(',');
+      final payload =
+          (trimmed.startsWith('data:image') && commaIdx >= 0)
+              ? trimmed.substring(commaIdx + 1)
+              : trimmed;
+      final normalized = payload.replaceAll(RegExp(r'\s+'), '');
+      if (normalized.isEmpty) return null;
+      return base64Decode(normalized);
+    } catch (_) {
+      return null;
+    }
+  }
+
   /// Membuat dokumen PDF A4 format 2 kolom sesuai surat resmi RSU PKU Muhammadiyah Bantul.
   static Future<Uint8List> buildPdfBytes({
     required BookingModel booking,
@@ -146,6 +164,7 @@ ${signerTitle.trim().isNotEmpty ? '${signerTitle.trim()}\n' : ''}$signerName''';
     required InvitationTemplate template,
     required String signerName,
     required String signerTitle,
+    String signerParafBase64 = '',
   }) async {
     pw.MemoryImage? logoImage;
     try {
@@ -153,6 +172,16 @@ ${signerTitle.trim().isNotEmpty ? '${signerTitle.trim()}\n' : ''}$signerName''';
       logoImage = pw.MemoryImage(data.buffer.asUint8List());
     } catch (_) {
       logoImage = null;
+    }
+
+    pw.MemoryImage? parafImage;
+    final parafBytes = _decodeParafBase64(signerParafBase64);
+    if (parafBytes != null && parafBytes.isNotEmpty) {
+      try {
+        parafImage = pw.MemoryImage(parafBytes);
+      } catch (_) {
+        parafImage = null;
+      }
     }
 
     final serif = pw.Font.times();
@@ -359,7 +388,21 @@ ${signerTitle.trim().isNotEmpty ? '${signerTitle.trim()}\n' : ''}$signerName''';
                         style: pw.TextStyle(font: serif, fontSize: 11.5),
                       ),
                     ],
-                    pw.SizedBox(height: 52),
+                    if (parafImage != null) ...[
+                      pw.SizedBox(height: 4),
+                      pw.Container(
+                        height: 88,
+                        alignment: pw.Alignment.centerLeft,
+                        child: pw.Image(
+                          parafImage,
+                          height: 84,
+                          width: 190,
+                          fit: pw.BoxFit.contain,
+                        ),
+                      ),
+                      pw.SizedBox(height: 4),
+                    ] else
+                      pw.SizedBox(height: 52),
                     pw.Text(
                       signerName.trim().isEmpty
                           ? 'Penyelenggara'

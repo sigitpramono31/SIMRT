@@ -74,12 +74,9 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    // Halaman awal langsung Ruangan dengan header SIMRT + kepanjangan (tanpa sapaan) + 2 tab Tersedia/Terpakai + grup gedung
+    // Halaman awal langsung Ruangan dengan header SIMRT + subjudul (tanpa sapaan) + 2 tab Tersedia/Terpakai + grup gedung
     expect(find.text('SIMRT'), findsOneWidget);
-    expect(
-      find.text('Sistem Informasi Manajemen Ruangan Terpadu'),
-      findsOneWidget,
-    );
+    expect(find.text('Manajemen Ruangan Terpadu'), findsOneWidget);
     expect(find.text('Halo, Staf Peminjam'), findsNothing);
     expect(find.text('Tersedia'), findsOneWidget);
     expect(find.text('Terpakai'), findsOneWidget);
@@ -109,7 +106,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Rapat Evaluasi'), findsOneWidget);
     expect(find.text('Terjadwal'), findsOneWidget);
-    expect(find.text('Log Status'), findsOneWidget);
+    expect(find.text('Riwayat Status'), findsOneWidget);
     expect(find.text('Batalkan'), findsOneWidget);
     expect(find.text('Selesai & Dibatalkan (0)'), findsOneWidget);
 

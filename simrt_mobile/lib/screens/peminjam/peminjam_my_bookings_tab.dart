@@ -180,7 +180,7 @@ class _PeminjamMyBookingsTabState extends State<PeminjamMyBookingsTab> {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            'Log Status · ${booking.title}',
+                            'Riwayat Status · ${booking.title}',
                             style: textTheme.titleMedium,
                           ),
                           const SizedBox(height: 4),
@@ -546,7 +546,7 @@ class _PeminjamMyBookingsTabState extends State<PeminjamMyBookingsTab> {
             ),
           ),
           const SizedBox(height: 12),
-          FilledButton.tonalIcon(
+          FilledButton.icon(
             onPressed: () {
               Navigator.of(context).push(
                 MaterialPageRoute(
@@ -557,11 +557,6 @@ class _PeminjamMyBookingsTabState extends State<PeminjamMyBookingsTab> {
                 ),
               );
             },
-            style: FilledButton.styleFrom(
-              backgroundColor: AppTheme.brandSoft,
-              foregroundColor: AppTheme.brandPrimary,
-              side: const BorderSide(color: AppTheme.brandBorder),
-            ),
             icon: const Icon(Icons.mail_outline_rounded, size: 19),
             label: const Text('Buat Undangan'),
           ),
@@ -571,15 +566,17 @@ class _PeminjamMyBookingsTabState extends State<PeminjamMyBookingsTab> {
               Expanded(
                 child: OutlinedButton(
                   onPressed: () => _showHistoryModal(b),
-                  child: const Text('Log Status'),
+                  child: const Text('Riwayat Status'),
                 ),
               ),
               const SizedBox(width: 10),
               Expanded(
-                child: FilledButton.tonal(
-                  style: FilledButton.styleFrom(
-                    backgroundColor: AppTheme.dangerSoft,
+                child: OutlinedButton(
+                  style: OutlinedButton.styleFrom(
                     foregroundColor: AppTheme.dangerPrimary,
+                    side: BorderSide(
+                      color: AppTheme.dangerPrimary.withValues(alpha: 0.6),
+                    ),
                   ),
                   onPressed: widget.appState.submitting
                       ? null
