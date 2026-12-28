@@ -10,6 +10,7 @@ import com.rs.simrt.model.NotificationItem;
 import com.rs.simrt.model.RoomItem;
 import com.rs.simrt.model.UsageReportRow;
 import com.rs.simrt.model.UserItem;
+import com.rs.simrt.service.ParafDirectoryService;
 import com.rs.simrt.service.SimrtRoomStore;
 import java.io.Serializable;
 import java.text.SimpleDateFormat;
@@ -136,6 +137,7 @@ public class MainViewModel implements Serializable {
     private boolean invitationModalOpen = false;
     private BookingItem invitationBooking;
     private String invitationTemplate = "resmi";
+    private String invitationSignerPin = "";
     private String invitationSignerTitle = "";
     private String invitationSignerName = "";
     private String invitationSearchQuery = "";
@@ -2541,18 +2543,33 @@ public class MainViewModel implements Serializable {
     @Command
     @NotifyChange({
         "invitationModalOpen", "invitationBooking", "invitationTemplate",
-        "invitationSignerTitle", "invitationSignerName", "invitationSearchQuery",
+        "invitationSignerPin", "invitationSignerTitle", "invitationSignerName",
+        "invitationSearchQuery", "allInvitationSigners",
         "filteredInvitationUsers", "selectedInvitationUsers", "selectedInvitationCount"
     })
     public void openInvitationModal(@BindingParam("booking") BookingItem booking) {
         if (booking == null) return;
         this.invitationBooking = booking;
         this.invitationTemplate = "resmi";
+        this.invitationSignerPin = "";
         this.invitationSignerTitle = booking.getBorrowerName() != null ? booking.getBorrowerName().trim() : "";
         this.invitationSignerName = currentUserName != null ? currentUserName : "";
         this.invitationSearchQuery = "";
         this.selectedInvitationNips = new LinkedHashSet<>();
         this.invitationModalOpen = true;
+    }
+
+    @Command
+    @NotifyChange({"invitationSignerPin", "invitationSignerName", "invitationSignerTitle"})
+    public void selectInvitationSigner(@BindingParam("pin") String pin) {
+        this.invitationSignerPin = pin == null ? "" : pin.trim();
+        ParafDirectoryService.ParafStaffItem staff = ParafDirectoryService.getInstance().findByPin(this.invitationSignerPin);
+        if (staff != null) {
+            this.invitationSignerName = staff.getName();
+            if (!staff.getDisplayUnit().isEmpty()) {
+                this.invitationSignerTitle = staff.getDisplayUnit();
+            }
+        }
     }
 
     @Command
@@ -2582,15 +2599,20 @@ public class MainViewModel implements Serializable {
         return nip != null && selectedInvitationNips.contains(nip);
     }
 
-    public List<UserItem> getFilteredInvitationUsers() {
-        List<UserItem> all = SimrtRoomStore.getInstance().getAllUsers();
+    public List<ParafDirectoryService.ParafStaffItem> getAllInvitationSigners() {
+        if (!invitationModalOpen) return Collections.emptyList();
+        return ParafDirectoryService.getInstance().getDirectory();
+    }
+
+    public List<ParafDirectoryService.ParafStaffItem> getFilteredInvitationUsers() {
+        if (!invitationModalOpen) return Collections.emptyList();
+        List<ParafDirectoryService.ParafStaffItem> all = ParafDirectoryService.getInstance().getDirectory();
         String q = invitationSearchQuery == null ? "" : invitationSearchQuery.trim().toLowerCase();
-        List<UserItem> result = new ArrayList<>();
-        for (UserItem u : all) {
-            if (!u.isActive()) continue;
+        List<ParafDirectoryService.ParafStaffItem> result = new ArrayList<>();
+        for (ParafDirectoryService.ParafStaffItem u : all) {
             if (!q.isEmpty()) {
-                String name = u.getFullName() == null ? "" : u.getFullName().toLowerCase();
-                String unit = u.getUnit() == null ? "" : u.getUnit().toLowerCase();
+                String name = u.getName().toLowerCase();
+                String unit = u.getDisplayUnit().toLowerCase();
                 if (!name.contains(q) && !unit.contains(q)) continue;
             }
             result.add(u);
@@ -2598,15 +2620,15 @@ public class MainViewModel implements Serializable {
         return result;
     }
 
-    public List<UserItem> getSelectedInvitationUsers() {
+    public List<ParafDirectoryService.ParafStaffItem> getSelectedInvitationUsers() {
         if (selectedInvitationNips.isEmpty()) return Collections.emptyList();
-        Map<String, UserItem> byNip = new HashMap<>();
-        for (UserItem u : SimrtRoomStore.getInstance().getAllUsers()) {
-            byNip.put(u.getNip(), u);
+        Map<String, ParafDirectoryService.ParafStaffItem> byPin = new HashMap<>();
+        for (ParafDirectoryService.ParafStaffItem u : ParafDirectoryService.getInstance().getDirectory()) {
+            byPin.put(u.getPin(), u);
         }
-        List<UserItem> selected = new ArrayList<>();
-        for (String nip : selectedInvitationNips) {
-            UserItem u = byNip.get(nip);
+        List<ParafDirectoryService.ParafStaffItem> selected = new ArrayList<>();
+        for (String pin : selectedInvitationNips) {
+            ParafDirectoryService.ParafStaffItem u = byPin.get(pin);
             if (u != null) selected.add(u);
         }
         return selected;
@@ -2619,7 +2641,7 @@ public class MainViewModel implements Serializable {
     @Command
     public void printInvitation() {
         if (invitationBooking == null) return;
-        List<UserItem> recipients = getSelectedInvitationUsers();
+        List<ParafDirectoryService.ParafStaffItem> recipients = getSelectedInvitationUsers();
         if (recipients.isEmpty()) {
             Clients.showNotification("Pilih minimal 1 nama petugas terlebih dahulu.", "warning", null, "top_center", 2600);
             return;
@@ -2644,6 +2666,8 @@ public class MainViewModel implements Serializable {
         String signerTitle = invitationSignerTitle == null ? "" : invitationSignerTitle.trim();
         String signerName = (invitationSignerName == null || invitationSignerName.trim().isEmpty())
             ? "Penyelenggara" : invitationSignerName.trim();
+        String signerParafRaw = ParafDirectoryService.getInstance().getParafBase64ByPin(invitationSignerPin);
+        String signerParafSrc = normalizeParafDataUri(signerParafRaw);
         String agenda = invitationBooking.getTitle() == null ? "" : invitationBooking.getTitle().trim();
         String note = invitationBooking.getNote() == null ? "" : invitationBooking.getNote().trim();
 
@@ -2651,7 +2675,7 @@ public class MainViewModel implements Serializable {
         for (int i = 0; i < recipients.size(); i++) {
             recHtml.append("<div class='rec-row'><span class='rec-no'>")
                 .append(i + 1).append(".</span><span class='rec-name'>")
-                .append(escapeHtmlInv(recipients.get(i).getFullName()))
+                .append(escapeHtmlInv(recipients.get(i).getName()))
                 .append("</span></div>");
         }
 
@@ -2721,7 +2745,15 @@ public class MainViewModel implements Serializable {
         if (!signerTitle.isEmpty()) {
             html.append("<div>").append(escapeHtmlInv(signerTitle)).append("</div>");
         }
-        html.append("<div class='sign-space'></div><div><strong>").append(escapeHtmlInv(signerName)).append("</strong></div></div>")
+        if (!signerParafSrc.isEmpty()) {
+            html.append("<div style='height:110px;display:flex;align-items:center;margin:4px 0;'>")
+                .append("<img src='").append(signerParafSrc)
+                .append("' alt='Paraf' onerror='this.style.display=\"none\"' style='height:105px;max-width:240px;object-fit:contain;'/>")
+                .append("</div>");
+        } else {
+            html.append("<div class='sign-space'></div>");
+        }
+        html.append("<div><strong>").append(escapeHtmlInv(signerName)).append("</strong></div></div>")
             .append("</div></div></div></body></html>");
 
         String js = "(function(){var w=window.open('','_blank','width=900,height=780');"
@@ -2762,6 +2794,16 @@ public class MainViewModel implements Serializable {
         return s.replace("\\", "\\\\").replace("'", "\\'").replace("\n", "\\n").replace("\r", "");
     }
 
+    private String normalizeParafDataUri(String raw) {
+        if (raw == null) return "";
+        String cleaned = raw.trim().replaceAll("\\s+", "");
+        if (cleaned.isEmpty() || cleaned.length() == 65535) return "";
+        if (cleaned.startsWith("data:image/")) return cleaned;
+        return "data:image/png;base64," + cleaned;
+    }
+
+    public String getInvitationSignerPin() { return invitationSignerPin; }
+    public void setInvitationSignerPin(String invitationSignerPin) { this.invitationSignerPin = invitationSignerPin; }
     public boolean isInvitationModalOpen() { return invitationModalOpen; }
     public BookingItem getInvitationBooking() { return invitationBooking; }
     public String getInvitationTemplate() { return invitationTemplate; }
