@@ -10,6 +10,7 @@ import com.rs.simrt.config.DatabaseHelper;
 import com.rs.simrt.model.BookingItem;
 import com.rs.simrt.model.RoomItem;
 import com.rs.simrt.model.UserItem;
+import com.rs.simrt.service.ParafDirectoryService;
 import com.rs.simrt.service.SimrtRoomStore;
 import java.io.BufferedReader;
 import java.io.IOException;
@@ -116,17 +117,35 @@ public class ApiServlet extends HttpServlet {
         }
         if ("GET".equals(method) && "/users/directory".equals(path)) {
             requireDatabase();
+            String namaFilter = request.getParameter("nama");
+            String q = namaFilter == null ? "" : namaFilter.trim().toLowerCase(Locale.ROOT);
             List<Map<String, Object>> directory = new ArrayList<>();
-            for (UserItem u : store.getAllUsers()) {
-                if (!u.isActive()) continue;
+            for (ParafDirectoryService.ParafStaffItem u : ParafDirectoryService.getInstance().getDirectory()) {
+                if (!q.isEmpty()) {
+                    String n = u.getName().toLowerCase(Locale.ROOT);
+                    String un = u.getDisplayUnit().toLowerCase(Locale.ROOT);
+                    if (!n.contains(q) && !un.contains(q)) continue;
+                }
                 Map<String, Object> item = new LinkedHashMap<>();
-                item.put("id", u.getNip());
-                item.put("nip", u.getNip());
-                item.put("name", u.getFullName());
-                item.put("unit", u.getUnit() == null ? "" : u.getUnit());
+                item.put("id", u.getPin());
+                item.put("pin", u.getPin());
+                item.put("name", u.getName());
+                item.put("unit", u.getDisplayUnit());
+                item.put("tabel", u.getTabel());
+                item.put("hasParaf", u.isHasParaf());
                 directory.add(item);
             }
             write(response, HttpServletResponse.SC_OK, true, "OK", directory);
+            return;
+        }
+        if ("GET".equals(method) && "/users/paraf".equals(path)) {
+            requireDatabase();
+            String pin = requiredQuery(request, "pin", 100);
+            String paraf = ParafDirectoryService.getInstance().getParafBase64ByPin(pin);
+            Map<String, Object> payload = new LinkedHashMap<>();
+            payload.put("pin", pin);
+            payload.put("paraf", paraf);
+            write(response, HttpServletResponse.SC_OK, true, "OK", payload);
             return;
         }
         if ("GET".equals(method) && "/rooms".equals(path)) {
@@ -237,6 +256,7 @@ public class ApiServlet extends HttpServlet {
         String scope = request.getParameter("scope");
         String dateParam = request.getParameter("date");
         if ("used".equalsIgnoreCase(scope)) {
+            LocalDate today = LocalDate.now(APP_ZONE);
             boolean allDates = dateParam == null
                 || dateParam.trim().isEmpty()
                 || "ALL".equalsIgnoreCase(dateParam.trim());
@@ -245,7 +265,16 @@ public class ApiServlet extends HttpServlet {
             boolean isAdmin = "ADMIN".equalsIgnoreCase(user.getRole());
             List<Map<String, Object>> used = new ArrayList<>();
             for (BookingItem b : store.getAllBookings()) {
-                if (isoDate != null && !isoDate.equals(b.getDate())) continue;
+                if (b.getDate() == null || b.getDate().trim().isEmpty()) continue;
+                if (isoDate != null) {
+                    if (!isoDate.equals(b.getDate())) continue;
+                } else {
+                    try {
+                        if (LocalDate.parse(b.getDate()).isBefore(today)) continue;
+                    } catch (DateTimeParseException e) {
+                        continue;
+                    }
+                }
                 if ("DIBATALKAN".equalsIgnoreCase(b.getStatus())
                         || "DITOLAK".equalsIgnoreCase(b.getStatus())) continue;
                 if (roomId != null && !roomId.equals(b.getRoomId())) continue;
@@ -266,11 +295,9 @@ public class ApiServlet extends HttpServlet {
                 used.add(item);
             }
             used.sort((a, b) -> {
-                if (allDates) {
-                    int cmpDate = String.valueOf(b.get("date"))
-                        .compareTo(String.valueOf(a.get("date")));
-                    if (cmpDate != 0) return cmpDate;
-                }
+                int cmpDate = String.valueOf(a.get("date"))
+                    .compareTo(String.valueOf(b.get("date")));
+                if (cmpDate != 0) return cmpDate;
                 int cmpTime = String.valueOf(a.get("startTime"))
                     .compareTo(String.valueOf(b.get("startTime")));
                 if (cmpTime != 0) return cmpTime;

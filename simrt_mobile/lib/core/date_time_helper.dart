@@ -187,6 +187,22 @@ class DateTimeHelper {
     return '${_fullMonths[date.month - 1]} ${date.year}';
   }
 
+  /// Mengubah rentang 5 hari menjadi "Desember 2026" atau "Desember 2026 – Januari 2027"
+  static String toStripMonthRange(DateTime start, DateTime end) {
+    if (start.year == end.year && start.month == end.month) {
+      return toMonthYear(start);
+    }
+    if (start.year == end.year) {
+      return '${_fullMonths[start.month - 1]} – ${_fullMonths[end.month - 1]} ${end.year}';
+    }
+    return '${_shortMonths[start.month - 1]} ${start.year} – ${_shortMonths[end.month - 1]} ${end.year}';
+  }
+
+  /// Mengubah DateTime menjadi singkatan bulan 3 huruf: "Jan", "Feb", ...
+  static String toShortMonth(DateTime date) {
+    return _shortMonths[date.month - 1];
+  }
+
   /// Mengubah DateTime menjadi singkatan hari 3 huruf: "Sen", "Sel", ...
   static String toShortWeekday(DateTime date) {
     return _shortWeekdays[date.weekday - 1];

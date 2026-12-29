@@ -1870,8 +1870,688 @@ body,
   }
 }
 
-
 /* Admin 5-item Mobile Bottom Nav Grid */
 .bottom-nav-grid-admin {
   grid-template-columns: repeat(5, minmax(0, 1fr)) !important;
+}
+/* ==========================================================================
+   SIMRT FLUTTER MOBILE PARITY (< 768px) & UNIFIED INVITATION MODAL
+   Desktop (>= 768px) tetap utuh; aturan di bawah menyelaraskan tampilan HP
+   dengan SIMRT Mobile (Flutter) serta merapikan modal Buat Undangan.
+   ========================================================================== */
+
+/* Header dengan tombol Back bersih di kiri (gaya Flutter) */
+.simrt-back-header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 14px;
+}
+
+.simrt-back-btn {
+  width: 36px;
+  height: 36px;
+  border-radius: 999px;
+  color: #102a3c;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  cursor: pointer;
+  margin-left: -6px;
+  transition: background-color 0.14s ease, color 0.14s ease;
+}
+
+.simrt-back-btn:hover {
+  background-color: #e2eff6;
+  color: #1682ab;
+}
+
+.simrt-back-btn:active {
+  background-color: #d2e6f0;
+}
+
+/* Tombol flat & rapi — 100% seragam dengan Flutter AppTheme (tanpa glow/bounce) */
+.simrt-btn-primary,
+.simrt-btn-primary.z-button {
+  min-height: 40px !important;
+  padding: 8px 16px !important;
+  border-radius: 10px !important;
+  background-color: #1682ab !important;
+  background-image: none !important;
+  color: #ffffff !important;
+  border: 1px solid #1682ab !important;
+  font-size: 14px !important;
+  font-weight: 600 !important;
+  box-shadow: none !important;
+  transform: none !important;
+}
+
+.simrt-btn-primary:hover:not(:disabled),
+.simrt-btn-primary.z-button:hover:not(:disabled) {
+  background-color: #126d90 !important;
+  border-color: #126d90 !important;
+  box-shadow: none !important;
+  transform: none !important;
+}
+
+.simrt-btn-outline,
+.simrt-btn-outline.z-button {
+  min-height: 40px !important;
+  padding: 8px 14px !important;
+  border-radius: 10px !important;
+  background-color: #ffffff !important;
+  background-image: none !important;
+  color: #102a3c !important;
+  border: 1px solid #bbd4e2 !important;
+  font-size: 14px !important;
+  font-weight: 600 !important;
+  box-shadow: none !important;
+  transform: none !important;
+}
+
+.simrt-btn-outline:hover:not(:disabled),
+.simrt-btn-outline.z-button:hover:not(:disabled) {
+  background-color: #f0f6fa !important;
+  border-color: #93bcd1 !important;
+  box-shadow: none !important;
+  transform: none !important;
+}
+
+/* Dialog konfirmasi melayang di tengah (mobile & desktop) */
+.simrt-dialog-backdrop,
+.simrt-peminjam-shell .simrt-dialog-backdrop {
+  align-items: center !important;
+  justify-content: center !important;
+  padding: 20px !important;
+}
+
+.simrt-dialog-panel,
+.simrt-peminjam-shell .simrt-dialog-panel {
+  width: 100% !important;
+  max-width: 400px !important;
+  border-radius: 16px !important;
+  margin: 0 auto !important;
+  box-shadow: 0 16px 40px rgba(16, 42, 60, 0.22) !important;
+}
+
+/* Tombol solid merah (Konfirmasi Keluar) — flat seragam dengan Flutter */
+.simrt-btn-danger,
+.simrt-btn-danger.z-button {
+  min-height: 40px !important;
+  padding: 8px 16px !important;
+  border-radius: 10px !important;
+  background-color: #dc2626 !important;
+  background-image: none !important;
+  color: #ffffff !important;
+  border: 1px solid #dc2626 !important;
+  font-size: 14px !important;
+  font-weight: 600 !important;
+  box-shadow: none !important;
+  transform: none !important;
+  cursor: pointer;
+}
+
+.simrt-btn-danger:hover:not(:disabled),
+.simrt-btn-danger.z-button:hover:not(:disabled) {
+  background-color: #b91c1c !important;
+  border-color: #b91c1c !important;
+}
+
+/* Override Toast ZK (.z-notification) menjadi SnackBar modern gaya Flutter */
+.z-notification {
+  border-radius: 12px !important;
+  box-shadow: 0 10px 28px rgba(16, 42, 60, 0.22) !important;
+  border: none !important;
+  padding: 0 !important;
+  max-width: min(92vw, 420px) !important;
+  overflow: hidden !important;
+}
+
+.z-notification .z-notification-pointer {
+  display: none !important;
+}
+
+.z-notification .z-notification-icon {
+  display: none !important;
+}
+
+.z-notification .z-notification-content {
+  font-family: inherit !important;
+  font-size: 13.5px !important;
+  font-weight: 600 !important;
+  line-height: 1.45 !important;
+  padding: 12px 18px !important;
+  min-height: 0 !important;
+  width: auto !important;
+  color: #ffffff !important;
+  text-shadow: none !important;
+}
+
+.z-notification-info .z-notification-content {
+  background: #102a3c !important;
+  background-image: none !important;
+}
+
+.z-notification-warning .z-notification-content {
+  background: #92400e !important;
+  background-image: none !important;
+}
+
+.z-notification-error .z-notification-content {
+  background: #b91c1c !important;
+  background-image: none !important;
+}
+
+.z-notification .z-notification-close {
+  color: rgba(255, 255, 255, 0.8) !important;
+  top: 10px !important;
+  right: 10px !important;
+}
+
+.simrt-btn-submit,
+.simrt-btn-submit.z-button {
+  min-height: 46px !important;
+  font-size: 14.5px !important;
+}
+
+/* Header & Tombol Kartu Peminjaman Saya — 100% seragam dengan Flutter */
+.simrt-mine-head-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-shrink: 0;
+}
+
+.simrt-mine-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-top: 12px;
+  border-top: 1px solid #dcebf3;
+}
+
+.simrt-mine-btn-invite,
+.simrt-mine-btn-invite.z-button {
+  width: 100% !important;
+  min-height: 44px !important;
+  justify-content: center;
+}
+
+.simrt-mine-actions-sub {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.simrt-mine-actions-sub .simrt-btn-outline,
+.simrt-mine-actions-sub .simrt-btn-danger-outline {
+  width: 100% !important;
+  min-height: 42px !important;
+  justify-content: center;
+}
+
+.simrt-section-label {
+  font-size: 12.5px;
+  font-weight: 700;
+  letter-spacing: 0.4px;
+  text-transform: uppercase;
+  color: #3f5b69;
+  margin-bottom: 8px;
+}
+
+.simrt-brand-text-col {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.15;
+}
+
+.simrt-brand-sub {
+  display: none;
+}
+
+/* Tombol outline merah (Batalkan) — seragam dengan Flutter */
+.simrt-btn-danger-outline,
+.simrt-btn-danger-outline.z-button {
+  background-color: #ffffff !important;
+  color: #b91c1c !important;
+  border: 1.2px solid #fca5a5 !important;
+  border-radius: 10px !important;
+  font-weight: 600 !important;
+  font-size: 13.5px !important;
+  padding: 8px 14px !important;
+  min-height: 38px;
+  box-shadow: none !important;
+  cursor: pointer;
+}
+
+.simrt-btn-danger-outline:hover,
+.simrt-btn-danger-outline.z-button:hover {
+  background-color: #fef2f2 !important;
+  border-color: #dc2626 !important;
+}
+
+/* Modal Buat Undangan — Desktop & Mobile Bottom Sheet */
+.simrt-inv-signer-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+
+.simrt-inv-staff-list {
+  border: 1px solid #dcebf3;
+  border-radius: 10px;
+  max-height: 210px;
+  overflow-y: auto;
+  background: #ffffff;
+}
+
+.simrt-inv-staff-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 14px;
+  cursor: pointer;
+  border-bottom: 1px solid #eef5f9;
+  transition: background-color 0.12s ease;
+}
+
+.simrt-inv-staff-row:last-child {
+  border-bottom: none;
+}
+
+.simrt-inv-staff-row:hover {
+  background-color: #f4f9fc;
+}
+
+.simrt-inv-staff-name {
+  font-size: 14.5px;
+  font-weight: 600;
+  color: #102a3c;
+  line-height: 1.3;
+}
+
+.simrt-inv-staff-unit {
+  font-size: 12.5px;
+  color: #5a7482;
+  margin-top: 2px;
+}
+
+.simrt-inv-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: #e5f3f9;
+  color: #0f5e7c;
+  border-radius: 10px;
+  padding: 5px 10px;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.simrt-inv-chip-close,
+.simrt-inv-chip-close.z-button {
+  border: none !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  padding: 0 2px !important;
+  min-height: 0 !important;
+  height: auto !important;
+  font-size: 13px !important;
+  color: #102a3c !important;
+  cursor: pointer;
+}
+
+/* Status dot untuk kartu ruangan mobile */
+.simrt-status-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 999px;
+  flex-shrink: 0;
+  display: inline-block;
+}
+
+.simrt-dot-green { background-color: #15803d; }
+.simrt-dot-amber { background-color: #b45309; }
+.simrt-dot-orange { background-color: #c2410c; }
+
+.simrt-mobile-building-list {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.simrt-mobile-building-group {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.simrt-mobile-building-title {
+  position: sticky;
+  top: 60px;
+  z-index: 4;
+  background: #f0f6fa;
+  padding: 4px 2px;
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.4px;
+  text-transform: uppercase;
+  color: #3f5b69;
+}
+
+.simrt-mobile-group-card {
+  background: #ffffff;
+  border: 1px solid #dcebf3;
+  border-radius: 14px;
+  overflow: hidden;
+}
+
+.simrt-mobile-group-row {
+  padding: 14px 16px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  cursor: pointer;
+  border-bottom: 1px solid #e6f0f5;
+  transition: background-color 0.12s ease;
+}
+
+.simrt-mobile-group-row:last-child {
+  border-bottom: none;
+}
+
+.simrt-mobile-group-row:active {
+  background-color: #f0f6fa;
+}
+
+.simrt-mobile-room-card {
+  background: #ffffff;
+  border: 1px solid #dcebf3;
+  border-radius: 14px;
+  padding: 14px 16px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  cursor: pointer;
+  transition: background-color 0.12s ease, border-color 0.12s ease;
+}
+
+.simrt-mobile-room-card:active {
+  background-color: #f0f6fa;
+}
+
+.simrt-mobile-room-card-disabled {
+  opacity: 0.68;
+  cursor: not-allowed;
+}
+
+.simrt-mobile-room-body {
+  flex: 1;
+  min-width: 0;
+}
+
+.simrt-mobile-room-top {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.simrt-mobile-room-name {
+  margin: 0;
+  font-size: 15.5px;
+  font-weight: 700;
+  color: #102a3c;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.simrt-mobile-room-meta {
+  font-size: 13px;
+  font-weight: 500;
+  color: #3f5b69;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.simrt-mobile-room-status {
+  margin-top: 6px;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 13.5px;
+  font-weight: 600;
+}
+
+.simrt-status-text-green { color: #15803d; }
+.simrt-status-text-amber { color: #b45309; }
+.simrt-status-text-orange { color: #9a3412; }
+
+.simrt-mobile-room-chevron {
+  color: #5a7482;
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+}
+
+@media (max-width: 767px) {
+  body,
+  .simrt-peminjam-shell {
+    background-color: #f0f6fa !important;
+  }
+
+  /* Header Medical Cerulean Gradient — persis Flutter */
+  .simrt-peminjam-header {
+    background: linear-gradient(90deg, #1682ab 0%, #229ec4 100%) !important;
+    border-bottom: 1px solid #0f5e7c !important;
+    box-shadow: none !important;
+  }
+
+  .simrt-peminjam-header-inner {
+    height: 60px !important;
+    padding: 0 16px !important;
+  }
+
+  .simrt-brand-logo {
+    display: none !important;
+  }
+
+  .simrt-brand-title {
+    color: #ffffff !important;
+    font-size: 18px !important;
+    font-weight: 700 !important;
+    letter-spacing: 0.3px;
+  }
+
+  .simrt-brand-sub {
+    display: block !important;
+    color: rgba(255, 255, 255, 0.94);
+    font-size: 12px;
+    font-weight: 500;
+    margin-top: 1px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .simrt-notif-btn {
+    color: #ffffff !important;
+    background: transparent !important;
+    border-color: transparent !important;
+  }
+
+  .simrt-user-pill {
+    background: rgba(255, 255, 255, 0.22) !important;
+    border: 1px solid rgba(255, 255, 255, 0.32) !important;
+    padding: 3px 8px 3px 4px !important;
+    border-radius: 999px !important;
+  }
+
+  .simrt-user-name {
+    display: none !important;
+  }
+
+  .simrt-user-avatar {
+    background: #ffffff !important;
+    color: #1682ab !important;
+    font-weight: 700 !important;
+  }
+
+  .simrt-profile-chevron {
+    color: #ffffff !important;
+  }
+
+  /* Main content padding untuk docked bottom nav */
+  .simrt-peminjam-shell .main-container {
+    padding: 12px 16px 84px !important;
+  }
+
+  /* Bottom Navigation docked full-width — persis Flutter */
+  .simrt-bottom-nav {
+    left: 0 !important;
+    right: 0 !important;
+    bottom: 0 !important;
+    max-width: none !important;
+    border-radius: 0 !important;
+    background: #ffffff !important;
+    backdrop-filter: none !important;
+    border: none !important;
+    border-top: 1px solid #dcebf3 !important;
+    box-shadow: 0 -2px 10px rgba(16, 42, 60, 0.05) !important;
+    padding: 6px 8px calc(6px + env(safe-area-inset-bottom)) !important;
+  }
+
+  .simrt-bottom-nav-grid {
+    gap: 4px !important;
+  }
+
+  .simrt-bottom-item {
+    position: relative;
+    flex-direction: column !important;
+    gap: 3px !important;
+    min-height: 50px !important;
+    padding: 4px 8px !important;
+    border-radius: 10px !important;
+    font-size: 12.5px !important;
+    font-weight: 600 !important;
+    color: #5a7482 !important;
+    background: transparent !important;
+    border: none !important;
+  }
+
+  .simrt-bottom-item-active {
+    background: transparent !important;
+    color: #1682ab !important;
+    font-weight: 700 !important;
+    border-color: transparent !important;
+  }
+
+  .simrt-bottom-badge {
+    position: absolute;
+    top: 2px;
+    right: 22%;
+    min-width: 18px;
+    height: 18px;
+    padding: 0 5px;
+    font-size: 10.5px !important;
+  }
+
+  /* Sub-tab Tersedia | Terpakai bergaya underline — persis Flutter */
+  .simrt-subtabs {
+    background: transparent !important;
+    border: none !important;
+    border-bottom: 1px solid #dcebf3 !important;
+    border-radius: 0 !important;
+    padding: 0 !important;
+    display: grid !important;
+    grid-template-columns: 1fr 1fr !important;
+    gap: 0 !important;
+    margin-bottom: 14px !important;
+  }
+
+  .simrt-subtab-btn {
+    border-radius: 0 !important;
+    border: none !important;
+    border-bottom: 2.5px solid transparent !important;
+    background: transparent !important;
+    color: #5a7482 !important;
+    font-size: 15px !important;
+    font-weight: 600 !important;
+    padding: 10px 8px !important;
+    text-align: center;
+    justify-content: center;
+    margin-bottom: -1px;
+  }
+
+  .simrt-subtab-btn-active {
+    color: #1682ab !important;
+    font-weight: 700 !important;
+    border-bottom-color: #1682ab !important;
+    background: transparent !important;
+    box-shadow: none !important;
+  }
+
+  /* Kartu & filter lebih rapi di mobile */
+  .simrt-page-head {
+    margin-bottom: 12px !important;
+  }
+
+  .simrt-page-title {
+    font-size: 18px !important;
+    font-weight: 700 !important;
+    color: #102a3c !important;
+  }
+
+  .simrt-filter-card {
+    border-radius: 14px !important;
+    border: 1px solid #dcebf3 !important;
+    box-shadow: none !important;
+    margin-bottom: 14px !important;
+  }
+
+  .simrt-room-card {
+    border-radius: 14px !important;
+    border: 1px solid #dcebf3 !important;
+    box-shadow: none !important;
+  }
+
+  /* Form Pinjam Ruangan di mobile */
+  .simrt-form-label {
+    font-size: 14px !important;
+    font-weight: 600 !important;
+    color: #102a3c !important;
+  }
+
+  /* Modal Buat Undangan menjadi Bottom Sheet di mobile */
+  .simrt-inv-backdrop {
+    align-items: flex-end !important;
+    padding: 0 !important;
+  }
+
+  .simrt-inv-modal-panel {
+    width: 100% !important;
+    max-width: 100% !important;
+    border-radius: 16px 16px 0 0 !important;
+    margin: 0 !important;
+    max-height: 92vh !important;
+  }
+
+  .simrt-inv-signer-grid {
+    grid-template-columns: 1fr !important;
+  }
+
+  /* Header Peminjaman Saya di mobile: menumpuk vertikal agar judul tidak tergencet */
+  .simrt-mine-head {
+    flex-direction: column !important;
+    align-items: stretch !important;
+    gap: 10px !important;
+  }
+
+  .simrt-mine-head-actions {
+    justify-content: space-between !important;
+    width: 100%;
+  }
 }

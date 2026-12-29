@@ -136,7 +136,7 @@ class _AppDropdownState<T> extends State<AppDropdown<T>> {
                     border: Border.all(color: AppTheme.borderColor),
                     boxShadow: const [
                       BoxShadow(
-                        color: Color(0x140F172A),
+                        color: AppTheme.dropdownShadow,
                         blurRadius: 14,
                         offset: Offset(0, 6),
                       ),
@@ -205,9 +205,7 @@ class _AppDropdownState<T> extends State<AppDropdown<T>> {
               decoration: BoxDecoration(
                 borderRadius: BorderRadius.circular(10),
                 border: Border.all(
-                  color: isOpen
-                      ? AppTheme.brandPrimary
-                      : AppTheme.borderStrong.withValues(alpha: 0.75),
+                  color: isOpen ? AppTheme.brandPrimary : AppTheme.inputBorder,
                   width: isOpen ? 1.5 : 1,
                 ),
               ),

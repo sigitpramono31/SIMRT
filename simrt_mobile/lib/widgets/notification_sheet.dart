@@ -16,7 +16,7 @@ Future<void> showNotificationSheet(BuildContext context, AppState appState) {
           final textTheme = Theme.of(context).textTheme;
           return DraggableScrollableSheet(
             expand: false,
-            initialChildSize: 0.65,
+            initialChildSize: 0.6,
             minChildSize: 0.4,
             maxChildSize: 0.9,
             builder: (context, scrollController) {
@@ -29,7 +29,7 @@ Future<void> showNotificationSheet(BuildContext context, AppState appState) {
                         Expanded(
                           child: Text(
                             'Notifikasi',
-                            style: textTheme.titleLarge,
+                            style: textTheme.titleMedium,
                           ),
                         ),
                         if (appState.unreadNotificationCount > 0)
@@ -70,7 +70,8 @@ Future<void> showNotificationSheet(BuildContext context, AppState appState) {
                                 child: Column(
                                   children: [
                                     for (int i = 0; i < items.length; i++) ...[
-                                      if (i > 0) const Divider(indent: 36),
+                                      if (i > 0)
+                                        const Divider(indent: 16, endIndent: 16),
                                       _NotificationTile(items[i]),
                                     ],
                                   ],

@@ -33,109 +33,6 @@ class _LoginScreenState extends State<LoginScreen> {
     await widget.appState.login(_usernameCtrl.text, _passwordCtrl.text);
   }
 
-  Future<void> _openServerDialog() async {
-    final ctrl = TextEditingController(text: widget.appState.api.baseUrl);
-    bool checking = false;
-    String? healthMessage;
-    bool healthOk = false;
-
-    final saved = await showDialog<String>(
-      context: context,
-      builder: (ctx) {
-        final textTheme = Theme.of(ctx).textTheme;
-        return StatefulBuilder(
-          builder: (ctx, setDialogState) => AlertDialog(
-            title: const Text('Alamat Server SIMRT'),
-            content: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Text(
-                  'Contoh: http://192.168.1.10:8080/SIMRT/api (Wi-Fi) atau http://localhost:8080/SIMRT/api (USB).',
-                  style: textTheme.labelSmall,
-                ),
-                const SizedBox(height: 12),
-                TextField(
-                  controller: ctrl,
-                  decoration: const InputDecoration(
-                    labelText: 'Base URL REST API',
-                    hintText: 'http://192.168.1.10:8080/SIMRT/api',
-                  ),
-                ),
-                const SizedBox(height: 12),
-                OutlinedButton.icon(
-                  onPressed: checking
-                      ? null
-                      : () async {
-                          setDialogState(() {
-                            checking = true;
-                            healthMessage = null;
-                          });
-                          final err = await widget.appState
-                              .checkServerHealth(ctrl.text);
-                          if (!ctx.mounted) return;
-                          setDialogState(() {
-                            checking = false;
-                            healthOk = err == null;
-                            healthMessage = err ??
-                                'Server terhubung dan database aktif (UP).';
-                          });
-                        },
-                  icon: checking
-                      ? const SizedBox(
-                          width: 16,
-                          height: 16,
-                          child: CircularProgressIndicator(strokeWidth: 2),
-                        )
-                      : const Icon(Icons.network_check, size: 18),
-                  label: const Text('Tes Koneksi (/api/health)'),
-                ),
-                if (healthMessage != null) ...[
-                  const SizedBox(height: 8),
-                  Container(
-                    padding: const EdgeInsets.all(12),
-                    decoration: BoxDecoration(
-                      color: healthOk
-                          ? AppTheme.successSoft
-                          : AppTheme.dangerSoft,
-                      borderRadius: BorderRadius.circular(8),
-                      border: Border.all(
-                        color: healthOk
-                            ? AppTheme.successBorder
-                            : AppTheme.dangerBorder,
-                      ),
-                    ),
-                    child: Text(
-                      healthMessage!,
-                      style: textTheme.bodySmall?.copyWith(
-                        color: healthOk
-                            ? AppTheme.successPrimary
-                            : AppTheme.dangerPrimary,
-                      ),
-                    ),
-                  ),
-                ],
-              ],
-            ),
-            actions: [
-              TextButton(
-                onPressed: () => Navigator.pop(ctx),
-                child: const Text('Batal'),
-              ),
-              FilledButton(
-                onPressed: () => Navigator.pop(ctx, ctrl.text),
-                child: const Text('Simpan'),
-              ),
-            ],
-          ),
-        );
-      },
-    );
-    if (saved != null) {
-      await widget.appState.updateServerUrl(saved);
-    }
-  }
-
   @override
   Widget build(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
@@ -198,6 +95,8 @@ class _LoginScreenState extends State<LoginScreen> {
                       TextField(
                         controller: _usernameCtrl,
                         textInputAction: TextInputAction.next,
+                        onTapOutside: (_) =>
+                            FocusManager.instance.primaryFocus?.unfocus(),
                         decoration: const InputDecoration(
                           labelText: 'NIP',
                           hintText: 'Masukkan NIP Anda (contoh: peminjam)',
@@ -208,6 +107,8 @@ class _LoginScreenState extends State<LoginScreen> {
                       TextField(
                         controller: _passwordCtrl,
                         obscureText: _obscure,
+                        onTapOutside: (_) =>
+                            FocusManager.instance.primaryFocus?.unfocus(),
                         onSubmitted: (_) => _submit(),
                         decoration: InputDecoration(
                           labelText: 'Password',
@@ -239,20 +140,6 @@ class _LoginScreenState extends State<LoginScreen> {
                                 ),
                               )
                             : const Text('Masuk'),
-                      ),
-                      const SizedBox(height: 20),
-                      const Divider(),
-                      const SizedBox(height: 12),
-                      Text(
-                        'Server: ${widget.appState.api.baseUrl}',
-                        textAlign: TextAlign.center,
-                        style: textTheme.labelSmall,
-                      ),
-                      const SizedBox(height: 4),
-                      TextButton.icon(
-                        onPressed: _openServerDialog,
-                        icon: const Icon(Icons.settings_ethernet, size: 16),
-                        label: const Text('Atur Alamat Server'),
                       ),
                     ],
                   ),

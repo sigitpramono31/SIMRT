@@ -208,7 +208,13 @@ class _PeminjamRoomsTabState extends State<PeminjamRoomsTab> {
     }
   }
 
-  /// Mengelompokkan ruangan per gedung urut abjad (A–Z), serta ruangan A–Z di tiap gedung (maintenance di bawah).
+  int _extractFloorNumber(String floor) {
+    final match = RegExp(r'\d+').firstMatch(floor);
+    if (match == null) return 999;
+    return int.tryParse(match.group(0)!) ?? 999;
+  }
+
+  /// Mengelompokkan ruangan per gedung urut abjad (A–Z), serta urut Lantai 1→atas lalu A–Z (maintenance di bawah).
   Map<String, List<RoomModel>> _groupRoomsByBuilding(List<RoomModel> rooms) {
     final grouped = <String, List<RoomModel>>{};
     for (final room in rooms) {
@@ -232,6 +238,9 @@ class _PeminjamRoomsTabState extends State<PeminjamRoomsTab> {
           final aMaint = (a.maintenanceMode || a.statusCode == 'RUSAK') ? 1 : 0;
           final bMaint = (b.maintenanceMode || b.statusCode == 'RUSAK') ? 1 : 0;
           if (aMaint != bMaint) return aMaint.compareTo(bMaint);
+          final floorCmp = _extractFloorNumber(a.floor)
+              .compareTo(_extractFloorNumber(b.floor));
+          if (floorCmp != 0) return floorCmp;
           return a.name.toLowerCase().compareTo(b.name.toLowerCase());
         });
       sortedMap[key] = list;
@@ -269,7 +278,7 @@ class _PeminjamRoomsTabState extends State<PeminjamRoomsTab> {
         _usedFilterRoomId != 'ALL' || _usedFilterDate != null;
 
     return ListView(
-      padding: const EdgeInsets.fromLTRB(16, 14, 16, 24),
+      padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
       children: [
         // Underline Sub-Tab: Tersedia | Terpakai
         Container(
@@ -295,7 +304,7 @@ class _PeminjamRoomsTabState extends State<PeminjamRoomsTab> {
             ],
           ),
         ),
-        const SizedBox(height: 16),
+        const SizedBox(height: 10),
 
         // KONTEN TAB 1: TERSEDIA (Date strip 5 hari + dikelompokkan per gedung urut A–Z)
         if (_subTab == 0) ...[
@@ -304,8 +313,13 @@ class _PeminjamRoomsTabState extends State<PeminjamRoomsTab> {
             children: [
               Expanded(
                 child: Text(
-                  DateTimeHelper.toMonthYear(_selectedDate),
-                  style: textTheme.titleLarge?.copyWith(
+                  DateTimeHelper.toStripMonthRange(
+                    _stripDates.first,
+                    _stripDates.last,
+                  ),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: textTheme.titleMedium?.copyWith(
                     fontFeatures: AppTheme.tabularNums,
                   ),
                 ),
@@ -314,26 +328,31 @@ class _PeminjamRoomsTabState extends State<PeminjamRoomsTab> {
                 tooltip: 'Pilih Tanggal Lain',
                 onPressed: _pickDate,
                 visualDensity: VisualDensity.compact,
+                padding: EdgeInsets.zero,
+                constraints: const BoxConstraints(minWidth: 36, minHeight: 36),
                 icon: const Icon(
                   Icons.calendar_month_outlined,
                   color: AppTheme.brandPrimary,
-                  size: 24,
+                  size: 22,
                 ),
               ),
             ],
           ),
-          const SizedBox(height: 10),
-          // Date Strip 5 Hari
+          const SizedBox(height: 6),
+          // Date Strip 5 Hari (kompak)
           Row(
             children: [
               for (int i = 0; i < _stripDates.length; i++) ...[
-                if (i > 0) const SizedBox(width: 8),
+                if (i > 0) const SizedBox(width: 6),
                 Expanded(
                   child: _DateStripCard(
                     date: _stripDates[i],
                     isSelected:
                         DateTimeHelper.isSameDay(_stripDates[i], _selectedDate),
                     isToday: DateTimeHelper.isSameDay(_stripDates[i], today),
+                    showMonthTag: _stripDates[i].day == 1 ||
+                        (i > 0 &&
+                            _stripDates[i].month != _stripDates[i - 1].month),
                     disabled: _stripDates[i].isBefore(today),
                     onTap: () => _selectDate(_stripDates[i]),
                   ),
@@ -341,7 +360,7 @@ class _PeminjamRoomsTabState extends State<PeminjamRoomsTab> {
               ],
             ],
           ),
-          const SizedBox(height: 18),
+          const SizedBox(height: 12),
           if (widget.appState.loading && groupedRooms.isEmpty)
             const Padding(
               padding: EdgeInsets.all(24),
@@ -361,10 +380,10 @@ class _PeminjamRoomsTabState extends State<PeminjamRoomsTab> {
           else
             for (final entry in groupedRooms.entries) ...[
               Text(
-                entry.key,
-                style: textTheme.titleMedium,
+                entry.key.toUpperCase(),
+                style: AppTheme.sectionHeaderStyle,
               ),
-              const SizedBox(height: 10),
+              const SizedBox(height: 8),
               Card(
                 clipBehavior: Clip.antiAlias,
                 shape: RoundedRectangleBorder(
@@ -388,8 +407,8 @@ class _PeminjamRoomsTabState extends State<PeminjamRoomsTab> {
             children: [
               Expanded(
                 child: Text(
-                  'Ruangan Terpakai (${filteredUsedBookings.length})',
-                  style: textTheme.titleMedium?.copyWith(
+                  'RUANGAN TERPAKAI (${filteredUsedBookings.length})',
+                  style: AppTheme.sectionHeaderStyle.copyWith(
                     fontFeatures: AppTheme.tabularNums,
                   ),
                 ),
@@ -566,55 +585,80 @@ class _PeminjamRoomsTabState extends State<PeminjamRoomsTab> {
       statusText = 'Tersedia 07:00–16:00';
     } else {
       dotColor = AppTheme.warningPrimary;
-      final ranges = roomBookings
+      final shown = roomBookings
+          .take(2)
           .map((b) => '${b.startTime}–${b.endTime}')
           .join(', ');
-      statusText = 'Terpakai $ranges';
+      final extra = roomBookings.length > 2
+          ? ' (+${roomBookings.length - 2} lainnya)'
+          : '';
+      statusText = 'Terpakai $shown$extra';
     }
 
     final floorCapacity = room.floor.trim().isEmpty
-        ? '${room.capacity} orang'
-        : '${room.floor} · ${room.capacity} orang';
+        ? '${room.capacity} org'
+        : '${room.floor} · ${room.capacity} org';
 
     return InkWell(
       onTap: isMaintenance
           ? null
-          : () => showRoomSessionSheet(
-                context: context,
-                appState: widget.appState,
-                room: room,
-                initialDate: _selectedDate,
-                onSelectSlot: (date, session) => widget.onQuickBook(
-                  room,
-                  date: date,
-                  session: session,
-                ),
-              ),
+          : () {
+              if (roomBookings.isEmpty) {
+                widget.onQuickBook(room, date: _selectedDate);
+              } else {
+                showRoomSessionSheet(
+                  context: context,
+                  appState: widget.appState,
+                  room: room,
+                  initialDate: _selectedDate,
+                  onSelectSlot: (date, session) => widget.onQuickBook(
+                    room,
+                    date: date,
+                    session: session,
+                  ),
+                );
+              }
+            },
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 15),
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
         child: Row(
           children: [
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(
-                    room.name,
-                    style: textTheme.titleSmall?.copyWith(
-                      fontWeight: FontWeight.w700,
-                      color: isMaintenance
-                          ? AppTheme.textMuted
-                          : AppTheme.textPrimary,
-                    ),
+                  // Baris 1: Nama ruangan + Lantai & Kapasitas
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.baseline,
+                    textBaseline: TextBaseline.alphabetic,
+                    children: [
+                      Expanded(
+                        child: Text(
+                          room.name,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: textTheme.titleSmall?.copyWith(
+                            fontWeight: FontWeight.w700,
+                            color: isMaintenance
+                                ? AppTheme.textMuted
+                                : AppTheme.textPrimary,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      Text(
+                        floorCapacity,
+                        style: textTheme.bodySmall?.copyWith(
+                          fontSize: 13.5,
+                          fontWeight: FontWeight.w500,
+                          color: AppTheme.textSecondary,
+                          fontFeatures: AppTheme.tabularNums,
+                        ),
+                      ),
+                    ],
                   ),
-                  const SizedBox(height: 4),
-                  Text(
-                    floorCapacity,
-                    style: textTheme.bodySmall?.copyWith(
-                      fontFeatures: AppTheme.tabularNums,
-                    ),
-                  ),
-                  const SizedBox(height: 6),
+                  const SizedBox(height: 5),
+                  // Baris 2: Status dot + teks
                   Row(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
@@ -645,6 +689,11 @@ class _PeminjamRoomsTabState extends State<PeminjamRoomsTab> {
                       ),
                     ],
                   ),
+                  // Mini Timeline Bar 07:00–16:00 hanya tampil bila ada jadwal terpakai
+                  if (!isMaintenance && roomBookings.isNotEmpty) ...[
+                    const SizedBox(height: 7),
+                    _RoomTimelineBar(bookings: roomBookings),
+                  ],
                 ],
               ),
             ),
@@ -706,24 +755,9 @@ class _PeminjamRoomsTabState extends State<PeminjamRoomsTab> {
                 ),
                 const SizedBox(width: 8),
                 isMine
-                    ? Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 10,
-                          vertical: 4,
-                        ),
-                        decoration: BoxDecoration(
-                          color: AppTheme.brandSoft,
-                          borderRadius: BorderRadius.circular(999),
-                          border: Border.all(color: AppTheme.brandBorder),
-                        ),
-                        child: const Text(
-                          'Jadwal Anda',
-                          style: TextStyle(
-                            fontSize: 12.5,
-                            fontWeight: FontWeight.w700,
-                            color: AppTheme.brandPrimary,
-                          ),
-                        ),
+                    ? const StatusBadge(
+                        label: 'Jadwal Anda',
+                        code: 'JADWAL_ANDA',
                       )
                     : StatusBadge(
                         label: booking.statusLabel,
@@ -809,6 +843,7 @@ class _DateStripCard extends StatelessWidget {
   final DateTime date;
   final bool isSelected;
   final bool isToday;
+  final bool showMonthTag;
   final bool disabled;
   final VoidCallback onTap;
 
@@ -816,6 +851,7 @@ class _DateStripCard extends StatelessWidget {
     required this.date,
     required this.isSelected,
     required this.isToday,
+    this.showMonthTag = false,
     required this.disabled,
     required this.onTap,
   });
@@ -836,17 +872,21 @@ class _DateStripCard extends StatelessWidget {
 
     return Material(
       color: bgColor,
-      borderRadius: BorderRadius.circular(12),
+      borderRadius: BorderRadius.circular(11),
       child: InkWell(
         onTap: disabled ? null : onTap,
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(11),
         child: Container(
-          height: 78,
-          padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 4),
+          height: 68,
+          padding: const EdgeInsets.symmetric(vertical: 5, horizontal: 4),
           decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(12),
+            borderRadius: BorderRadius.circular(11),
             border: Border.all(
-              color: isSelected ? AppTheme.brandPrimary : AppTheme.borderColor,
+              color: isSelected
+                  ? AppTheme.brandPrimary
+                  : (showMonthTag
+                      ? AppTheme.brandBorder
+                      : AppTheme.borderColor),
             ),
           ),
           child: Column(
@@ -855,42 +895,136 @@ class _DateStripCard extends StatelessWidget {
               Text(
                 DateTimeHelper.toShortWeekday(date),
                 style: TextStyle(
-                  fontSize: 13.5,
+                  fontSize: 12.5,
                   fontWeight: FontWeight.w600,
                   color: dayColor,
                 ),
               ),
-              const SizedBox(height: 4),
+              const SizedBox(height: 2),
               Text(
                 '${date.day}',
                 style: TextStyle(
-                  fontSize: 20,
+                  fontSize: 18,
                   fontWeight: FontWeight.w700,
                   color: numColor,
                   height: 1.1,
                   fontFeatures: AppTheme.tabularNums,
                 ),
               ),
-              const SizedBox(height: 4),
+              const SizedBox(height: 2),
               SizedBox(
-                height: 5,
-                child: isToday
-                    ? Container(
-                        width: 5,
-                        height: 5,
-                        decoration: BoxDecoration(
-                          color: isSelected
-                              ? Colors.white
-                              : AppTheme.brandPrimary,
-                          shape: BoxShape.circle,
-                        ),
-                      )
-                    : null,
+                height: 12,
+                child: Center(
+                  child: showMonthTag
+                      ? Text(
+                          DateTimeHelper.toShortMonth(date),
+                          style: TextStyle(
+                            fontSize: 10.5,
+                            fontWeight: FontWeight.w700,
+                            height: 1.0,
+                            color: isSelected
+                                ? Colors.white
+                                : AppTheme.brandPrimary,
+                          ),
+                        )
+                      : (isToday
+                          ? Container(
+                              width: 4,
+                              height: 4,
+                              decoration: BoxDecoration(
+                                color: isSelected
+                                    ? Colors.white
+                                    : AppTheme.brandPrimary,
+                                shape: BoxShape.circle,
+                              ),
+                            )
+                          : null),
+                ),
               ),
             ],
           ),
         ),
       ),
+    );
+  }
+}
+
+class _RoomTimelineBar extends StatelessWidget {
+  final List<BookingModel> bookings;
+
+  const _RoomTimelineBar({required this.bookings});
+
+  static const int _dayStartMin = 7 * 60; // 07:00
+  static const int _dayEndMin = 16 * 60; // 16:00
+  static const int _totalMin = _dayEndMin - _dayStartMin; // 540 menit
+
+  @override
+  Widget build(BuildContext context) {
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final fullWidth = constraints.maxWidth;
+        return ClipRRect(
+          borderRadius: BorderRadius.circular(999),
+          child: SizedBox(
+            height: 6,
+            width: fullWidth,
+            child: Stack(
+              children: [
+                // Dasar hijau lembut = tersedia 07:00–16:00
+                Positioned.fill(
+                  child: Container(
+                    color: AppTheme.timelineFree,
+                  ),
+                ),
+                // Penanda tengah 12:00
+                Positioned(
+                  left: fullWidth * ((12 * 60 - _dayStartMin) / _totalMin),
+                  top: 0,
+                  bottom: 0,
+                  child: Container(
+                    width: 1,
+                    color: Colors.white.withValues(alpha: 0.75),
+                  ),
+                ),
+                // Balok oranye untuk tiap jadwal terpakai
+                for (final b in bookings) ...[
+                  Builder(
+                    builder: (_) {
+                      final rawStart =
+                          DateTimeHelper.toTotalMinutes(b.startTime);
+                      final rawEnd = DateTimeHelper.toTotalMinutes(b.endTime);
+                      final clampedStart =
+                          rawStart.clamp(_dayStartMin, _dayEndMin);
+                      final clampedEnd = rawEnd.clamp(_dayStartMin, _dayEndMin);
+                      if (clampedEnd <= clampedStart) {
+                        return const SizedBox.shrink();
+                      }
+                      final left =
+                          ((clampedStart - _dayStartMin) / _totalMin) *
+                              fullWidth;
+                      final width = (((clampedEnd - clampedStart) / _totalMin) *
+                              fullWidth)
+                          .clamp(4.0, fullWidth - left);
+                      return Positioned(
+                        left: left,
+                        top: 0,
+                        bottom: 0,
+                        width: width,
+                        child: Container(
+                          decoration: BoxDecoration(
+                            color: AppTheme.timelineUsed,
+                            borderRadius: BorderRadius.circular(2),
+                          ),
+                        ),
+                      );
+                    },
+                  ),
+                ],
+              ],
+            ),
+          ),
+        );
+      },
     );
   }
 }

@@ -8,6 +8,7 @@ import '../models/booking_model.dart';
 import '../models/building_model.dart';
 import '../models/notification_model.dart';
 import '../models/room_model.dart';
+import '../models/staff_directory_item.dart';
 import '../models/user_model.dart';
 import '../services/api_service.dart';
 
@@ -23,6 +24,7 @@ class AppState extends ChangeNotifier {
   UserModel? currentUser;
   List<BuildingModel> buildings = [];
   List<String> units = [];
+  List<StaffDirectoryItem> staffDirectory = [];
   List<RoomModel> rooms = [];
   List<RoomModel> filteredRooms = [];
   List<BookingModel> bookings = [];
@@ -177,8 +179,19 @@ class AppState extends ChangeNotifier {
         // Fallback aman jika /units belum tersedia di server lama
       }
 
+      List<StaffDirectoryItem> fetchedStaff = staffDirectory;
+      try {
+        fetchedStaff = await api.fetchStaffDirectory();
+        fetchedStaff.sort(
+          (a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()),
+        );
+      } catch (_) {
+        // Fallback aman jika /users/directory belum tersedia di server lama
+      }
+
       buildings = fetchedBuildings;
       units = fetchedUnits;
+      staffDirectory = fetchedStaff;
       rooms = fetchedRooms;
       filteredRooms = List<RoomModel>.from(fetchedRooms);
       bookings = fetchedBookings;

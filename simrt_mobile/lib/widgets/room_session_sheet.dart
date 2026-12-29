@@ -89,9 +89,9 @@ class _RoomScheduleSheetBodyState extends State<_RoomScheduleSheetBody> {
 
     return DraggableScrollableSheet(
       expand: false,
-      initialChildSize: 0.68,
-      minChildSize: 0.45,
-      maxChildSize: 0.9,
+      initialChildSize: 0.6,
+      minChildSize: 0.36,
+      maxChildSize: 0.88,
       builder: (_, scrollController) {
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -101,7 +101,7 @@ class _RoomScheduleSheetBodyState extends State<_RoomScheduleSheetBody> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(widget.room.name, style: textTheme.titleLarge),
+                  Text(widget.room.name, style: textTheme.titleMedium),
                   const SizedBox(height: 4),
                   Text(
                     '${widget.room.location} · Kapasitas ${widget.room.capacity} org',
@@ -272,6 +272,7 @@ class _RoomScheduleSheetBodyState extends State<_RoomScheduleSheetBody> {
                           widget.onBookRoom(_selectedDate);
                         },
                   style: FilledButton.styleFrom(
+                    minimumSize: const Size.fromHeight(52),
                     padding: const EdgeInsets.symmetric(vertical: 14),
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(10),
@@ -323,24 +324,9 @@ class _RoomScheduleSheetBodyState extends State<_RoomScheduleSheetBody> {
               ),
               const Spacer(),
               isMine
-                  ? Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 10,
-                        vertical: 3,
-                      ),
-                      decoration: BoxDecoration(
-                        color: AppTheme.brandSoft,
-                        borderRadius: BorderRadius.circular(999),
-                        border: Border.all(color: AppTheme.brandBorder),
-                      ),
-                      child: const Text(
-                        'Jadwal Anda',
-                        style: TextStyle(
-                          fontSize: 12,
-                          fontWeight: FontWeight.w700,
-                          color: AppTheme.brandPrimary,
-                        ),
-                      ),
+                  ? const StatusBadge(
+                      label: 'Jadwal Anda',
+                      code: 'JADWAL_ANDA',
                     )
                   : StatusBadge(
                       label: booking.statusLabel,

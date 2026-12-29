@@ -74,16 +74,13 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    // Halaman awal langsung Ruangan dengan header SIMRT + kepanjangan (tanpa sapaan) + 2 tab Tersedia/Terpakai + grup gedung
+    // Halaman awal langsung Ruangan dengan header SIMRT + subjudul (tanpa sapaan) + 2 tab Tersedia/Terpakai + grup gedung
     expect(find.text('SIMRT'), findsOneWidget);
-    expect(
-      find.text('Sistem Informasi Manajemen Ruangan Terpadu'),
-      findsOneWidget,
-    );
+    expect(find.text('Manajemen Ruangan Terpadu'), findsOneWidget);
     expect(find.text('Halo, Staf Peminjam'), findsNothing);
     expect(find.text('Tersedia'), findsOneWidget);
     expect(find.text('Terpakai'), findsOneWidget);
-    expect(find.text('Siti Bariyah'), findsOneWidget);
+    expect(find.text('SITI BARIYAH'), findsOneWidget);
     await tester.scrollUntilVisible(
       find.text('Ruangan OK'),
       200,
@@ -100,7 +97,7 @@ void main() {
     );
     await tester.tap(find.text('Terpakai'));
     await tester.pumpAndSettle();
-    expect(find.textContaining('Ruangan Terpakai ('), findsOneWidget);
+    expect(find.textContaining('RUANGAN TERPAKAI ('), findsOneWidget);
     expect(find.text('Semua Ruangan'), findsOneWidget);
     expect(find.text('Semua Tanggal'), findsOneWidget);
 
@@ -109,7 +106,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Rapat Evaluasi'), findsOneWidget);
     expect(find.text('Terjadwal'), findsOneWidget);
-    expect(find.text('Log Status'), findsOneWidget);
+    expect(find.text('Riwayat Status'), findsOneWidget);
     expect(find.text('Batalkan'), findsOneWidget);
     expect(find.text('Selesai & Dibatalkan (0)'), findsOneWidget);
 
@@ -133,11 +130,8 @@ void main() {
     expect(find.text('Unit Pelayanan'), findsOneWidget);
 
     // Uji buka dropdown Unit dan pilih opsi lain
-    await tester.scrollUntilVisible(
-      find.text('Unit Pelayanan'),
-      200,
-      scrollable: find.byType(Scrollable).first,
-    );
+    await tester.ensureVisible(find.text('Unit Pelayanan'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Unit Pelayanan'));
     await tester.pumpAndSettle();
     expect(find.text('IGD'), findsOneWidget);
@@ -145,11 +139,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('IGD'), findsOneWidget);
 
-    await tester.scrollUntilVisible(
-      find.text('Jadwalkan Peminjaman'),
-      200,
-      scrollable: find.byType(Scrollable).first,
-    );
+    await tester.ensureVisible(find.text('Jadwalkan Peminjaman'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Jadwalkan Peminjaman'));
     await tester.pumpAndSettle();
