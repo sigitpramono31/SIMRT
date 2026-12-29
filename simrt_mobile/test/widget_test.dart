@@ -17,7 +17,7 @@ void main() {
     await tester.pumpWidget(const SimrtMobileApp());
     await tester.pumpAndSettle();
 
-    expect(find.text('SIMRT Mobile'), findsOneWidget);
+    expect(find.text('SIMRT'), findsOneWidget);
     expect(find.text('Masuk'), findsOneWidget);
   });
 

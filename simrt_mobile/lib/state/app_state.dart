@@ -323,13 +323,17 @@ class AppState extends ChangeNotifier {
       _usedBookingsCache['ALL'] = fetched;
       return fetched;
     } catch (_) {
+      final todayIso = DateTimeHelper.toIsoDate(DateTime.now());
       final fallback = bookings
           .where(
-            (b) => b.status != 'DIBATALKAN' && b.status != 'DITOLAK',
+            (b) =>
+                b.status != 'DIBATALKAN' &&
+                b.status != 'DITOLAK' &&
+                b.date.compareTo(todayIso) >= 0,
           )
           .toList()
         ..sort((a, b) {
-          final cmpDate = b.date.compareTo(a.date);
+          final cmpDate = a.date.compareTo(b.date);
           if (cmpDate != 0) return cmpDate;
           final cmpTime = a.startTime.compareTo(b.startTime);
           return cmpTime != 0
