@@ -1,0 +1,116 @@
+<zk xmlns:n="native">
+    <div sclass="simrt-peminjam-app pull-refresh-disabled" style="min-height:auto; padding-bottom:0; background:transparent;">
+        <n:div class="simrt-form-container">
+            <!-- Header Halaman dengan tombol Back bersih di KIRI (gaya Flutter) -->
+            <n:div class="simrt-back-header">
+                <div tabindex="0" tooltiptext="Kembali ke Peminjaman"
+                     onClick="@command('closeInvitationModal')"
+                     onOK="@command('closeInvitationModal')"
+                     sclass="simrt-back-btn">
+                    <n:svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <n:path d="M19 12H5"/><n:path d="m12 19-7-7 7-7"/>
+                    </n:svg>
+                </div>
+                <n:h1 class="simrt-page-title" style="margin:0;">Buat Undangan</n:h1>
+            </n:div>
+
+            <!-- 1. DETAIL JADWAL -->
+            <n:div class="simrt-section-label">DETAIL JADWAL</n:div>
+            <n:div class="simrt-room-card" style="padding:14px 16px; margin-bottom:16px;">
+                <n:div style="font-weight:700; color:#102a3c; font-size:15.5px;">
+                    <label value="@load(vm.invitationBooking.roomName)" />
+                </n:div>
+                <n:div style="font-size:14px; color:#3f5b69; margin-top:3px;">
+                    <label value="@load(vm.invitationBooking.title)" />
+                </n:div>
+                <n:div class="simrt-nearest-box" style="margin-top:10px; flex-wrap:wrap; gap:6px;">
+                    <n:span style="font-size:13px; font-weight:600; color:#126d90;">
+                        <label value="@load(vm.invitationBooking.date)" />
+                    </n:span>
+                    <n:span style="font-size:13px; font-weight:700; color:#102a3c;">
+                        Pukul <label value="@load(vm.invitationBooking.startTime)" /> –
+                        <label value="@load(vm.invitationBooking.endTime)" /> WIB
+                    </n:span>
+                </n:div>
+            </n:div>
+
+            <!-- 2. PENANDATANGAN & PENERIMA -->
+            <n:div class="simrt-section-label">PENANDATANGAN &amp; PENERIMA</n:div>
+            <n:div class="simrt-room-card simrt-form-card">
+                <n:div style="margin-bottom:14px;">
+                    <n:label class="simrt-form-label">Penandatangan <n:span style="color:#5a7482; font-weight:400; font-size:12px;">(opsional)</n:span></n:label>
+                    <combobox model="@load(vm.allInvitationSigners)" autodrop="true" autocomplete="true" width="100%"
+                              placeholder="Cari nama atau unit…"
+                              onSelect="@command('selectInvitationSigner', pin=self.selectedItem ne null ? self.selectedItem.value : '')">
+                        <template name="model" var="sig">
+                            <comboitem label="@load(sig.name)" value="@load(sig.pin)"
+                                       description="@load(sig.hasParaf ? (empty sig.displayUnit ? 'Ada Paraf' : sig.displayUnit.concat(' · Ada Paraf')) : sig.displayUnit)" />
+                        </template>
+                    </combobox>
+                </n:div>
+
+                <n:div class="simrt-inv-signer-grid">
+                    <n:div>
+                        <n:label class="simrt-form-label">Jabatan Penandatangan <n:span style="color:#5a7482; font-weight:400; font-size:12px;">(opsional)</n:span></n:label>
+                        <textbox value="@bind(vm.invitationSignerTitle)" width="100%" placeholder="Contoh: Direktur Utama" />
+                    </n:div>
+                    <n:div>
+                        <n:label class="simrt-form-label">Nama Penandatangan <n:span style="color:#5a7482; font-weight:400; font-size:12px;">(opsional)</n:span></n:label>
+                        <textbox value="@bind(vm.invitationSignerName)" width="100%" placeholder="Contoh: dr. Fauzan, M.M" />
+                    </n:div>
+                </n:div>
+
+                <n:div style="margin-bottom:10px;">
+                    <n:div style="display:flex; align-items:center; justify-content:space-between; gap:8px;">
+                        <n:label class="simrt-form-label" style="margin-bottom:6px;">Nama Petugas <n:span class="required-mark">*</n:span></n:label>
+                        <span visible="@load(vm.selectedInvitationCount gt 0)" style="font-size:13px; font-weight:600; color:#1682ab;">
+                            <label value="@load(vm.selectedInvitationCount)" /> petugas dipilih
+                        </span>
+                    </n:div>
+                    <textbox value="@bind(vm.invitationSearchQuery)" instant="true"
+                             onChanging="@command('filterInvitationStaff')"
+                             onChange="@command('filterInvitationStaff')"
+                             width="100%" placeholder="Cari nama atau unit…" />
+                </n:div>
+
+                <div sclass="simrt-inv-staff-list" style="max-height:260px;">
+                    <div visible="@load(empty vm.filteredInvitationUsers)" style="padding:20px 12px; text-align:center; font-size:13px; color:#5a7482;">
+                        Data tidak ditemukan.
+                    </div>
+                    <div children="@load(vm.filteredInvitationUsers)">
+                        <template name="children" var="u">
+                            <div onClick="@command('toggleInvitationStaff', nip=u.pin)" sclass="simrt-inv-staff-row">
+                                <checkbox checked="@load(vm.isInvitationStaffSelected(u.pin))"
+                                          onCheck="@command('toggleInvitationStaff', nip=u.pin)" />
+                                <n:div style="min-width:0; flex:1;">
+                                    <n:div class="simrt-inv-staff-name">
+                                        <label value="@load(u.name)" />
+                                    </n:div>
+                                    <div visible="@load(not empty u.displayUnit)" sclass="simrt-inv-staff-unit">
+                                        <label value="@load(u.displayUnit)" />
+                                    </div>
+                                </n:div>
+                            </div>
+                        </template>
+                    </div>
+                </div>
+
+                <div visible="@load(vm.selectedInvitationCount gt 0)" style="margin-top:12px;">
+                    <div children="@load(vm.selectedInvitationUsers)" style="display:flex; flex-wrap:wrap; gap:6px;">
+                        <template name="children" var="sel">
+                            <n:span class="simrt-inv-chip">
+                                <label value="@load(sel.name)" />
+                                <button label="✕" onClick="@command('toggleInvitationStaff', nip=sel.pin)" sclass="simrt-inv-chip-close" />
+                            </n:span>
+                        </template>
+                    </div>
+                </div>
+
+                <n:div class="simrt-form-actions" style="margin-top:18px;">
+                    <button label="Batal" onClick="@command('closeInvitationModal')" sclass="simrt-btn-outline" />
+                    <button label="Pratinjau / Simpan PDF" onClick="@command('printInvitation')" sclass="simrt-btn-primary simrt-btn-submit" />
+                </n:div>
+            </n:div>
+        </n:div>
+    </div>
+</zk>

@@ -1533,13 +1533,16 @@ textarea.z-textbox {
     align-items: center;
     justify-content: center;
     padding: 24px 16px;
-    background: linear-gradient(145deg, #E6F1F7 0%, #F3F7FA 55%, #EDF4F8 100%);
+    background: linear-gradient(135deg, #1682AB 0%, #229EC4 100%);
 }
 .login-card {
     width: 100%;
-    max-width: 420px;
-    padding: 32px 28px;
-    border-radius: 20px;
+    max-width: 400px;
+    padding: 32px 26px 26px;
+    border-radius: 16px;
+    background: #FFFFFF;
+    border: none;
+    box-shadow: 0 12px 32px rgba(16, 42, 60, 0.20);
 }
 .login-brand {
     display: flex;
@@ -1558,10 +1561,10 @@ textarea.z-textbox {
 }
 .login-title {
     margin: 0;
-    font-size: 22px;
+    font-size: 26px;
     font-weight: 700;
-    letter-spacing: -.02em;
-    color: var(--text-primary);
+    letter-spacing: .04em;
+    color: #1682AB;
 }
 .login-error {
     margin-bottom: 16px;

@@ -1,13 +1,17 @@
 <zk xmlns:n="native">
     <div sclass="simrt-peminjam-app pull-refresh-disabled" style="min-height:auto; padding-bottom:0; background:transparent;">
         <n:div class="simrt-form-container">
-            <!-- Header Halaman -->
-            <n:div class="simrt-page-head">
-                <n:div>
-                    <n:h1 class="simrt-page-title">Ajukan Peminjaman</n:h1>
-                    <n:p class="simrt-page-sub">Lengkapi detail ruangan, tanggal, waktu mulai, durasi, dan keperluan kegiatan</n:p>
-                </n:div>
-                <button label="← Kembali" onClick="@command('switchMenu', menu='ruangan')" sclass="simrt-btn-outline" />
+            <!-- Header Halaman dengan tombol Back bersih di KIRI (gaya Flutter) -->
+            <n:div class="simrt-back-header">
+                <div tabindex="0" tooltiptext="Kembali ke Ruangan"
+                     onClick="@command('switchMenu', menu='ruangan')"
+                     onOK="@command('switchMenu', menu='ruangan')"
+                     sclass="simrt-back-btn">
+                    <n:svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <n:path d="M19 12H5"/><n:path d="m12 19-7-7 7-7"/>
+                    </n:svg>
+                </div>
+                <n:h1 class="simrt-page-title" style="margin:0;">Pinjam Ruangan</n:h1>
             </n:div>
 
             <!-- Panel Pengumuman Penggunaan Ruangan -->
@@ -105,31 +109,17 @@
                         </n:span>
                     </n:div>
 
-                    <!-- Durasi (2 Dropdown: Jam & Menit per 5 menit, bisa diketik manual) -->
+                    <!-- Durasi (1 Dropdown Preset — seragam dengan Flutter) -->
                     <n:div class="simrt-form-field">
                         <n:label class="simrt-form-label">Durasi <n:span class="required-mark">*</n:span></n:label>
-                        <n:div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
-                            <n:div>
-                                <combobox model="@load(vm.durationHourOptions)" selectedItem="@bind(vm.formDurationHour)"
-                                          readonly="true" width="100%" placeholder="Jam"
-                                          onSelect="@command('onTimeSelectionChange')">
-                                    <template name="model" var="dh">
-                                        <comboitem label="@load(dh.concat(' jam'))" value="@load(dh)" />
-                                    </template>
-                                </combobox>
-                            </n:div>
-                            <n:div>
-                                <combobox model="@load(vm.minuteStepOptions)" value="@bind(vm.formDurationMinute)"
-                                          readonly="false" maxlength="2" width="100%" placeholder="Menit (00–59)"
-                                          onSelect="@command('onTimeSelectionChange')"
-                                          onChange="@command('onTimeSelectionChange')">
-                                    <template name="model" var="dm">
-                                        <comboitem label="@load(dm)" value="@load(dm)" />
-                                    </template>
-                                </combobox>
-                            </n:div>
-                        </n:div>
-                        <n:span style="display:block; margin-top:4px; font-size:11.5px; color:#64748b;">
+                        <combobox model="@load(vm.durationPresetOptions)" selectedItem="@bind(vm.formDurationPreset)"
+                                  readonly="true" width="100%" placeholder="Pilih durasi"
+                                  onSelect="@command('onTimeSelectionChange')">
+                            <template name="model" var="dp">
+                                <comboitem label="@load(dp)" value="@load(dp)" />
+                            </template>
+                        </combobox>
+                        <n:span style="display:block; margin-top:4px; font-size:11.5px; color:#5a7482;">
                             Jam operasional ruangan: 07:00 – 17:00 WIB.
                         </n:span>
                     </n:div>
@@ -189,10 +179,10 @@
             </n:div>
         </n:div>
 
-        <!-- Pop-up Konfirmasi Peminjaman -->
-        <div visible="@load(vm.bookingConfirmModalOpen)" sclass="modal-backdrop">
-            <n:div class="modal-panel modal-panel-sm" role="dialog" aria-modal="true" aria-label="Konfirmasi Peminjaman"
-                   style="overflow:hidden; border-radius:18px; padding:0;">
+        <!-- Pop-up Konfirmasi Peminjaman (Melayang di Tengah) -->
+        <div visible="@load(vm.bookingConfirmModalOpen)" sclass="modal-backdrop simrt-dialog-backdrop">
+            <n:div class="modal-panel modal-panel-sm simrt-dialog-panel" role="dialog" aria-modal="true" aria-label="Konfirmasi Peminjaman"
+                   style="overflow:hidden; padding:0;">
                 <n:div class="simrt-session-modal-head">
                     <n:h3 class="simrt-session-modal-title">Konfirmasi Peminjaman</n:h3>
                     <button label="✕" onClick="@command('closeBookingConfirmModal')" sclass="simrt-session-close-btn" />

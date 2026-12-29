@@ -178,19 +178,26 @@ public class ParafDirectoryService {
             }
             if (arr == null) return null;
 
-            List<ParafStaffItem> items = new ArrayList<>();
+            Map<String, ParafStaffItem> deduped = new HashMap<>();
             for (JsonElement el : arr) {
                 if (!el.isJsonObject()) continue;
                 JsonObject obj = el.getAsJsonObject();
                 String name = getString(obj, "nama");
-                if (name.isEmpty()) continue;
+                if (isSystemPlaceholderName(name)) continue;
                 String pin = getString(obj, "pin");
                 if (pin.isEmpty()) pin = name;
                 String unit = getString(obj, "nama_unit");
                 String tabel = getString(obj, "tabel");
                 String paraf = getString(obj, "paraf");
-                items.add(new ParafStaffItem(pin, name, unit, tabel, paraf));
+                ParafStaffItem candidate = new ParafStaffItem(pin, name, unit, tabel, paraf);
+                String personKey = normalizePersonKey(name);
+                if (personKey.isEmpty()) continue;
+                ParafStaffItem existing = deduped.get(personKey);
+                if (existing == null || qualityScore(candidate) > qualityScore(existing)) {
+                    deduped.put(personKey, candidate);
+                }
             }
+            List<ParafStaffItem> items = new ArrayList<>(deduped.values());
             items.sort(Comparator.comparing(a -> a.getName().toLowerCase()));
             return items;
         } catch (Exception ignored) {
@@ -198,6 +205,39 @@ public class ParafDirectoryService {
         } finally {
             if (conn != null) conn.disconnect();
         }
+    }
+
+    private static boolean isSystemPlaceholderName(String raw) {
+        if (raw == null) return true;
+        String trimmed = raw.trim();
+        if (trimmed.isEmpty()) return true;
+        char first = trimmed.charAt(0);
+        if (first == '-' || first == '.' || first == ':' || first == '*' || first == '/' || first == '#' || first == '_') {
+            return true;
+        }
+        String clean = trimmed.replaceAll("[^a-zA-Z0-9]", "").toUpperCase();
+        if (clean.length() < 2) return true;
+        return "KOSONG".equals(clean) || "ADMIN".equals(clean) || "ADMINISTRATOR".equals(clean);
+    }
+
+    private static String normalizePersonKey(String raw) {
+        if (raw == null) return "";
+        String[] parts = raw.toLowerCase().replaceAll("[^a-z0-9]+", " ").trim().split("\\s+");
+        StringBuilder sb = new StringBuilder();
+        for (String p : parts) {
+            if (p.isEmpty() || "dr".equals(p) || "drg".equals(p)) continue;
+            if (sb.length() > 0) sb.append(' ');
+            sb.append(p);
+        }
+        return sb.toString();
+    }
+
+    private static int qualityScore(ParafStaffItem item) {
+        int score = 0;
+        if (item.isHasParaf()) score += 10;
+        if (!item.getUnit().isEmpty()) score += 4;
+        if (!item.getName().equals(item.getName().toUpperCase())) score += 2;
+        return score;
     }
 
     private List<ParafStaffItem> fallbackFromLocalUsers() {
