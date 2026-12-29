@@ -1,17 +1,14 @@
 <?page title="Login — SIMRT" contentType="text/html;charset=UTF-8"?>
 <?meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover"?>
-<?link rel="stylesheet" href="/assets/css/simrt.css?v=9"?>
+<?link rel="stylesheet" href="/assets/css/simrt.css?v=10"?>
 <zk xmlns:n="native">
     <div viewModel="@id('vm') @init('com.rs.simrt.vm.LoginViewModel')" sclass="login-page">
 
         <n:div class="card login-card">
             <!-- Identitas Aplikasi -->
             <n:div class="login-brand">
-                <n:div class="brand-mark login-brand-mark">
-                    S
-                </n:div>
                 <n:h1 class="login-title">SIMRT</n:h1>
-                <n:div class="text-sub" style="margin-top:2px;">Sistem Peminjaman Ruangan</n:div>
+                <n:div class="text-sub" style="margin-top:6px;">Sistem Informasi Manajemen Ruangan Terpadu</n:div>
             </n:div>
 
             <!-- Pesan Error -->

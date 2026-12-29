@@ -371,11 +371,11 @@ class _PeminjamShellState extends State<PeminjamShell> {
                                 ),
                                 SizedBox(height: 2),
                                 Text(
-                                  'Sistem Informasi Manajemen Ruangan Terpadu',
-                                  maxLines: 2,
+                                  'Manajemen Ruangan Terpadu',
+                                  maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
                                   style: TextStyle(
-                                    fontSize: 12.5,
+                                    fontSize: 12,
                                     fontWeight: FontWeight.w500,
                                     color: Colors.white,
                                     height: 1.2,

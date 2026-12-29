@@ -93,6 +93,13 @@ public class MainViewModel implements Serializable {
     private String formErrorField;
     private String formErrorMessage;
     private boolean bookingConfirmModalOpen = false;
+    private boolean logoutConfirmModalOpen = false;
+    private boolean customConfirmOpen = false;
+    private String customConfirmTitle = "";
+    private String customConfirmMessage = "";
+    private String customConfirmActionLabel = "Ya, Lanjutkan";
+    private boolean customConfirmDanger = false;
+    private transient Runnable pendingConfirmAction;
 
     // Pop-up Daftar Penggunaan Ruangan (Per Sesi 07:00 - 16:00)
     private boolean roomScheduleModalOpen = false;
@@ -237,18 +244,53 @@ public class MainViewModel implements Serializable {
     // ==================== HELPER KONFIRMASI DIALOG ====================
 
     private void confirmAction(String title, String message, Runnable onConfirmed) {
-        Messagebox.show(
-            message,
-            title,
-            Messagebox.YES | Messagebox.NO,
-            Messagebox.QUESTION,
-            event -> {
-                if (Messagebox.ON_YES.equals(event.getName())) {
-                    onConfirmed.run();
-                }
-            }
+        this.customConfirmTitle = title == null ? "Konfirmasi" : title;
+        this.customConfirmMessage = message == null ? "" : message;
+        String lower = this.customConfirmTitle.toLowerCase();
+        this.customConfirmDanger = lower.contains("batal") || lower.contains("hapus") || lower.contains("keluar");
+        if (lower.contains("batal")) {
+            this.customConfirmActionLabel = "Ya, Batalkan";
+        } else if (lower.contains("hapus")) {
+            this.customConfirmActionLabel = "Ya, Hapus";
+        } else if (lower.contains("keluar")) {
+            this.customConfirmActionLabel = "Keluar";
+        } else {
+            this.customConfirmActionLabel = "Ya, Lanjutkan";
+        }
+        this.pendingConfirmAction = onConfirmed;
+        this.customConfirmOpen = true;
+        notifyProps(
+            "customConfirmOpen",
+            "customConfirmTitle",
+            "customConfirmMessage",
+            "customConfirmActionLabel",
+            "customConfirmDanger"
         );
     }
+
+    @Command
+    @NotifyChange({"customConfirmOpen"})
+    public void closeCustomConfirm() {
+        this.customConfirmOpen = false;
+        this.pendingConfirmAction = null;
+    }
+
+    @Command
+    @NotifyChange({"customConfirmOpen"})
+    public void executeCustomConfirm() {
+        Runnable action = this.pendingConfirmAction;
+        this.customConfirmOpen = false;
+        this.pendingConfirmAction = null;
+        if (action != null) {
+            action.run();
+        }
+    }
+
+    public boolean isCustomConfirmOpen() { return customConfirmOpen; }
+    public String getCustomConfirmTitle() { return customConfirmTitle; }
+    public String getCustomConfirmMessage() { return customConfirmMessage; }
+    public String getCustomConfirmActionLabel() { return customConfirmActionLabel; }
+    public boolean isCustomConfirmDanger() { return customConfirmDanger; }
 
     private void notifyProps(String... properties) {
         for (String prop : properties) {
@@ -353,7 +395,7 @@ public class MainViewModel implements Serializable {
 
         switch (activeMenu) {
             case "ruangan":
-                notifyProps("filteredRooms", "sortedFilteredRooms", "usedBookingsForFilterDate",
+                notifyProps("filteredRooms", "sortedFilteredRooms", "groupedMobileRooms", "usedBookingsForFilterDate",
                     "pagedUsedBookings", "usedTotalCount", "usedPageNumber", "usedRangeLabel",
                     "canUsedPrev", "canUsedNext", "usedPageNumbers");
                 break;
@@ -400,17 +442,27 @@ public class MainViewModel implements Serializable {
     }
 
     @Command
+    @NotifyChange({"profileMenuOpen", "logoutConfirmModalOpen"})
     public void logout() {
         this.profileMenuOpen = false;
-        notifyProps("profileMenuOpen");
-        confirmAction(
-            "Konfirmasi Keluar",
-            "Apakah Anda yakin ingin keluar dari sesi saat ini?",
-            () -> {
-                Sessions.getCurrent().invalidate();
-                Executions.sendRedirect("/login.zul");
-            }
-        );
+        this.logoutConfirmModalOpen = true;
+    }
+
+    @Command
+    @NotifyChange({"logoutConfirmModalOpen"})
+    public void closeLogoutConfirmModal() {
+        this.logoutConfirmModalOpen = false;
+    }
+
+    @Command
+    public void confirmLogout() {
+        this.logoutConfirmModalOpen = false;
+        Sessions.getCurrent().invalidate();
+        Executions.sendRedirect("/login.zul");
+    }
+
+    public boolean isLogoutConfirmModalOpen() {
+        return logoutConfirmModalOpen;
     }
 
     // ==================== COMMAND NOTIFIKASI ====================
@@ -440,7 +492,7 @@ public class MainViewModel implements Serializable {
     // ==================== COMMAND PEMINJAM ====================
 
     @Command
-    @NotifyChange({"filteredRooms", "sortedFilteredRooms", "usedBookingsForFilterDate",
+    @NotifyChange({"filteredRooms", "sortedFilteredRooms", "groupedMobileRooms", "usedBookingsForFilterDate",
         "pagedUsedBookings", "usedTotalCount", "usedPageNumber", "usedRangeLabel",
         "canUsedPrev", "canUsedNext", "usedPageNumbers", "ongoingBooking", "upcomingBooking"})
     public void applyRoomFilter() {
@@ -453,7 +505,7 @@ public class MainViewModel implements Serializable {
     }
 
     @Command
-    @NotifyChange({"filterDate", "filteredRooms", "sortedFilteredRooms", "usedBookingsForFilterDate",
+    @NotifyChange({"filterDate", "filteredRooms", "sortedFilteredRooms", "groupedMobileRooms", "usedBookingsForFilterDate",
         "pagedUsedBookings", "usedTotalCount", "usedPageNumber", "usedRangeLabel",
         "canUsedPrev", "canUsedNext", "usedPageNumbers", "formattedFilterDate"})
     public void applyRoomFilters() {
@@ -468,7 +520,7 @@ public class MainViewModel implements Serializable {
 
     @Command
     @NotifyChange({"roomSearchQuery", "filterDate", "filterRoomId", "filterRoomLabel",
-        "filteredRooms", "sortedFilteredRooms", "usedBookingsForFilterDate",
+        "filteredRooms", "sortedFilteredRooms", "groupedMobileRooms", "usedBookingsForFilterDate",
         "pagedUsedBookings", "usedTotalCount", "usedPageNumber", "usedRangeLabel",
         "canUsedPrev", "canUsedNext", "usedPageNumbers", "formattedFilterDate"})
     public void resetRoomFilters() {
@@ -480,14 +532,14 @@ public class MainViewModel implements Serializable {
     }
 
     @Command
-    @NotifyChange({"filteredRooms", "sortedFilteredRooms", "availableRoomsNow", "formattedFilterDate",
+    @NotifyChange({"filteredRooms", "sortedFilteredRooms", "groupedMobileRooms", "availableRoomsNow", "formattedFilterDate",
         "usedBookingsForFilterDate", "pagedUsedBookings", "usedTotalCount",
         "usedPageNumber", "usedRangeLabel", "canUsedPrev", "canUsedNext", "usedPageNumbers"})
     public void refreshRooms() {
     }
 
     @Command
-    @NotifyChange({"filterRoomId", "filterRoomLabel", "filteredRooms", "sortedFilteredRooms",
+    @NotifyChange({"filterRoomId", "filterRoomLabel", "filteredRooms", "sortedFilteredRooms", "groupedMobileRooms",
         "usedBookingsForFilterDate", "pagedUsedBookings", "usedTotalCount",
         "usedPageNumber", "usedRangeLabel", "canUsedPrev", "canUsedNext", "usedPageNumbers"})
     public void selectFilterRoom(@BindingParam("roomId") String roomId,
@@ -509,7 +561,7 @@ public class MainViewModel implements Serializable {
     }
 
     @Command
-    @NotifyChange({"activeMenu", "activePageUri", "activePageTitle", "activePageSubtitle", "formRoomId", "selectedFormRoom", "formDate", "formStartHour", "formStartMinute", "formDurationHour", "formDurationMinute", "formStartTime", "formEndTime", "availableStartHours", "selectedRoomDayBookings", "formattedFormDate", "computedTimeSummary", "timeConflictWarning", "roomScheduleModalOpen", "profileMenuOpen"})
+    @NotifyChange({"activeMenu", "activePageUri", "activePageTitle", "activePageSubtitle", "formRoomId", "selectedFormRoom", "formDate", "formStartHour", "formStartMinute", "formDurationHour", "formDurationMinute", "formDurationPreset", "formStartTime", "formEndTime", "availableStartHours", "selectedRoomDayBookings", "formattedFormDate", "computedTimeSummary", "timeConflictWarning", "roomScheduleModalOpen", "profileMenuOpen"})
     public void bookRoomFromCard(@BindingParam("room") RoomItem room) {
         if (room == null) return;
         if (SimrtRoomStore.getInstance().isRoomUnderMaintenance(room.getId())) {
@@ -535,7 +587,7 @@ public class MainViewModel implements Serializable {
     }
 
     @Command
-    @NotifyChange({"formStartHour", "formStartMinute", "formDurationHour", "formDurationMinute", "formStartTime", "formEndTime", "computedTimeSummary", "timeConflictWarning", "formErrorMessage", "timeFieldError"})
+    @NotifyChange({"formStartHour", "formStartMinute", "formDurationHour", "formDurationMinute", "formDurationPreset", "formStartTime", "formEndTime", "computedTimeSummary", "timeConflictWarning", "formErrorMessage", "timeFieldError"})
     public void onTimeSelectionChange() {
         normalizeMinutes();
         LocalTime start = getComputedStartTime();
@@ -548,7 +600,7 @@ public class MainViewModel implements Serializable {
     }
 
     @Command
-    @NotifyChange({"activeMenu", "activePageUri", "activePageTitle", "activePageSubtitle", "formRoomId", "selectedFormRoom", "formDate", "formStartHour", "formStartMinute", "formDurationHour", "formDurationMinute", "formStartTime", "formEndTime", "availableStartHours", "selectedRoomDayBookings", "formattedFormDate", "computedTimeSummary", "timeConflictWarning", "roomScheduleModalOpen", "profileMenuOpen"})
+    @NotifyChange({"activeMenu", "activePageUri", "activePageTitle", "activePageSubtitle", "formRoomId", "selectedFormRoom", "formDate", "formStartHour", "formStartMinute", "formDurationHour", "formDurationMinute", "formDurationPreset", "formStartTime", "formEndTime", "availableStartHours", "selectedRoomDayBookings", "formattedFormDate", "computedTimeSummary", "timeConflictWarning", "roomScheduleModalOpen", "profileMenuOpen"})
     public void openQuickBook(@BindingParam("roomId") String roomId) {
         if (SimrtRoomStore.getInstance().isRoomUnderMaintenance(roomId)) {
             Clients.showNotification("Ruangan sedang ditutup sementara.", "warning", null, "top_center", 2500);
@@ -567,7 +619,7 @@ public class MainViewModel implements Serializable {
     }
 
     @Command
-    @NotifyChange({"activeMenu", "activePageUri", "activePageTitle", "activePageSubtitle", "formRoomId", "selectedFormRoom", "formDate", "formStartHour", "formStartMinute", "formDurationHour", "formDurationMinute", "formStartTime", "formEndTime", "availableStartHours", "selectedRoomDayBookings", "formattedFormDate", "computedTimeSummary", "timeConflictWarning", "roomScheduleModalOpen", "profileMenuOpen"})
+    @NotifyChange({"activeMenu", "activePageUri", "activePageTitle", "activePageSubtitle", "formRoomId", "selectedFormRoom", "formDate", "formStartHour", "formStartMinute", "formDurationHour", "formDurationMinute", "formDurationPreset", "formStartTime", "formEndTime", "availableStartHours", "selectedRoomDayBookings", "formattedFormDate", "computedTimeSummary", "timeConflictWarning", "roomScheduleModalOpen", "profileMenuOpen"})
     public void openQuickBookAvailableSlot() {
         if (selectedRoomForModal == null) return;
 
@@ -583,7 +635,7 @@ public class MainViewModel implements Serializable {
     }
 
     @Command
-    @NotifyChange({"activeMenu", "activePageUri", "activePageTitle", "activePageSubtitle", "formRoomId", "selectedFormRoom", "formDate", "formStartHour", "formStartMinute", "formDurationHour", "formDurationMinute", "formStartTime", "formEndTime", "availableStartHours", "selectedRoomDayBookings", "formattedFormDate", "computedTimeSummary", "timeConflictWarning", "roomScheduleModalOpen", "profileMenuOpen"})
+    @NotifyChange({"activeMenu", "activePageUri", "activePageTitle", "activePageSubtitle", "formRoomId", "selectedFormRoom", "formDate", "formStartHour", "formStartMinute", "formDurationHour", "formDurationMinute", "formDurationPreset", "formStartTime", "formEndTime", "availableStartHours", "selectedRoomDayBookings", "formattedFormDate", "computedTimeSummary", "timeConflictWarning", "roomScheduleModalOpen", "profileMenuOpen"})
     public void openQuickBookNow(@BindingParam("roomId") String roomId) {
         if (SimrtRoomStore.getInstance().isRoomUnderMaintenance(roomId)) {
             Clients.showNotification("Ruangan sedang ditutup sementara.", "warning", null, "top_center", 2500);
@@ -601,7 +653,7 @@ public class MainViewModel implements Serializable {
     }
 
     @Command
-    @NotifyChange({"activeMenu", "activePageUri", "activePageTitle", "activePageSubtitle", "formRoomId", "selectedFormRoom", "formDate", "formStartHour", "formStartMinute", "formDurationHour", "formDurationMinute", "formStartTime", "formEndTime", "availableStartHours", "selectedRoomDayBookings", "formattedFormDate", "computedTimeSummary", "timeConflictWarning", "roomScheduleModalOpen", "profileMenuOpen"})
+    @NotifyChange({"activeMenu", "activePageUri", "activePageTitle", "activePageSubtitle", "formRoomId", "selectedFormRoom", "formDate", "formStartHour", "formStartMinute", "formDurationHour", "formDurationMinute", "formDurationPreset", "formStartTime", "formEndTime", "availableStartHours", "selectedRoomDayBookings", "formattedFormDate", "computedTimeSummary", "timeConflictWarning", "roomScheduleModalOpen", "profileMenuOpen"})
     public void openQuickBookSession(@BindingParam("room") RoomItem room) {
         if (room == null || room.getNextSessionStart() == null || room.getNextSessionEnd() == null) return;
         if (SimrtRoomStore.getInstance().isRoomUnderMaintenance(room.getId())) {
@@ -627,7 +679,7 @@ public class MainViewModel implements Serializable {
     }
 
     @Command
-    @NotifyChange({"activeMenu", "activePageUri", "activePageTitle", "activePageSubtitle", "formRoomId", "selectedFormRoom", "formDate", "formStartHour", "formStartMinute", "formDurationHour", "formDurationMinute", "formStartTime", "formEndTime", "availableStartHours", "selectedRoomDayBookings", "formattedFormDate", "computedTimeSummary", "timeConflictWarning", "roomScheduleModalOpen", "profileMenuOpen"})
+    @NotifyChange({"activeMenu", "activePageUri", "activePageTitle", "activePageSubtitle", "formRoomId", "selectedFormRoom", "formDate", "formStartHour", "formStartMinute", "formDurationHour", "formDurationMinute", "formDurationPreset", "formStartTime", "formEndTime", "availableStartHours", "selectedRoomDayBookings", "formattedFormDate", "computedTimeSummary", "timeConflictWarning", "roomScheduleModalOpen", "profileMenuOpen"})
     public void openQuickBookSlot(@BindingParam("slot") HourlySlotItem slot) {
         if (selectedRoomForModal == null || slot == null
                 || slot.getStartTime() == null || slot.getEndTime() == null) return;
@@ -761,7 +813,7 @@ public class MainViewModel implements Serializable {
     }
 
     @Command
-    @NotifyChange({"bookingConfirmModalOpen", "activeMenu", "activePageUri", "activePageTitle", "activePageSubtitle", "formTitle", "formNote", "formErrorMessage", "roomFieldError", "dateFieldError", "timeFieldError", "unitFieldError", "titleFieldError", "noteFieldError", "myBookings", "myActiveBookings", "pendingMyBookingsCount", "filteredMyBookings", "ongoingBooking", "upcomingBooking", "filteredRooms", "sortedFilteredRooms", "usedBookingsForFilterDate", "pagedUsedBookings", "usedTotalCount", "usedPageNumber", "usedRangeLabel", "canUsedPrev", "canUsedNext", "usedPageNumbers", "availableRoomsNow", "currentRealtimeWindowLabel", "scheduleCards", "modalHourlySlots", "roleNotifications", "unreadNotificationCount", "selectedRoomDayBookings"})
+    @NotifyChange({"bookingConfirmModalOpen", "activeMenu", "activePageUri", "activePageTitle", "activePageSubtitle", "formTitle", "formNote", "formErrorMessage", "roomFieldError", "dateFieldError", "timeFieldError", "unitFieldError", "titleFieldError", "noteFieldError", "myBookings", "myActiveBookings", "pendingMyBookingsCount", "filteredMyBookings", "ongoingBooking", "upcomingBooking", "filteredRooms", "sortedFilteredRooms", "groupedMobileRooms", "usedBookingsForFilterDate", "pagedUsedBookings", "usedTotalCount", "usedPageNumber", "usedRangeLabel", "canUsedPrev", "canUsedNext", "usedPageNumbers", "availableRoomsNow", "currentRealtimeWindowLabel", "scheduleCards", "modalHourlySlots", "roleNotifications", "unreadNotificationCount", "selectedRoomDayBookings"})
     public void submitBooking() {
         this.bookingConfirmModalOpen = false;
         clearFormErrorState();
@@ -955,6 +1007,52 @@ public class MainViewModel implements Serializable {
         return mins;
     }
 
+    public List<String> getDurationPresetOptions() {
+        return java.util.Arrays.asList("1 jam", "1,5 jam", "2 jam", "2,5 jam", "3 jam", "4 jam");
+    }
+
+    public String getFormDurationPreset() {
+        int total = getComputedTotalDurationMinutes();
+        switch (total) {
+            case 90: return "1,5 jam";
+            case 120: return "2 jam";
+            case 150: return "2,5 jam";
+            case 180: return "3 jam";
+            case 240: return "4 jam";
+            default: return "1 jam";
+        }
+    }
+
+    public void setFormDurationPreset(String preset) {
+        if (preset == null) return;
+        switch (preset.trim()) {
+            case "1,5 jam":
+                this.formDurationHour = "1";
+                this.formDurationMinute = "30";
+                break;
+            case "2 jam":
+                this.formDurationHour = "2";
+                this.formDurationMinute = "00";
+                break;
+            case "2,5 jam":
+                this.formDurationHour = "2";
+                this.formDurationMinute = "30";
+                break;
+            case "3 jam":
+                this.formDurationHour = "3";
+                this.formDurationMinute = "00";
+                break;
+            case "4 jam":
+                this.formDurationHour = "4";
+                this.formDurationMinute = "00";
+                break;
+            default:
+                this.formDurationHour = "1";
+                this.formDurationMinute = "00";
+                break;
+        }
+    }
+
     public List<String> getDurationHourOptions() {
         List<String> hours = new ArrayList<>();
         for (int h = 0; h <= 6; h++) {
@@ -1044,7 +1142,7 @@ public class MainViewModel implements Serializable {
                 }
                 refreshRoleNotifications();
                 notifyProps("myBookings", "myActiveBookings", "pendingMyBookingsCount", "filteredMyBookings",
-                    "ongoingBooking", "upcomingBooking", "filteredRooms", "sortedFilteredRooms",
+                    "ongoingBooking", "upcomingBooking", "filteredRooms", "sortedFilteredRooms", "groupedMobileRooms",
                     "usedBookingsForFilterDate", "pagedUsedBookings", "usedTotalCount",
                     "usedPageNumber", "usedRangeLabel", "canUsedPrev", "canUsedNext", "usedPageNumbers",
                     "availableRoomsNow", "currentRealtimeWindowLabel", "scheduleCards",
@@ -1122,7 +1220,7 @@ public class MainViewModel implements Serializable {
     }
 
     @Command
-    @NotifyChange({"maintenanceModalOpen", "allRooms", "filteredRooms", "sortedFilteredRooms", "availableRoomsNow", "adminDashboardRooms", "adminAvailableRoomCount", "adminMaintenanceRoomCount", "roleNotifications", "unreadNotificationCount"})
+    @NotifyChange({"maintenanceModalOpen", "allRooms", "filteredRooms", "sortedFilteredRooms", "groupedMobileRooms", "availableRoomsNow", "adminDashboardRooms", "adminAvailableRoomCount", "adminMaintenanceRoomCount", "roleNotifications", "unreadNotificationCount"})
     public void saveRoomMaintenance() {
         if (maintenanceRoom == null || maintenanceReason == null || maintenanceReason.trim().isEmpty()) {
             Clients.showNotification("Alasan penutupan ruangan wajib diisi.", "warning", null, "top_center", 2500);
@@ -1146,7 +1244,7 @@ public class MainViewModel implements Serializable {
         }
         this.maintenanceModalOpen = false;
         refreshRoleNotifications();
-        notifyProps("allRooms", "filteredRooms", "sortedFilteredRooms", "availableRoomsNow", "adminDashboardRooms", "totalRoomCount");
+        notifyProps("allRooms", "filteredRooms", "sortedFilteredRooms", "groupedMobileRooms", "availableRoomsNow", "adminDashboardRooms", "totalRoomCount");
         notifyProps("roleNotifications", "unreadNotificationCount", "adminAvailableRoomCount", "adminMaintenanceRoomCount");
         Clients.showNotification("Ruangan ditutup sementara. Peminjaman baru diblokir; jadwal yang sudah ada tetap berlaku.", "info", null, "top_center", 3000);
     }
@@ -1164,7 +1262,7 @@ public class MainViewModel implements Serializable {
             }
             if (cleared) {
                 refreshRoleNotifications();
-                notifyProps("allRooms", "filteredRooms", "sortedFilteredRooms", "availableRoomsNow", "adminDashboardRooms", "totalRoomCount");
+                notifyProps("allRooms", "filteredRooms", "sortedFilteredRooms", "groupedMobileRooms", "availableRoomsNow", "adminDashboardRooms", "totalRoomCount");
                 notifyProps("roleNotifications", "unreadNotificationCount", "adminAvailableRoomCount", "adminMaintenanceRoomCount");
                 Clients.showNotification("Ruangan dibuka kembali.", "info", null, "top_center", 2200);
             } else {
@@ -1195,7 +1293,7 @@ public class MainViewModel implements Serializable {
     }
 
     @Command
-    @NotifyChange({"roomFormModalOpen", "allRooms", "filteredRooms", "sortedFilteredRooms", "totalRoomCount", "adminDashboardRooms", "formRoomId", "selectedFormRoom"})
+    @NotifyChange({"roomFormModalOpen", "allRooms", "filteredRooms", "sortedFilteredRooms", "groupedMobileRooms", "totalRoomCount", "adminDashboardRooms", "formRoomId", "selectedFormRoom"})
     public void saveAdminRoom() {
         if (adminRoomName == null || adminRoomName.trim().isEmpty()) {
             Clients.showNotification("Nama ruangan wajib diisi.", "warning", null, "top_center", 2400);
@@ -1250,7 +1348,7 @@ public class MainViewModel implements Serializable {
                     this.filterRoomId = "ALL";
                     this.filterRoomLabel = "Semua Ruangan";
                 }
-                notifyProps("allRooms", "filteredRooms", "sortedFilteredRooms", "totalRoomCount", "adminDashboardRooms", "formRoomId", "selectedFormRoom", "filterRoomId", "filterRoomLabel");
+                notifyProps("allRooms", "filteredRooms", "sortedFilteredRooms", "groupedMobileRooms", "totalRoomCount", "adminDashboardRooms", "formRoomId", "selectedFormRoom", "filterRoomId", "filterRoomLabel");
                 Clients.showNotification("Ruangan " + room.getName() + " telah dihapus.", "info", null, "top_center", 2200);
             }
         );
@@ -1369,6 +1467,7 @@ public class MainViewModel implements Serializable {
             case "ruangan": return "/peminjam/ruangan.zul";
             case "ajukan": return "/peminjam/ajukan.zul";
             case "pengajuan_saya": return "/peminjam/pengajuan_saya.zul";
+            case "buat_undangan": return "/peminjam/buat_undangan.zul";
             default: return "/peminjam/ruangan.zul";
         }
     }
@@ -1391,6 +1490,7 @@ public class MainViewModel implements Serializable {
             case "ruangan": return "Daftar Ruangan";
             case "ajukan": return "Ajukan Peminjaman";
             case "pengajuan_saya": return "Peminjaman Saya";
+            case "buat_undangan": return "Buat Undangan";
             default: return "Dashboard";
         }
     }
@@ -1788,7 +1888,7 @@ public class MainViewModel implements Serializable {
     }
 
     public String getRoomSearchQuery() { return roomSearchQuery; }
-    @NotifyChange({"roomSearchQuery", "filteredRooms", "sortedFilteredRooms",
+    @NotifyChange({"roomSearchQuery", "filteredRooms", "sortedFilteredRooms", "groupedMobileRooms",
         "usedBookingsForFilterDate", "pagedUsedBookings", "usedTotalCount",
         "usedPageNumber", "usedRangeLabel", "canUsedPrev", "canUsedNext", "usedPageNumbers"})
     public void setRoomSearchQuery(String roomSearchQuery) {
@@ -2001,7 +2101,7 @@ public class MainViewModel implements Serializable {
     }
 
     @Command
-    @NotifyChange({"peminjamRoomTab", "filterDate", "filteredRooms", "sortedFilteredRooms",
+    @NotifyChange({"peminjamRoomTab", "filterDate", "filteredRooms", "sortedFilteredRooms", "groupedMobileRooms",
         "usedBookingsForFilterDate", "pagedUsedBookings", "usedTotalCount",
         "usedPageNumber", "usedRangeLabel", "canUsedPrev", "canUsedNext", "usedPageNumbers"})
     public void switchPeminjamRoomTab(@BindingParam("tab") String tab) {
@@ -2017,7 +2117,7 @@ public class MainViewModel implements Serializable {
     }
 
     @Command
-    @NotifyChange({"onlyAvailableRooms", "filteredRooms", "sortedFilteredRooms"})
+    @NotifyChange({"onlyAvailableRooms", "filteredRooms", "sortedFilteredRooms", "groupedMobileRooms"})
     public void toggleOnlyAvailableRooms() {
         this.onlyAvailableRooms = !this.onlyAvailableRooms;
     }
@@ -2079,6 +2179,78 @@ public class MainViewModel implements Serializable {
                 return Integer.compare(rankA, rankB);
             })
             .collect(Collectors.toList());
+    }
+
+    public static class MobileRoomGroup implements Serializable {
+        private static final long serialVersionUID = 1L;
+        private final String buildingTitle;
+        private final List<RoomItem> rooms;
+
+        public MobileRoomGroup(String buildingTitle, List<RoomItem> rooms) {
+            this.buildingTitle = buildingTitle;
+            this.rooms = rooms;
+        }
+
+        public String getBuildingTitle() { return buildingTitle; }
+        public List<RoomItem> getRooms() { return rooms; }
+    }
+
+    public List<MobileRoomGroup> getGroupedMobileRooms() {
+        List<RoomItem> rooms = getSortedFilteredRooms();
+        Map<String, List<RoomItem>> grouped = new HashMap<>();
+        for (RoomItem r : rooms) {
+            String rawBuilding = r.getBuilding() == null ? "" : r.getBuilding().trim();
+            String cleanBuilding = rawBuilding.replaceFirst("(?i)^gedung\\s+", "").trim().toUpperCase();
+            if (cleanBuilding.isEmpty()) cleanBuilding = "LAINNYA";
+            grouped.computeIfAbsent(cleanBuilding, k -> new ArrayList<>()).add(r);
+        }
+
+        List<String> keys = new ArrayList<>(grouped.keySet());
+        keys.sort((a, b) -> {
+            if ("LAINNYA".equals(a) && !"LAINNYA".equals(b)) return 1;
+            if (!"LAINNYA".equals(a) && "LAINNYA".equals(b)) return -1;
+            return a.compareToIgnoreCase(b);
+        });
+
+        List<MobileRoomGroup> result = new ArrayList<>();
+        for (String key : keys) {
+            List<RoomItem> list = grouped.get(key);
+            list.sort((a, b) -> {
+                int maintA = a.isMaintenanceMode() ? 1 : 0;
+                int maintB = b.isMaintenanceMode() ? 1 : 0;
+                if (maintA != maintB) return Integer.compare(maintA, maintB);
+                int floorA = extractFloorNumber(a.getFloor());
+                int floorB = extractFloorNumber(b.getFloor());
+                if (floorA != floorB) return Integer.compare(floorA, floorB);
+                String nameA = a.getName() == null ? "" : a.getName();
+                String nameB = b.getName() == null ? "" : b.getName();
+                return nameA.compareToIgnoreCase(nameB);
+            });
+            result.add(new MobileRoomGroup(key, list));
+        }
+        return result;
+    }
+
+    private int extractFloorNumber(String floor) {
+        if (floor == null || floor.trim().isEmpty()) return 999;
+        java.util.regex.Matcher m = java.util.regex.Pattern.compile("(\\d+)").matcher(floor);
+        if (m.find()) {
+            try {
+                return Integer.parseInt(m.group(1));
+            } catch (NumberFormatException ignored) {
+                return 999;
+            }
+        }
+        return 999;
+    }
+
+    public String formatCompactRoomMeta(RoomItem room) {
+        if (room == null) return "";
+        String floor = room.getFloor() == null ? "" : room.getFloor().trim();
+        String shortFloor = floor.replaceFirst("(?i)^lantai\\s*", "LT ").replaceFirst("(?i)^lt\\.?\\s*", "LT ").trim();
+        String cap = room.getCapacity() + " org";
+        if (shortFloor.isEmpty()) return cap;
+        return shortFloor + " · " + cap;
     }
 
     public String getFormattedFilterDate() {
@@ -2467,7 +2639,7 @@ public class MainViewModel implements Serializable {
     public Date getFilterEndTime() { return filterEndTime; }
     public void setFilterEndTime(Date filterEndTime) { this.filterEndTime = filterEndTime; }
     public String getFilterSession() { return filterSession; }
-    @NotifyChange({"filterSession", "filterStartTime", "filterEndTime", "filteredRooms", "sortedFilteredRooms",
+    @NotifyChange({"filterSession", "filterStartTime", "filterEndTime", "filteredRooms", "sortedFilteredRooms", "groupedMobileRooms",
         "usedBookingsForFilterDate", "pagedUsedBookings", "usedTotalCount",
         "usedPageNumber", "usedRangeLabel", "canUsedPrev", "canUsedNext", "usedPageNumbers"})
     public void setFilterSession(String filterSession) {
@@ -2479,7 +2651,7 @@ public class MainViewModel implements Serializable {
         this.usedPageIndex = 0;
     }
     public String getFilterRoomId() { return filterRoomId; }
-    @NotifyChange({"filterRoomId", "filterRoomLabel", "filteredRooms", "sortedFilteredRooms",
+    @NotifyChange({"filterRoomId", "filterRoomLabel", "filteredRooms", "sortedFilteredRooms", "groupedMobileRooms",
         "usedBookingsForFilterDate", "pagedUsedBookings", "usedTotalCount",
         "usedPageNumber", "usedRangeLabel", "canUsedPrev", "canUsedNext", "usedPageNumbers"})
     public void setFilterRoomId(String filterRoomId) {
@@ -2550,6 +2722,7 @@ public class MainViewModel implements Serializable {
 
     @Command
     @NotifyChange({
+        "activeMenu", "activePageUri", "activePageTitle", "activePageSubtitle",
         "invitationModalOpen", "invitationBooking", "invitationTemplate",
         "invitationSignerPin", "invitationSignerTitle", "invitationSignerName",
         "invitationSearchQuery", "allInvitationSigners",
@@ -2565,6 +2738,7 @@ public class MainViewModel implements Serializable {
         this.invitationSearchQuery = "";
         this.selectedInvitationNips = new LinkedHashSet<>();
         this.invitationModalOpen = true;
+        this.activeMenu = "buat_undangan";
     }
 
     @Command
@@ -2581,9 +2755,10 @@ public class MainViewModel implements Serializable {
     }
 
     @Command
-    @NotifyChange({"invitationModalOpen"})
+    @NotifyChange({"activeMenu", "activePageUri", "activePageTitle", "activePageSubtitle", "invitationModalOpen"})
     public void closeInvitationModal() {
         this.invitationModalOpen = false;
+        this.activeMenu = "pengajuan_saya";
     }
 
     @Command

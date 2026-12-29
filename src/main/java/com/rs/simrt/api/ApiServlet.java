@@ -256,6 +256,7 @@ public class ApiServlet extends HttpServlet {
         String scope = request.getParameter("scope");
         String dateParam = request.getParameter("date");
         if ("used".equalsIgnoreCase(scope)) {
+            LocalDate today = LocalDate.now(APP_ZONE);
             boolean allDates = dateParam == null
                 || dateParam.trim().isEmpty()
                 || "ALL".equalsIgnoreCase(dateParam.trim());
@@ -264,7 +265,16 @@ public class ApiServlet extends HttpServlet {
             boolean isAdmin = "ADMIN".equalsIgnoreCase(user.getRole());
             List<Map<String, Object>> used = new ArrayList<>();
             for (BookingItem b : store.getAllBookings()) {
-                if (isoDate != null && !isoDate.equals(b.getDate())) continue;
+                if (b.getDate() == null || b.getDate().trim().isEmpty()) continue;
+                if (isoDate != null) {
+                    if (!isoDate.equals(b.getDate())) continue;
+                } else {
+                    try {
+                        if (LocalDate.parse(b.getDate()).isBefore(today)) continue;
+                    } catch (DateTimeParseException e) {
+                        continue;
+                    }
+                }
                 if ("DIBATALKAN".equalsIgnoreCase(b.getStatus())
                         || "DITOLAK".equalsIgnoreCase(b.getStatus())) continue;
                 if (roomId != null && !roomId.equals(b.getRoomId())) continue;
@@ -285,11 +295,9 @@ public class ApiServlet extends HttpServlet {
                 used.add(item);
             }
             used.sort((a, b) -> {
-                if (allDates) {
-                    int cmpDate = String.valueOf(b.get("date"))
-                        .compareTo(String.valueOf(a.get("date")));
-                    if (cmpDate != 0) return cmpDate;
-                }
+                int cmpDate = String.valueOf(a.get("date"))
+                    .compareTo(String.valueOf(b.get("date")));
+                if (cmpDate != 0) return cmpDate;
                 int cmpTime = String.valueOf(a.get("startTime"))
                     .compareTo(String.valueOf(b.get("startTime")));
                 if (cmpTime != 0) return cmpTime;

@@ -313,7 +313,12 @@ class _PeminjamRoomsTabState extends State<PeminjamRoomsTab> {
             children: [
               Expanded(
                 child: Text(
-                  DateTimeHelper.toMonthYear(_selectedDate),
+                  DateTimeHelper.toStripMonthRange(
+                    _stripDates.first,
+                    _stripDates.last,
+                  ),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
                   style: textTheme.titleMedium?.copyWith(
                     fontFeatures: AppTheme.tabularNums,
                   ),
@@ -345,6 +350,9 @@ class _PeminjamRoomsTabState extends State<PeminjamRoomsTab> {
                     isSelected:
                         DateTimeHelper.isSameDay(_stripDates[i], _selectedDate),
                     isToday: DateTimeHelper.isSameDay(_stripDates[i], today),
+                    showMonthTag: _stripDates[i].day == 1 ||
+                        (i > 0 &&
+                            _stripDates[i].month != _stripDates[i - 1].month),
                     disabled: _stripDates[i].isBefore(today),
                     onTap: () => _selectDate(_stripDates[i]),
                   ),
@@ -642,6 +650,7 @@ class _PeminjamRoomsTabState extends State<PeminjamRoomsTab> {
                         floorCapacity,
                         style: textTheme.bodySmall?.copyWith(
                           fontSize: 13.5,
+                          fontWeight: FontWeight.w500,
                           color: AppTheme.textSecondary,
                           fontFeatures: AppTheme.tabularNums,
                         ),
@@ -834,6 +843,7 @@ class _DateStripCard extends StatelessWidget {
   final DateTime date;
   final bool isSelected;
   final bool isToday;
+  final bool showMonthTag;
   final bool disabled;
   final VoidCallback onTap;
 
@@ -841,6 +851,7 @@ class _DateStripCard extends StatelessWidget {
     required this.date,
     required this.isSelected,
     required this.isToday,
+    this.showMonthTag = false,
     required this.disabled,
     required this.onTap,
   });
@@ -861,17 +872,21 @@ class _DateStripCard extends StatelessWidget {
 
     return Material(
       color: bgColor,
-      borderRadius: BorderRadius.circular(12),
+      borderRadius: BorderRadius.circular(11),
       child: InkWell(
         onTap: disabled ? null : onTap,
         borderRadius: BorderRadius.circular(11),
         child: Container(
-          height: 66,
-          padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 4),
+          height: 68,
+          padding: const EdgeInsets.symmetric(vertical: 5, horizontal: 4),
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(11),
             border: Border.all(
-              color: isSelected ? AppTheme.brandPrimary : AppTheme.borderColor,
+              color: isSelected
+                  ? AppTheme.brandPrimary
+                  : (showMonthTag
+                      ? AppTheme.brandBorder
+                      : AppTheme.borderColor),
             ),
           ),
           child: Column(
@@ -880,7 +895,7 @@ class _DateStripCard extends StatelessWidget {
               Text(
                 DateTimeHelper.toShortWeekday(date),
                 style: TextStyle(
-                  fontSize: 13,
+                  fontSize: 12.5,
                   fontWeight: FontWeight.w600,
                   color: dayColor,
                 ),
@@ -889,28 +904,42 @@ class _DateStripCard extends StatelessWidget {
               Text(
                 '${date.day}',
                 style: TextStyle(
-                  fontSize: 18.5,
+                  fontSize: 18,
                   fontWeight: FontWeight.w700,
                   color: numColor,
                   height: 1.1,
                   fontFeatures: AppTheme.tabularNums,
                 ),
               ),
-              const SizedBox(height: 3),
+              const SizedBox(height: 2),
               SizedBox(
-                height: 4,
-                child: isToday
-                    ? Container(
-                        width: 4,
-                        height: 4,
-                        decoration: BoxDecoration(
-                          color: isSelected
-                              ? Colors.white
-                              : AppTheme.brandPrimary,
-                          shape: BoxShape.circle,
-                        ),
-                      )
-                    : null,
+                height: 12,
+                child: Center(
+                  child: showMonthTag
+                      ? Text(
+                          DateTimeHelper.toShortMonth(date),
+                          style: TextStyle(
+                            fontSize: 10.5,
+                            fontWeight: FontWeight.w700,
+                            height: 1.0,
+                            color: isSelected
+                                ? Colors.white
+                                : AppTheme.brandPrimary,
+                          ),
+                        )
+                      : (isToday
+                          ? Container(
+                              width: 4,
+                              height: 4,
+                              decoration: BoxDecoration(
+                                color: isSelected
+                                    ? Colors.white
+                                    : AppTheme.brandPrimary,
+                                shape: BoxShape.circle,
+                              ),
+                            )
+                          : null),
+                ),
               ),
             ],
           ),

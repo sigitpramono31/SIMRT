@@ -165,6 +165,17 @@ class ApiService {
     });
   }
 
+  Future<String> fetchStaffParafBase64(String pin) {
+    return _safeCall(() async {
+      final res = await http
+          .get(_uri('/users/paraf', {'pin': pin}), headers: _headers())
+          .timeout(timeout);
+      final env = _decodeEnvelope(res);
+      final data = env['data'] as Map<String, dynamic>? ?? const {};
+      return (data['paraf'] ?? '').toString().trim();
+    });
+  }
+
   Future<List<RoomModel>> fetchRooms({
     String? date,
     String? start,
