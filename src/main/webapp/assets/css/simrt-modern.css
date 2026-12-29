@@ -1869,3 +1869,9 @@ body,
     justify-content: center;
   }
 }
+
+
+/* Admin 5-item Mobile Bottom Nav Grid */
+.bottom-nav-grid-admin {
+  grid-template-columns: repeat(5, minmax(0, 1fr)) !important;
+}
