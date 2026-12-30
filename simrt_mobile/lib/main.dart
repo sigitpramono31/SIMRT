@@ -22,12 +22,25 @@ class SimrtMobileApp extends StatefulWidget {
 class _SimrtMobileAppState extends State<SimrtMobileApp>
     with WidgetsBindingObserver {
   final AppState _appState = AppState();
+  final GlobalKey<NavigatorState> _navigatorKey = GlobalKey<NavigatorState>();
+  bool _wasLoggedIn = false;
 
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    _appState.addListener(_handleAuthNavigationReset);
     _appState.bootstrap();
+  }
+
+  void _handleAuthNavigationReset() {
+    final isLoggedIn = _appState.currentUser != null;
+    if (_wasLoggedIn && !isLoggedIn) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        _navigatorKey.currentState?.popUntil((route) => route.isFirst);
+      });
+    }
+    _wasLoggedIn = isLoggedIn;
   }
 
   @override
@@ -39,6 +52,7 @@ class _SimrtMobileAppState extends State<SimrtMobileApp>
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
+    _appState.removeListener(_handleAuthNavigationReset);
     _appState.dispose();
     super.dispose();
   }
@@ -62,6 +76,7 @@ class _SimrtMobileAppState extends State<SimrtMobileApp>
         }
 
         return MaterialApp(
+          navigatorKey: _navigatorKey,
           title: 'SIMRT Mobile',
           debugShowCheckedModeBanner: false,
           theme: AppTheme.lightTheme,

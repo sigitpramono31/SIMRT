@@ -23,10 +23,12 @@ class ApiService {
   String baseUrl;
   final Duration timeout;
   String? authToken;
+  void Function(String message)? onUnauthorized;
 
   ApiService({
     required this.baseUrl,
     this.timeout = const Duration(seconds: 10),
+    this.onUnauthorized,
   });
 
   Uri _uri(String path, [Map<String, String>? query]) {
@@ -44,7 +46,10 @@ class ApiService {
     return headers;
   }
 
-  Map<String, dynamic> _decodeEnvelope(http.Response response) {
+  Map<String, dynamic> _decodeEnvelope(
+    http.Response response, {
+    bool notifyUnauthorized = true,
+  }) {
     Map<String, dynamic> body;
     try {
       body = jsonDecode(response.body) as Map<String, dynamic>;
@@ -59,8 +64,16 @@ class ApiService {
         response.statusCode >= 200 &&
         response.statusCode < 300;
     if (!ok) {
+      final message =
+          (body['message'] ?? 'Terjadi kesalahan pada server.').toString();
+      if (notifyUnauthorized &&
+          response.statusCode == 401 &&
+          authToken != null &&
+          authToken!.isNotEmpty) {
+        onUnauthorized?.call(message);
+      }
       throw ApiException(
-        (body['message'] ?? 'Terjadi kesalahan pada server.').toString(),
+        message,
         statusCode: response.statusCode,
       );
     }
@@ -102,7 +115,7 @@ class ApiService {
             body: jsonEncode({'username': username, 'password': password}),
           )
           .timeout(timeout);
-      final env = _decodeEnvelope(res);
+      final env = _decodeEnvelope(res, notifyUnauthorized: false);
       final user = UserModel.fromJson(env['data'] as Map<String, dynamic>);
       authToken = user.accessToken;
       return user;
@@ -117,7 +130,7 @@ class ApiService {
         final res = await http
             .post(_uri('/auth/logout'), headers: _headers())
             .timeout(timeout);
-        _decodeEnvelope(res);
+        _decodeEnvelope(res, notifyUnauthorized: false);
       });
     } finally {
       authToken = null;
