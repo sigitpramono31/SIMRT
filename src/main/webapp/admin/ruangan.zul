@@ -33,15 +33,21 @@
                             <span visible="@load(r.maintenanceMode)"> · <label value="@load(r.maintenanceReason)" /></span>
                         </n:div>
 
-                        <n:div class="action-row-equal">
+                        <n:div style="display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:10px;">
                             <button label="Ubah" onClick="@command('openEditRoomModal', room=r)"
-                                    sclass="btn btn-secondary" />
-                            <button label="Tutup sementara" onClick="@command('openMaintenanceModal', room=r)"
-                                    visible="@load(not r.maintenanceMode)" sclass="btn btn-secondary" />
-                            <button label="Buka kembali" onClick="@command('clearRoomMaintenance', room=r)"
-                                    visible="@load(r.maintenanceMode)" sclass="btn btn-secondary" />
-                            <button label="Hapus" onClick="@command('deleteAdminRoom', room=r)"
-                                    sclass="btn btn-danger-soft" />
+                                    sclass="btn btn-secondary btn-sm btn-block" />
+                            <span visible="@load(not r.maintenanceMode)">
+                                <button label="Tutup sementara" onClick="@command('openMaintenanceModal', room=r)"
+                                        sclass="btn btn-secondary btn-sm btn-block" />
+                            </span>
+                            <span visible="@load(r.maintenanceMode)">
+                                <button label="Buka kembali" onClick="@command('clearRoomMaintenance', room=r)"
+                                        sclass="btn btn-secondary btn-sm btn-block" />
+                            </span>
+                            <n:div style="grid-column: span 2;">
+                                <button label="Hapus" onClick="@command('deleteAdminRoom', room=r)"
+                                        sclass="btn btn-danger-soft btn-sm btn-block" />
+                            </n:div>
                         </n:div>
                     </n:div>
                 </template>
@@ -54,11 +60,11 @@
                      emptyMessage="Belum ada master ruangan. Klik Tambah Ruangan Baru.">
                 <listhead>
                     <listheader label="Kode" width="9%" />
-                    <listheader label="Nama Ruangan" width="19%" />
+                    <listheader label="Nama Ruangan" width="23%" />
                     <listheader label="Lokasi" width="25%" />
-                    <listheader label="Kapasitas" width="10%" align="center" />
-                    <listheader label="Status" width="18%" />
-                    <listheader label="Aksi" width="19%" align="center" />
+                    <listheader label="Kapasitas" width="11%" align="center" />
+                    <listheader label="Status" width="12%" align="center" />
+                    <listheader label="Aksi" width="20%" align="center" />
                 </listhead>
                 <template name="model" var="r">
                     <listitem>

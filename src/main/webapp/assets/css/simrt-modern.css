@@ -2555,3 +2555,385 @@ body,
     width: 100%;
   }
 }
+
+
+/* Universal Dynamic & Mobile-Responsive Reflow (Admin & Peminjam) */
+@media (max-width: 767px) {
+  .app-shell:not(.simrt-peminjam-shell) .main-container {
+    padding: 16px 14px 96px !important;
+  }
+
+  .grid-kpi-4 {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 10px !important;
+  }
+
+  .admin-dashboard-panel-grid {
+    grid-template-columns: 1fr !important;
+    gap: 12px !important;
+  }
+
+  .action-row-equal {
+    grid-template-columns: 1fr !important;
+    gap: 8px !important;
+  }
+
+  .simrt-subtabs {
+    width: 100% !important;
+    display: grid !important;
+    grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+  }
+}
+
+/* =========================================================
+   Monitoring / Audit Log — Tabs, Filters, Badges & Detail Modal
+   ========================================================= */
+.simrt-log-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 14px;
+}
+
+@media (max-width: 767px) {
+  .simrt-log-tabs {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    padding-bottom: 4px;
+    scrollbar-width: none;
+  }
+  .simrt-log-tabs::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+.simrt-log-tab,
+.simrt-log-tab.z-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 38px;
+  padding: 0 14px;
+  border-radius: 12px;
+  background-color: #ffffff;
+  background-image: none;
+  border: 1px solid #d3e2e8;
+  color: #365663;
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+  flex-shrink: 0;
+  cursor: pointer;
+  box-shadow: none;
+  transition: all 0.15s ease;
+}
+
+.simrt-log-tab:hover,
+.simrt-log-tab.z-button:hover {
+  background-color: #f0f7fa;
+  border-color: #a9d4e6;
+  color: #14749a;
+}
+
+.simrt-log-tab-active,
+.simrt-log-tab-active.z-button {
+  background-color: #e5f3f9 !important;
+  border-color: #198ab5 !important;
+  color: #14749a !important;
+  font-weight: 700;
+}
+
+.simrt-log-tab-count {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 22px;
+  height: 20px;
+  padding: 0 7px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 700;
+  background-color: #edf5f9;
+  color: #155672;
+}
+
+.simrt-log-tab-active .simrt-log-tab-count {
+  background-color: #198ab5;
+  color: #ffffff;
+}
+
+/* Filter Row */
+.simrt-log-filter-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: center;
+}
+
+.simrt-log-col-search {
+  flex: 2 1 240px;
+  min-width: 0;
+}
+
+.simrt-log-col-search .z-textbox {
+  width: 100% !important;
+  height: 42px !important;
+  padding: 0 12px !important;
+  border-radius: 12px !important;
+  font-size: 13.5px !important;
+}
+
+.simrt-log-col-select {
+  flex: 1 1 155px;
+  min-width: 0;
+}
+
+.simrt-log-col-select .z-combobox,
+.simrt-log-col-select .z-select {
+  width: 100% !important;
+  height: 42px !important;
+  border-radius: 12px !important;
+}
+
+.simrt-log-col-reset {
+  flex: 0 0 auto;
+}
+
+@media (max-width: 767px) {
+  .simrt-log-col-search,
+  .simrt-log-col-select {
+    flex: 1 1 100%;
+  }
+  .simrt-log-col-reset {
+    flex: 1 1 100%;
+    display: flex;
+    justify-content: flex-end;
+  }
+}
+
+/* Badges Kategori & Aksi */
+.simrt-log-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 9px;
+  border-radius: 9999px;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1.3;
+  white-space: nowrap;
+}
+
+.simrt-cat-booking { background: #e5f3f9; color: #14749a; border: 1px solid #a9d4e6; }
+.simrt-cat-master  { background: #fff7e6; color: #a85a08; border: 1px solid #f6cf8a; }
+.simrt-cat-access  { background: #f3e8ff; color: #6b21a8; border: 1px solid #d8b4fe; }
+.simrt-cat-system  { background: #f1f5f9; color: #334155; border: 1px solid #cbd5e1; }
+
+.simrt-act-green  { background: #e6f7f0; color: #066f51; border: 1px solid #9be0c6; }
+.simrt-act-red    { background: #fef0f0; color: #b4232c; border: 1px solid #f6b8bc; }
+.simrt-act-blue   { background: #e5f3f9; color: #14749a; border: 1px solid #a9d4e6; }
+.simrt-act-purple { background: #f3e8ff; color: #6b21a8; border: 1px solid #d8b4fe; }
+
+/* Tipografi Kolom Log */
+.simrt-log-ts     { font-size: 12.5px; font-weight: 600; color: #102a3c; white-space: nowrap; }
+.simrt-log-actor  { font-size: 13px; font-weight: 600; color: #102a3c; }
+.simrt-log-target { font-size: 13px; font-weight: 600; color: #134e6a; }
+.simrt-log-desc   { font-size: 12.5px; color: #4b6570; line-height: 1.45; }
+
+.simrt-log-detail-btn,
+.simrt-log-detail-btn.z-button {
+  min-height: 30px !important;
+  padding: 4px 10px !important;
+  font-size: 12px !important;
+  border-radius: 8px !important;
+  white-space: nowrap;
+}
+
+/* Status Kosong / Memuat / Error */
+.simrt-log-state-box {
+  padding: 36px 20px;
+  text-align: center;
+  background: #ffffff;
+  border: 1px solid #d3e2e8;
+  border-radius: 16px;
+  color: #4b6570;
+  font-size: 13.5px;
+  font-weight: 500;
+}
+
+.simrt-log-state-error {
+  background: #fef0f0;
+  border-color: #f6b8bc;
+  color: #b4232c;
+}
+
+/* Kartu Mobile Monitoring */
+.simrt-log-mobile-card {
+  padding: 14px;
+  border-radius: 14px;
+  background: #ffffff;
+  border: 1px solid #d3e2e8;
+}
+
+.simrt-log-card-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+
+.simrt-log-card-target {
+  font-size: 15px;
+  font-weight: 700;
+  color: #102a3c;
+}
+
+.simrt-log-card-meta {
+  margin-top: 2px;
+  font-size: 12px;
+  color: #5f808c;
+  font-weight: 500;
+}
+
+.simrt-log-card-desc {
+  margin-top: 8px;
+  font-size: 13px;
+  color: #4b6570;
+  line-height: 1.45;
+}
+
+.simrt-log-card-foot {
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px solid #e4eef2;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+/* Modal Lihat Detail */
+.simrt-log-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 1200;
+  background: rgba(16, 42, 60, 0.45);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+}
+
+.simrt-log-modal-panel {
+  width: 100%;
+  max-width: 560px;
+  max-height: 90vh;
+  background: #ffffff;
+  border-radius: 16px;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  box-shadow: 0 20px 44px rgba(16, 42, 60, 0.24);
+}
+
+@media (max-width: 639px) {
+  .simrt-log-modal-backdrop {
+    align-items: flex-end;
+    padding: 0;
+  }
+  .simrt-log-modal-panel {
+    max-width: 100%;
+    border-radius: 20px 20px 0 0;
+    max-height: 88vh;
+  }
+}
+
+.simrt-log-modal-body {
+  padding: 16px 20px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.simrt-log-meta-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+@media (max-width: 639px) {
+  .simrt-log-meta-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.simrt-log-meta-box {
+  background: #f8fbfd;
+  border: 1px solid #d3e2e8;
+  border-radius: 10px;
+  padding: 10px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.simrt-log-meta-label {
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: #5f808c;
+}
+
+.simrt-log-meta-value {
+  font-size: 13px;
+  color: #102a3c;
+  font-weight: 600;
+  word-break: break-word;
+}
+
+.simrt-log-diff-box {
+  background: #edf5f9;
+  border: 1px solid #cde1ec;
+  border-radius: 10px;
+  padding: 10px 12px;
+}
+
+.simrt-log-diff-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.simrt-log-diff-old {
+  padding: 3px 9px;
+  border-radius: 6px;
+  background: #fef0f0;
+  color: #b4232c;
+  font-size: 12.5px;
+  font-weight: 600;
+}
+
+.simrt-log-diff-arrow {
+  font-size: 13px;
+  font-weight: 700;
+  color: #5f808c;
+}
+
+.simrt-log-diff-new {
+  padding: 3px 9px;
+  border-radius: 6px;
+  background: #e6f7f0;
+  color: #066f51;
+  font-size: 12.5px;
+  font-weight: 600;
+}
+
+.simrt-log-note-text {
+  font-size: 13px;
+  color: #102a3c;
+  line-height: 1.5;
+}
