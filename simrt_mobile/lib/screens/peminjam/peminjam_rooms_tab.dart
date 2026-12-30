@@ -112,7 +112,12 @@ class _PeminjamRoomsTabState extends State<PeminjamRoomsTab> {
   }
 
   Future<void> _loadAllUsedBookings({bool forceRefresh = false}) async {
-    final cached = widget.appState.cachedAllUsedBookings();
+    final filterIso = _usedFilterDate == null
+        ? null
+        : DateTimeHelper.toIsoDate(_usedFilterDate!);
+    final cached = filterIso == null
+        ? widget.appState.cachedAllUsedBookings()
+        : widget.appState.cachedUsedBookings(filterIso);
     if (!forceRefresh && cached != null) {
       if (mounted) {
         setState(() {
@@ -126,9 +131,12 @@ class _PeminjamRoomsTabState extends State<PeminjamRoomsTab> {
     if (mounted) {
       setState(() => _loadingAllUsed = true);
     }
-    final list = await widget.appState.fetchAllUsedBookings(
-      forceRefresh: forceRefresh,
-    );
+    final list = filterIso == null
+        ? await widget.appState.fetchAllUsedBookings(forceRefresh: forceRefresh)
+        : await widget.appState.fetchUsedBookingsForDate(
+            filterIso,
+            forceRefresh: forceRefresh,
+          );
     if (!mounted) return;
     setState(() {
       _allUsedBookings = list;
@@ -148,6 +156,7 @@ class _PeminjamRoomsTabState extends State<PeminjamRoomsTab> {
       setState(() {
         _usedFilterDate = DateTime(picked.year, picked.month, picked.day);
       });
+      await _loadAllUsedBookings();
     }
   }
 
@@ -262,6 +271,7 @@ class _PeminjamRoomsTabState extends State<PeminjamRoomsTab> {
     final groupedRooms = _groupRoomsByBuilding(widget.appState.rooms);
     final sortedAllRooms = List<RoomModel>.from(widget.appState.rooms)
       ..sort((a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()));
+    final todayIso = DateTimeHelper.toIsoDate(today);
     final usedFilterIso = _usedFilterDate == null
         ? null
         : DateTimeHelper.toIsoDate(_usedFilterDate!);
@@ -269,11 +279,19 @@ class _PeminjamRoomsTabState extends State<PeminjamRoomsTab> {
       if (_usedFilterRoomId != 'ALL' && b.roomId != _usedFilterRoomId) {
         return false;
       }
-      if (usedFilterIso != null && b.date != usedFilterIso) {
-        return false;
+      if (usedFilterIso != null) {
+        return b.date == usedFilterIso;
       }
-      return true;
-    }).toList();
+      return b.date.compareTo(todayIso) >= 0;
+    }).toList()
+      ..sort((a, b) {
+        final cmpDate = a.date.compareTo(b.date);
+        if (cmpDate != 0) return cmpDate;
+        final cmpTime = a.startTime.compareTo(b.startTime);
+        return cmpTime != 0
+            ? cmpTime
+            : a.roomName.toLowerCase().compareTo(b.roomName.toLowerCase());
+      });
     final hasUsedFilter =
         _usedFilterRoomId != 'ALL' || _usedFilterDate != null;
 
@@ -415,10 +433,13 @@ class _PeminjamRoomsTabState extends State<PeminjamRoomsTab> {
               ),
               if (hasUsedFilter)
                 TextButton(
-                  onPressed: () => setState(() {
-                    _usedFilterRoomId = 'ALL';
-                    _usedFilterDate = null;
-                  }),
+                  onPressed: () {
+                    setState(() {
+                      _usedFilterRoomId = 'ALL';
+                      _usedFilterDate = null;
+                    });
+                    _loadAllUsedBookings();
+                  },
                   style: TextButton.styleFrom(
                     visualDensity: VisualDensity.compact,
                     padding: const EdgeInsets.symmetric(horizontal: 8),

@@ -15,6 +15,10 @@ import '../services/api_service.dart';
 class AppState extends ChangeNotifier {
   final ApiService api = ApiService(baseUrl: AppConfig.defaultBaseUrl);
 
+  AppState() {
+    api.onUnauthorized = handleSessionExpired;
+  }
+
   bool initialized = false;
   bool loading = false;
   bool submitting = false;
@@ -119,22 +123,45 @@ class AppState extends ChangeNotifier {
     try {
       await api.logout();
     } on ApiException catch (e) {
-      logoutError = e.message;
+      if (e.statusCode != 401) {
+        logoutError = e.message;
+      }
     }
+    _clearSessionState(message: logoutError);
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.remove(AppConfig.prefUserJson);
+    notifyListeners();
+  }
+
+  /// Dipanggil otomatis saat server mengembalikan HTTP 401 (token tidak valid / kedaluwarsa).
+  Future<void> handleSessionExpired([String? message]) async {
+    if (currentUser == null && (api.authToken == null || api.authToken!.isEmpty)) {
+      return;
+    }
+    final resolvedMessage = (message != null && message.trim().isNotEmpty)
+        ? message.trim()
+        : 'Sesi tidak valid atau sudah berakhir. Silakan login kembali.';
+    _clearSessionState(message: resolvedMessage);
+    notifyListeners();
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.remove(AppConfig.prefUserJson);
+  }
+
+  void _clearSessionState({String? message}) {
     api.authToken = null;
     currentUser = null;
     buildings = [];
     units = [];
+    staffDirectory = [];
     rooms = [];
     filteredRooms = [];
     bookings = [];
     notifications = [];
     _dailyAvailableCountCache.clear();
     _usedBookingsCache.clear();
-    errorMessage = logoutError;
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.remove(AppConfig.prefUserJson);
-    notifyListeners();
+    loading = false;
+    submitting = false;
+    errorMessage = message;
   }
 
   /// Dipanggil saat aplikasi kembali aktif (AppLifecycleState.resumed)
@@ -200,7 +227,7 @@ class AppState extends ChangeNotifier {
       _usedBookingsCache.clear();
       errorMessage = null;
     } catch (e) {
-      if (!silent) {
+      if (currentUser != null && !silent) {
         errorMessage = e.toString();
       }
     } finally {
@@ -230,7 +257,9 @@ class AppState extends ChangeNotifier {
       return null;
     } catch (e) {
       final msg = e.toString();
-      errorMessage = msg;
+      if (currentUser != null) {
+        errorMessage = msg;
+      }
       return msg;
     } finally {
       loading = false;
@@ -323,13 +352,17 @@ class AppState extends ChangeNotifier {
       _usedBookingsCache['ALL'] = fetched;
       return fetched;
     } catch (_) {
+      final todayIso = DateTimeHelper.toIsoDate(DateTime.now());
       final fallback = bookings
           .where(
-            (b) => b.status != 'DIBATALKAN' && b.status != 'DITOLAK',
+            (b) =>
+                b.status != 'DIBATALKAN' &&
+                b.status != 'DITOLAK' &&
+                b.date.compareTo(todayIso) >= 0,
           )
           .toList()
         ..sort((a, b) {
-          final cmpDate = b.date.compareTo(a.date);
+          final cmpDate = a.date.compareTo(b.date);
           if (cmpDate != 0) return cmpDate;
           final cmpTime = a.startTime.compareTo(b.startTime);
           return cmpTime != 0

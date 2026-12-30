@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:simrt_mobile/core/app_config.dart';
 import 'package:simrt_mobile/core/app_theme.dart';
 import 'package:simrt_mobile/main.dart';
 import 'package:simrt_mobile/models/booking_model.dart';
@@ -17,7 +18,7 @@ void main() {
     await tester.pumpWidget(const SimrtMobileApp());
     await tester.pumpAndSettle();
 
-    expect(find.text('SIMRT Mobile'), findsOneWidget);
+    expect(find.text('SIMRT'), findsOneWidget);
     expect(find.text('Masuk'), findsOneWidget);
   });
 
@@ -227,5 +228,36 @@ void main() {
       ),
       findsOneWidget,
     );
+  });
+
+  test('AppState auto-logout saat sesi berakhir (HTTP 401)', () async {
+    SharedPreferences.setMockInitialValues({
+      AppConfig.prefUserJson: '{"nip":"peminjam","accessToken":"tok-lama"}',
+    });
+    final state = AppState()
+      ..initialized = true
+      ..currentUser = const UserModel(
+        nip: 'peminjam',
+        fullName: 'Staf Peminjam',
+        unit: 'Unit Pelayanan',
+        role: 'PEMINJAM',
+        active: true,
+        accessToken: 'tok-lama',
+      );
+    state.api.authToken = 'tok-lama';
+
+    await state.handleSessionExpired(
+      'Sesi tidak valid atau sudah berakhir. Silakan login kembali.',
+    );
+
+    expect(state.currentUser, isNull);
+    expect(state.api.authToken, isNull);
+    expect(
+      state.errorMessage,
+      'Sesi tidak valid atau sudah berakhir. Silakan login kembali.',
+    );
+
+    final prefs = await SharedPreferences.getInstance();
+    expect(prefs.getString(AppConfig.prefUserJson), isNull);
   });
 }
