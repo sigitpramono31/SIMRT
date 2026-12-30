@@ -1870,6 +1870,10 @@ body,
   }
 }
 
+/* Admin 5-item Mobile Bottom Nav Grid */
+.bottom-nav-grid-admin {
+  grid-template-columns: repeat(5, minmax(0, 1fr)) !important;
+}
 /* ==========================================================================
    SIMRT FLUTTER MOBILE PARITY (< 768px) & UNIFIED INVITATION MODAL
    Desktop (>= 768px) tetap utuh; aturan di bawah menyelaraskan tampilan HP

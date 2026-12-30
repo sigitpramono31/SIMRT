@@ -87,6 +87,8 @@ public class MainViewModel implements Serializable {
     private String newUnitName;
     private String selectedFormUnit;
     private String roomSearchQuery;
+    private String filterBookingStatus = "ALL";
+    private String adminMasterTab = "ruangan";
     private String formTitle;
     private String formNote;
     private String formErrorField;
@@ -1477,7 +1479,7 @@ public class MainViewModel implements Serializable {
             switch (menu) {
                 case "persetujuan": return "Monitoring Peminjaman";
                 case "ruangan": return "Master Ruangan";
-                case "master_data": return "Master Pengguna";
+                case "master_data": return "Master Data";
                 case "monitoring": return "Monitoring / Log Peminjaman";
                 case "jadwal": return "Jadwal Lintas Gedung";
                 case "laporan": return "Laporan Pemakaian Ruangan";
@@ -1500,7 +1502,7 @@ public class MainViewModel implements Serializable {
             switch (menu) {
                 case "persetujuan": return "Pantau jadwal yang dikonfirmasi otomatis dan status penggunaan ruangan";
                 case "ruangan": return "Kelola ruangan, nama gedung, lantai, dan kapasitas";
-                case "master_data": return "Pengaturan akun pengguna dan peran akses sistem";
+                case "master_data": return "Kelola data ruangan, pengguna, dan unit";
                 case "monitoring": return "Telusuri perubahan status dan detail seluruh peminjaman";
                 case "jadwal": return "Lihat agenda peminjaman seluruh ruangan";
                 case "laporan": return "Rekap peminjaman terkonfirmasi berdasarkan ruangan dan unit";
@@ -1878,6 +1880,47 @@ public class MainViewModel implements Serializable {
         } finally {
             bookingLogsLoading = false;
         }
+    }
+
+    public String getAdminMasterTab() { return adminMasterTab; }
+
+    public List<DashboardTrendItem> getTopScheduledRoomsThisMonth() {
+        YearMonth currentMonth = YearMonth.now(APP_ZONE);
+        Map<String, Integer> counts = new java.util.LinkedHashMap<>();
+        for (BookingItem b : SimrtRoomStore.getInstance().getAllBookings()) {
+            if ("DIBATALKAN".equals(b.getStatus()) || "DITOLAK".equals(b.getStatus())) continue;
+            try {
+                if (YearMonth.from(LocalDate.parse(b.getDate())).equals(currentMonth)) {
+                    String name = b.getRoomName() != null ? b.getRoomName() : "-";
+                    counts.put(name, counts.getOrDefault(name, 0) + 1);
+                }
+            } catch (Exception ignored) {}
+        }
+        List<Map.Entry<String, Integer>> sorted = counts.entrySet().stream()
+            .sorted((a, b) -> Integer.compare(b.getValue(), a.getValue()))
+            .limit(5)
+            .collect(Collectors.toList());
+        int max = sorted.isEmpty() ? 1 : Math.max(1, sorted.get(0).getValue());
+        List<DashboardTrendItem> bars = new ArrayList<>();
+        for (Map.Entry<String, Integer> entry : sorted) {
+            int pct = Math.max(8, (int) Math.round((entry.getValue() * 100.0) / max));
+            bars.add(new DashboardTrendItem(entry.getKey(), entry.getValue(), pct));
+        }
+        return bars;
+    }
+
+    @Command
+    @NotifyChange({"adminMasterTab"})
+    public void switchAdminMasterTab(@BindingParam("tab") String tab) {
+        if ("ruangan".equals(tab) || "pengguna".equals(tab) || "unit".equals(tab)) {
+            this.adminMasterTab = tab;
+        }
+    }
+
+    @Command
+    @NotifyChange({"filterBookingStatus", "usedBookingsForFilterDate"})
+    public void selectFilterBookingStatus(@BindingParam("status") String status) {
+        this.filterBookingStatus = (status == null || status.trim().isEmpty()) ? "ALL" : status;
     }
 
     public String getRoomSearchQuery() { return roomSearchQuery; }
@@ -2270,6 +2313,7 @@ public class MainViewModel implements Serializable {
                 }
             })
             .filter(b -> filterRoomId == null || "ALL".equals(filterRoomId) || filterRoomId.equals(b.getRoomId()))
+            .filter(b -> filterBookingStatus == null || "ALL".equals(filterBookingStatus) || filterBookingStatus.equals(b.getStatus()))
             .filter(b -> q.isEmpty()
                 || (b.getRoomName() != null && b.getRoomName().toLowerCase().contains(q))
                 || (b.getTitle() != null && b.getTitle().toLowerCase().contains(q))

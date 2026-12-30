@@ -37,6 +37,41 @@
 
         <n:div class="admin-dashboard-panel-grid">
             <n:div class="card">
+                <n:h3 class="section-title" style="margin:0 0 8px;">Jadwal Terkonfirmasi · 7 Hari</n:h3>
+                <div children="@load(vm.weeklyBookingTrend)" sclass="card-stack" style="gap:8px;">
+                    <template name="children" var="stat">
+                        <n:div class="admin-trend-row">
+                            <n:span class="text-sub"><label value="@load(stat.label)" /></n:span>
+                            <n:div class="admin-trend-track">
+                                <n:div class="admin-trend-fill" style="@load(stat.barStyle)" />
+                            </n:div>
+                            <n:span class="text-sub" style="text-align:right;"><label value="@load(stat.count)" /></n:span>
+                        </n:div>
+                    </template>
+                </div>
+            </n:div>
+
+            <n:div class="card">
+                <n:h3 class="section-title" style="margin:0 0 8px;">Ruangan Terbanyak Terjadwal · Bulan Ini</n:h3>
+                <div visible="@load(empty vm.topScheduledRoomsThisMonth)" sclass="text-muted" style="margin-top:12px;">
+                    Belum ada jadwal terkonfirmasi bulan ini.
+                </div>
+                <div children="@load(vm.topScheduledRoomsThisMonth)" sclass="card-stack" style="gap:8px;">
+                    <template name="children" var="roomStat">
+                        <n:div class="admin-trend-row">
+                            <n:span class="text-sub" style="white-space:nowrap; overflow:hidden; text-overflow:ellipsis;"><label value="@load(roomStat.label)" /></n:span>
+                            <n:div class="admin-trend-track">
+                                <n:div class="admin-trend-fill" style="@load(roomStat.barStyle)" />
+                            </n:div>
+                            <n:span class="text-sub" style="text-align:right;"><label value="@load(roomStat.count)" /></n:span>
+                        </n:div>
+                    </template>
+                </div>
+            </n:div>
+        </n:div>
+
+        <n:div class="admin-dashboard-panel-grid">
+            <n:div class="card">
                 <n:h3 class="section-title" style="margin:0 0 12px;">Jadwal Hari Ini</n:h3>
                 <n:div class="admin-agenda-row">
                     <n:div>
@@ -95,42 +130,12 @@
         <n:div class="card">
             <n:h3 class="section-title" style="margin:0 0 4px;">Pemantauan Jadwal</n:h3>
             <n:div class="text-sub">Semua peminjaman terkonfirmasi otomatis saat dibuat. Pantau jadwal dan status penggunaan di menu Jadwal atau Monitoring.</n:div>
-            <n:div class="action-row-equal" style="margin-top:12px;">
+            <n:div class="action-row-equal" style="display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); gap:10px; margin-top:12px;">
                 <button label="Lihat Jadwal" onClick="@command('switchMenu', menu='jadwal')" sclass="btn btn-secondary" />
                 <button label="Monitoring" onClick="@command('switchMenu', menu='monitoring')" sclass="btn btn-primary" />
                 <button label="Laporan" onClick="@command('switchMenu', menu='laporan')" sclass="btn btn-secondary" />
             </n:div>
         </n:div>
 
-        <n:div class="admin-dashboard-panel-grid">
-            <n:div class="card">
-                <n:h3 class="section-title" style="margin:0 0 4px;">Jadwal Terkonfirmasi · 7 Hari</n:h3>
-                <div children="@load(vm.weeklyBookingTrend)" sclass="card-stack" style="gap:8px;">
-                    <template name="children" var="stat">
-                        <n:div class="admin-trend-row">
-                            <n:span class="text-sub"><label value="@load(stat.label)" /></n:span>
-                            <n:div class="admin-trend-track">
-                                <n:div class="admin-trend-fill" style="@load(stat.barStyle)" />
-                            </n:div>
-                            <n:span class="text-sub" style="text-align:right;"><label value="@load(stat.count)" /></n:span>
-                        </n:div>
-                    </template>
-                </div>
-            </n:div>
-
-            <n:div class="card">
-                <n:h3 class="section-title" style="margin:0 0 4px;">Ruangan dengan Jadwal Terbanyak Bulan Ini</n:h3>
-                <div visible="@load(vm.mostUsedRoomCountThisMonth gt 0)" style="margin-top:12px;">
-                    <n:div class="card-title" style="font-size:18px;"><label value="@load(vm.mostUsedRoomNameThisMonth)" /></n:div>
-                    <n:div class="text-sub" style="margin-top:4px;">
-                        <label value="@load(vm.mostUsedRoomCountThisMonth)" /> jadwal terkonfirmasi bulan ini
-                    </n:div>
-                </div>
-                <div visible="@load(vm.mostUsedRoomCountThisMonth eq 0)" sclass="text-muted" style="margin-top:12px;">
-                    Belum ada jadwal terkonfirmasi bulan ini.
-                </div>
-                <button label="Lihat Jadwal" onClick="@command('switchMenu', menu='jadwal')" sclass="btn btn-secondary btn-block" style="margin-top:14px;" />
-            </n:div>
-        </n:div>
     </div>
 </zk>

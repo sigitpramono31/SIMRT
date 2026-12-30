@@ -1,113 +1,91 @@
 <zk xmlns:n="native">
-    <div sclass="simrs-preview-wrap">
-        <!-- Mode Harian / Mingguan / Bulanan -->
-        <n:div class="tab-bar">
-            <button label="Harian" onClick="@command('setScheduleMode', mode='HARIAN')"
-                    sclass="@load(vm.scheduleViewMode eq 'HARIAN' ? 'btn btn-tab btn-tab-active' : 'btn btn-tab')" />
-            <button label="Mingguan" onClick="@command('setScheduleMode', mode='MINGGUAN')"
-                    sclass="@load(vm.scheduleViewMode eq 'MINGGUAN' ? 'btn btn-tab btn-tab-active' : 'btn btn-tab')" />
-            <button visible="@load(vm.currentUserRole eq 'ADMIN')" label="Bulanan"
-                    onClick="@command('setScheduleMode', mode='BULANAN')"
-                    sclass="@load(vm.scheduleViewMode eq 'BULANAN' ? 'btn btn-tab btn-tab-active' : 'btn btn-tab')" />
-        </n:div>
-
-        <n:div class="text-sub">Jadwal ruangan dan ketersediaan sesi. Detail peminjaman hanya terlihat oleh pemilik dan admin.</n:div>
-
-        <n:div class="card">
-            <n:div class="form-grid form-grid-2">
-                <n:div class="field-group">
-                    <n:label class="field-label">Mulai Tanggal</n:label>
-                    <datebox value="@bind(vm.scheduleStartDate)" format="dd/MM/yyyy" width="100%"
-                             onChange="@command('refreshScheduleCards')" placeholder="Pilih tanggal" />
+    <div sclass="simrt-peminjam-app" style="min-height:auto; padding-bottom:0; background:transparent;">
+        <!-- Filter Bar Kompak (1 Baris Penuh di Desktop, Responsif di Mobile) -->
+        <n:div class="simrt-filter-card" style="padding:10px 14px;">
+            <n:div class="simrt-filter-grid" style="display:flex; flex-wrap:wrap; gap:10px; align-items:center;">
+                <n:div style="flex: 2 1 240px; min-width:0;">
+                    <n:div class="simrt-search-wrap">
+                        <n:svg class="simrt-search-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                            <n:circle cx="11" cy="11" r="8"/><n:path d="m21 21-4.3-4.3"/>
+                        </n:svg>
+                        <textbox value="@bind(vm.roomSearchQuery)" instant="true" width="100%"
+                                 sclass="simrt-search-input"
+                                 placeholder="Cari ruangan atau lokasi..."
+                                 onChange="@command('refreshRooms')" />
+                    </n:div>
                 </n:div>
-                <n:div class="field-group">
-                    <n:label class="field-label">Filter Ruangan</n:label>
-                    <listbox mold="select" selectedItem="@bind(vm.scheduleRoomFilter)" onSelect="@command('refreshScheduleCards')" width="100%">
-                        <listitem label="Semua Ruangan" value="ALL" />
-                        <listitem forEach="${vm.allRooms}" label="${each.name}" value="${each.id}" />
-                    </listbox>
+                <n:div style="flex: 1 1 150px; min-width:0;">
+                    <datebox value="@bind(vm.filterDate)" format="dd/MM/yyyy" width="100%"
+                             onChange="@command('refreshRooms')" />
                 </n:div>
-                <div visible="@load(vm.currentUserRole eq 'ADMIN')" sclass="field-group">
-                    <n:label class="field-label">Filter Unit Peminjam</n:label>
-                    <listbox mold="select" selectedItem="@bind(vm.scheduleUnitFilter)"
-                             onSelect="@command('setScheduleUnitFilter', unit=self.selectedItem.value)" width="100%">
-                        <listitem label="Semua Unit" value="ALL" />
-                        <listitem label="Tanpa Unit" value="__NO_UNIT__" />
-                        <listitem forEach="${vm.scheduleUnits}" label="${each}" value="${each}" />
-                    </listbox>
-                </div>
+                <n:div style="flex: 1 1 170px; min-width:0;">
+                    <combobox readonly="true" width="100%" value="Semua Ruangan"
+                              onSelect="@command('selectFilterRoom', roomId=self.selectedItem.value)">
+                        <comboitem label="Semua Ruangan" value="ALL" />
+                        <comboitem forEach="${vm.bookableRooms}" label="${each.name}" value="${each.id}" />
+                    </combobox>
+                </n:div>
+                <n:div style="flex: 1 1 150px; min-width:0;">
+                    <combobox readonly="true" width="100%" value="Semua Status"
+                              onSelect="@command('selectFilterBookingStatus', status=self.selectedItem.value)">
+                        <comboitem label="Semua Status" value="ALL" />
+                        <comboitem label="Terjadwal" value="DISETUJUI" />
+                        <comboitem label="Berlangsung" value="BERLANGSUNG" />
+                        <comboitem label="Selesai" value="SELESAI" />
+                    </combobox>
+                </n:div>
             </n:div>
         </n:div>
 
-        <!-- TAMPILAN MOBILE (< 768px): KARTU JADWAL VERTIKAL -->
-        <div sclass="mobile-only-cards">
-            <div children="@load(vm.scheduleCards)" sclass="card-stack">
-                <template name="children" var="card">
-                    <n:div class="card">
-                        <n:div style="font-size:14px; font-weight:700; margin-bottom:10px; color:var(--text-primary);">
-                            <label value="@load(card.dateLabel)" />
+        <!-- Mobile Cards (< 768px) -->
+        <div sclass="simrt-mobile-only">
+            <div children="@load(vm.usedBookingsForFilterDate)" sclass="card-stack">
+                <template name="children" var="b">
+                    <n:article class="simrt-room-card">
+                        <n:div class="row-between">
+                            <n:div style="min-width:0;">
+                                <n:h3 style="margin:0; font-size:15px; font-weight:700; color:#17283d;"><label value="@load(b.roomName)" /></n:h3>
+                                <n:p style="margin:2px 0 0; font-size:12px; color:#66778a;">
+                                    <label value="@load(b.title)" /> · Unit: <label value="@load(b.borrowerName)" />
+                                </n:p>
+                            </n:div>
+                            <span sclass="simrt-badge-orange">
+                                <label value="@load(b.statusLabel)" />
+                            </span>
                         </n:div>
-                        <div children="@load(card.items)" sclass="card-stack" style="gap:8px;">
-                            <template name="children" var="item">
-                                <n:div class="sub-card">
-                                    <n:div class="schedule-card-heading">
-                                        <n:div class="schedule-card-room"><label value="@load(item.roomName)" /></n:div>
-                                        <span sclass="@load(item.status eq 'DISETUJUI' or item.status eq 'BERLANGSUNG' ? 'badge badge-teal' : 'badge badge-amber')">
-                                            <label value="@load(item.statusDisplay)" />
-                                        </span>
-                                    </n:div>
-                                    <n:div class="schedule-card-time"><label value="@load(item.startTime)" /> – <label value="@load(item.endTime)" /></n:div>
-                                    <span visible="@load(item.scheduleConflict and vm.currentUserRole eq 'ADMIN')" sclass="badge badge-red">Bentrok</span>
-                                    <n:div class="text-sub schedule-card-description">
-                                        <span><label value="@load(item.title)" /></span>
-                                        <span><label value="@load(item.borrowerName)" /></span>
-                                    </n:div>
-                                </n:div>
-                            </template>
-                        </div>
-                        <div visible="@load(empty card.items)" sclass="text-muted">
-                            Tidak ada jadwal peminjaman.
-                        </div>
-                    </n:div>
+                        <n:div class="simrt-nearest-box">
+                            <n:span style="font-size:12px; color:#66778a;">Waktu Terpakai</n:span>
+                            <n:span style="font-size:12px; font-weight:700; color:#17283d;"><label value="@load(b.startTime.concat(' - ').concat(b.endTime))" /></n:span>
+                        </n:div>
+                    </n:article>
                 </template>
             </div>
         </div>
 
-        <!-- TAMPILAN DESKTOP (>= 768px): TABEL JADWAL PER TANGGAL -->
-        <div sclass="desktop-only-table">
-            <div children="@load(vm.scheduleCards)" sclass="card-stack">
-                <template name="children" var="card">
-                    <n:div class="card">
-                        <n:div style="font-size:14px; font-weight:700; margin-bottom:10px; color:var(--text-primary);">
-                            <label value="@load(card.dateLabel)" />
-                        </n:div>
-                        <listbox model="@load(card.items)" sclass="simrs-table"
-                                 emptyMessage="Tidak ada jadwal peminjaman.">
-                            <listhead sizable="true">
-                                <listheader label="Waktu" width="130px" align="center" />
-                                <listheader label="Ruangan" width="180px" />
-                                <listheader label="Nama Kegiatan" />
-                                <listheader label="Peminjam" width="170px" />
-                                <listheader label="Status" width="130px" align="center" />
-                            </listhead>
-                            <template name="model" var="item">
-                                <listitem>
-                                    <listcell><label value="@load(item.startTime)" /> – <label value="@load(item.endTime)" /></listcell>
-                                    <listcell label="@load(item.roomName)" />
-                                    <listcell label="@load(item.title)" />
-                                    <listcell label="@load(item.borrowerName)" />
-                                    <listcell>
-                                        <span visible="@load(item.scheduleConflict and vm.currentUserRole eq 'ADMIN')" sclass="badge badge-red">Bentrok · </span>
-                                        <span sclass="@load(item.status eq 'DISETUJUI' or item.status eq 'BERLANGSUNG' ? 'badge badge-teal' : 'badge badge-amber')">
-                                            <label value="@load(item.statusDisplay)" />
-                                        </span>
-                                    </listcell>
-                                </listitem>
-                            </template>
-                        </listbox>
-                    </n:div>
+        <!-- Desktop Table (>= 768px) -->
+        <div sclass="simrt-desktop-only simrt-table-card">
+            <listbox model="@load(vm.usedBookingsForFilterDate)" sclass="simrt-table" mold="paging" pageSize="20" emptyMessage="Belum ada ruangan terpakai pada tanggal ini.">
+                <listhead>
+                    <listheader label="Waktu" width="140px" />
+                    <listheader label="Ruangan" />
+                    <listheader label="Kegiatan" />
+                    <listheader label="Unit" width="180px" />
+                    <listheader label="Status" width="140px" align="center" />
+                </listhead>
+                <template name="model" var="b">
+                    <listitem>
+                        <listcell label="@load(b.startTime.concat(' - ').concat(b.endTime))" style="font-weight:700;" />
+                        <listcell label="@load(b.roomName)" style="font-weight:600;" />
+                        <listcell label="@load(b.title)" />
+                        <listcell label="@load(b.borrowerName)" />
+                        <listcell>
+                            <span sclass="simrt-badge-orange">
+                                <label value="@load(b.statusLabel)" />
+                            </span>
+                        </listcell>
+                    </listitem>
                 </template>
-            </div>
+            </listbox>
         </div>
     </div>
 </zk>
