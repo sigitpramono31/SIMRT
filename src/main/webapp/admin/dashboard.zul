@@ -43,7 +43,7 @@
                         <n:div class="admin-trend-row">
                             <n:span class="text-sub"><label value="@load(stat.label)" /></n:span>
                             <n:div class="admin-trend-track">
-                                <n:div class="admin-trend-fill" style="@load(stat.barStyle)" />
+                                <div sclass="admin-trend-fill" style="@load(stat.barStyle)" />
                             </n:div>
                             <n:span class="text-sub" style="text-align:right;"><label value="@load(stat.count)" /></n:span>
                         </n:div>
@@ -61,7 +61,7 @@
                         <n:div class="admin-trend-row">
                             <n:span class="text-sub" style="white-space:nowrap; overflow:hidden; text-overflow:ellipsis;"><label value="@load(roomStat.label)" /></n:span>
                             <n:div class="admin-trend-track">
-                                <n:div class="admin-trend-fill" style="@load(roomStat.barStyle)" />
+                                <div sclass="admin-trend-fill" style="@load(roomStat.barStyle)" />
                             </n:div>
                             <n:span class="text-sub" style="text-align:right;"><label value="@load(roomStat.count)" /></n:span>
                         </n:div>

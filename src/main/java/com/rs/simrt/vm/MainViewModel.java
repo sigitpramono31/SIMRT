@@ -89,6 +89,13 @@ public class MainViewModel implements Serializable {
     private String roomSearchQuery;
     private String filterBookingStatus = "ALL";
     private String adminMasterTab = "ruangan";
+    private String monitoringCategoryTab = "ALL";
+    private String monitoringSearchQuery;
+    private String monitoringRoleFilter = "ALL";
+    private String monitoringStatusFilter = "ALL";
+    private String monitoringDateFilter = "ALL";
+    private boolean logDetailModalOpen = false;
+    private BookingLogItem selectedLogDetail;
     private String formTitle;
     private String formNote;
     private String formErrorField;
@@ -348,8 +355,8 @@ public class MainViewModel implements Serializable {
         if (roomScheduleModalOpen) {
             notifyProps("modalHourlySlots", "hasAvailableModalSlots");
         } else if (!roomFormModalOpen && !maintenanceModalOpen
-                && !bookingHistoryModalOpen && !notificationModalOpen
-                && !guideModalOpen) {
+                && !bookingHistoryModalOpen && !logDetailModalOpen
+                && !notificationModalOpen && !guideModalOpen) {
             refreshActivePageBindings();
         }
 
@@ -382,7 +389,10 @@ public class MainViewModel implements Serializable {
                 case "monitoring":
                 case "persetujuan":
                     loadBookingLogs();
-                    notifyProps("allBookingLogs", "bookingLogsLoading", "bookingLogsLoadError");
+                    notifyProps("allBookingLogs", "filteredBookingLogs",
+                        "monitoringCountAll", "monitoringCountBooking", "monitoringCountMaster",
+                        "monitoringCountAccess", "monitoringCountSystem",
+                        "bookingLogsLoading", "bookingLogsLoadError");
                     break;
                 default:
                     notifyProps("totalRoomCount", "adminCurrentBookings", "adminNextBooking",
@@ -1480,7 +1490,7 @@ public class MainViewModel implements Serializable {
                 case "persetujuan": return "Monitoring Peminjaman";
                 case "ruangan": return "Master Ruangan";
                 case "master_data": return "Master Data";
-                case "monitoring": return "Monitoring / Log Peminjaman";
+                case "monitoring": return "Monitoring";
                 case "jadwal": return "Jadwal Lintas Gedung";
                 case "laporan": return "Laporan Pemakaian Ruangan";
                 case "unit": return "Master Unit";
@@ -1852,6 +1862,8 @@ public class MainViewModel implements Serializable {
             .count();
     }
 
+// ==================== MONITORING / AUDIT LOG ====================
+
     public List<BookingLogItem> getAllBookingLogs() {
         if (!"ADMIN".equals(currentUserRole)) return Collections.emptyList();
         return bookingLogs;
@@ -1866,7 +1878,14 @@ public class MainViewModel implements Serializable {
     }
 
     @Command
-    @NotifyChange({"allBookingLogs", "bookingLogsLoading", "bookingLogsLoadError"})
+    @NotifyChange({
+        "allBookingLogs", "filteredBookingLogs",
+        "monitoringCountAll", "monitoringCountBooking", "monitoringCountMaster",
+        "monitoringCountAccess", "monitoringCountSystem",
+        "logCountAll", "logCountBooking", "logCountMaster",
+        "logCountAccess", "logCountSystem",
+        "bookingLogsLoading", "bookingLogsLoadError"
+    })
     public void loadBookingLogs() {
         bookingLogsLoading = true;
         bookingLogsLoadError = null;
@@ -1882,7 +1901,347 @@ public class MainViewModel implements Serializable {
         }
     }
 
+    public String getMonitoringCategoryTab() { return monitoringCategoryTab; }
+    public String getMonitoringSearchQuery() { return monitoringSearchQuery; }
+    public String getMonitoringRoleFilter() { return monitoringRoleFilter; }
+    public String getMonitoringStatusFilter() { return monitoringStatusFilter; }
+    public String getMonitoringDateFilter() { return monitoringDateFilter; }
+    public boolean isLogDetailModalOpen() { return logDetailModalOpen; }
+    public BookingLogItem getSelectedLogDetail() { return selectedLogDetail; }
+
+    @NotifyChange({"monitoringSearchQuery", "filteredBookingLogs"})
+    public void setMonitoringSearchQuery(String monitoringSearchQuery) {
+        this.monitoringSearchQuery = monitoringSearchQuery;
+    }
+
+    @Command
+    @NotifyChange({"monitoringCategoryTab", "monitoringCategory", "filteredBookingLogs"})
+    public void selectMonitoringCategoryTab(@BindingParam("tab") String tab) {
+        if ("BOOKING".equalsIgnoreCase(tab) || "MASTER".equalsIgnoreCase(tab)
+                || "ACCESS".equalsIgnoreCase(tab) || "SYSTEM".equalsIgnoreCase(tab)) {
+            this.monitoringCategoryTab = tab.toUpperCase();
+        } else {
+            this.monitoringCategoryTab = "ALL";
+        }
+    }
+
+    @Command
+    @NotifyChange({"monitoringRoleFilter", "filteredBookingLogs"})
+    public void selectMonitoringRole(@BindingParam("val") String val) {
+        this.monitoringRoleFilter = (val == null || val.trim().isEmpty()) ? "ALL" : val;
+    }
+
+    @Command
+    @NotifyChange({"monitoringStatusFilter", "monitoringActionLabel", "filteredBookingLogs"})
+    public void selectMonitoringStatus(@BindingParam("val") String val) {
+        this.monitoringStatusFilter = (val == null || val.trim().isEmpty()) ? "ALL" : val;
+    }
+
+    @Command
+    @NotifyChange({"monitoringDateFilter", "monitoringDateLabel", "filteredBookingLogs"})
+    public void selectMonitoringDate(@BindingParam("val") String val) {
+        this.monitoringDateFilter = (val == null || val.trim().isEmpty()) ? "ALL" : val;
+    }
+
+    @Command
+    @NotifyChange({
+        "monitoringCategoryTab", "monitoringCategory", "monitoringSearchQuery",
+        "monitoringRoleFilter", "monitoringStatusFilter", "monitoringActionLabel",
+        "monitoringDateFilter", "monitoringDateLabel", "filteredBookingLogs"
+    })
+    public void resetMonitoringFilters() {
+        this.monitoringCategoryTab = "ALL";
+        this.monitoringSearchQuery = "";
+        this.monitoringRoleFilter = "ALL";
+        this.monitoringStatusFilter = "ALL";
+        this.monitoringDateFilter = "ALL";
+    }
+
+    @Command
+    @NotifyChange({"logDetailModalOpen", "selectedLogDetail", "selectedLogTechInfo"})
+    public void openLogDetailModal(@BindingParam("log") BookingLogItem log) {
+        if (log == null) return;
+        this.selectedLogDetail = log;
+        this.logDetailModalOpen = true;
+    }
+
+    @Command
+    @NotifyChange({"logDetailModalOpen", "selectedLogDetail", "selectedLogTechInfo"})
+    public void closeLogDetailModal() {
+        this.logDetailModalOpen = false;
+        this.selectedLogDetail = null;
+    }
+
+    @Command
+    @NotifyChange({
+        "filteredBookingLogs",
+        "monitoringCountAll", "monitoringCountBooking", "monitoringCountMaster",
+        "monitoringCountAccess", "monitoringCountSystem",
+        "logCountAll", "logCountBooking", "logCountMaster",
+        "logCountAccess", "logCountSystem"
+    })
+    public void refreshMonitoringLogs() {
+    }
+
+    public String resolveLogCategory(BookingLogItem log) {
+        if (log == null) return "SYSTEM";
+        String type = log.getEventType() != null ? log.getEventType().toUpperCase() : "";
+        String status = log.getToStatusLabel() != null ? log.getToStatusLabel().toLowerCase() : "";
+        String desc = log.getDescription() != null ? log.getDescription().toLowerCase() : "";
+        String actorRole = log.getActorRole() != null ? log.getActorRole().toUpperCase() : "";
+
+        if ("UNIT".equals(type) || "ROOM".equals(type) || "RUANGAN".equals(type)
+                || status.contains("perbaikan") || desc.contains("perbaikan")
+                || desc.contains("ruangan dibuka") || desc.contains("ruangan ditutup")
+                || desc.contains("master ruangan") || desc.contains("unit")) {
+            return "MASTER";
+        }
+        if ("USER".equals(type) || "PENGGUNA".equals(type) || "ACCESS".equals(type)
+                || desc.contains("peran") || desc.contains("role") || desc.contains("login")
+                || desc.contains("logout") || desc.contains("akses")) {
+            return "ACCESS";
+        }
+        if ("SYSTEM".equals(type) || "SISTEM".equals(type) || "SISTEM".equals(actorRole)) {
+            return "SYSTEM";
+        }
+        if (log.getBookingId() != null && !log.getBookingId().trim().isEmpty()) {
+            return "BOOKING";
+        }
+        return "BOOKING";
+    }
+
+    public String resolveLogCategoryLabel(BookingLogItem log) {
+        switch (resolveLogCategory(log)) {
+            case "MASTER": return "Master Data";
+            case "ACCESS": return "Akses Pengguna";
+            case "SYSTEM": return "Log Sistem";
+            default: return "Pemesanan";
+        }
+    }
+
+    public String resolveLogCategoryBadgeClass(BookingLogItem log) {
+        switch (resolveLogCategory(log)) {
+            case "MASTER": return "simrt-log-badge simrt-cat-master";
+            case "ACCESS": return "simrt-log-badge simrt-cat-access";
+            case "SYSTEM": return "simrt-log-badge simrt-cat-system";
+            default: return "simrt-log-badge simrt-cat-booking";
+        }
+    }
+
+    public String resolveLogActionBadgeClass(BookingLogItem log) {
+        if (log == null || log.getToStatusLabel() == null) return "simrt-log-badge simrt-act-blue";
+        String s = log.getToStatusLabel().toLowerCase();
+        if (s.contains("batal") || s.contains("tolak") || s.contains("perbaikan") || s.contains("hapus") || s.contains("error")) {
+            return "simrt-log-badge simrt-act-red";
+        }
+        if (s.contains("setuju") || s.contains("jadwal") || s.contains("selesai") || s.contains("berlangsung") || s.contains("tambah")) {
+            return "simrt-log-badge simrt-act-green";
+        }
+        if (s.contains("peran") || s.contains("akses") || s.contains("login")) {
+            return "simrt-log-badge simrt-act-purple";
+        }
+        return "simrt-log-badge simrt-act-blue";
+    }
+
+    public int getMonitoringCountAll() {
+        return getAllBookingLogs().size();
+    }
+
+    public int getMonitoringCountBooking() {
+        return (int) getAllBookingLogs().stream()
+            .filter(log -> "BOOKING".equals(resolveLogCategory(log)))
+            .count();
+    }
+
+    public int getMonitoringCountMaster() {
+        return (int) getAllBookingLogs().stream()
+            .filter(log -> "MASTER".equals(resolveLogCategory(log)))
+            .count();
+    }
+
+    public int getMonitoringCountAccess() {
+        return (int) getAllBookingLogs().stream()
+            .filter(log -> "ACCESS".equals(resolveLogCategory(log)))
+            .count();
+    }
+
+    public int getMonitoringCountSystem() {
+        return (int) getAllBookingLogs().stream()
+            .filter(log -> "SYSTEM".equals(resolveLogCategory(log)))
+            .count();
+    }
+
+    private boolean matchesMonitoringAction(BookingLogItem log, String filter) {
+        if (filter == null || "ALL".equalsIgnoreCase(filter)) return true;
+        String f = filter.trim().toUpperCase();
+        String label = log.getToStatusLabel() != null ? log.getToStatusLabel().toLowerCase() : "";
+        String toStatus = log.getToStatus() != null ? log.getToStatus().toLowerCase() : "";
+        String desc = log.getDescription() != null ? log.getDescription().toLowerCase() : "";
+        String combined = label + " " + toStatus + " " + desc;
+
+        if (label.equalsIgnoreCase(f) || toStatus.equalsIgnoreCase(f)) return true;
+        switch (f) {
+            case "CREATE":
+                return combined.contains("buat") || combined.contains("tambah") || combined.contains("baru") || combined.contains("ajukan") || combined.contains("terjadwal");
+            case "UPDATE":
+                return combined.contains("ubah") || combined.contains("perbarui") || combined.contains("edit") || combined.contains("reschedule") || combined.contains("peran") || combined.contains("perbaikan");
+            case "APPROVE":
+                return combined.contains("setuju") || combined.contains("konfirmasi") || combined.contains("berlangsung") || combined.contains("selesai");
+            case "REJECT":
+                return combined.contains("tolak") || combined.contains("batal");
+            case "DELETE":
+                return combined.contains("hapus") || combined.contains("tutup");
+            case "LOGIN":
+                return combined.contains("login") || combined.contains("logout") || combined.contains("masuk") || combined.contains("keluar");
+            case "ERROR":
+                return combined.contains("error") || combined.contains("gagal");
+            default:
+                return label.contains(f.toLowerCase());
+        }
+    }
+
+    public List<BookingLogItem> getFilteredBookingLogs() {
+        List<BookingLogItem> all = getAllBookingLogs();
+        String q = monitoringSearchQuery != null ? monitoringSearchQuery.trim().toLowerCase() : "";
+        LocalDate today = LocalDate.now(APP_ZONE);
+        DateTimeFormatter logDateFmt = DateTimeFormatter.ofPattern("dd/MM/yyyy");
+        return all.stream()
+            .filter(log -> "ALL".equals(monitoringCategoryTab)
+                || monitoringCategoryTab.equals(resolveLogCategory(log)))
+            .filter(log -> {
+                if ("ALL".equals(monitoringDateFilter)) return true;
+                try {
+                    String raw = log.getChangedAt();
+                    if (raw == null || raw.length() < 10) return false;
+                    String datePart = raw.substring(0, 10);
+                    LocalDate logDate = datePart.contains("-")
+                        ? LocalDate.parse(datePart)
+                        : LocalDate.parse(datePart, logDateFmt);
+                    if ("TODAY".equals(monitoringDateFilter)) return logDate.equals(today);
+                    if ("7DAYS".equals(monitoringDateFilter)) return !logDate.isBefore(today.minusDays(6));
+                } catch (Exception ignored) {}
+                return true;
+            })
+            .filter(log -> "ALL".equals(monitoringRoleFilter)
+                || (log.getActorRole() != null && monitoringRoleFilter.equalsIgnoreCase(log.getActorRole())))
+            .filter(log -> matchesMonitoringAction(log, monitoringStatusFilter))
+            .filter(log -> q.isEmpty()
+                || (log.getRoomName() != null && log.getRoomName().toLowerCase().contains(q))
+                || (log.getBorrowerName() != null && log.getBorrowerName().toLowerCase().contains(q))
+                || (log.getActorName() != null && log.getActorName().toLowerCase().contains(q))
+                || (log.getDescription() != null && log.getDescription().toLowerCase().contains(q))
+                || (log.getToStatusLabel() != null && log.getToStatusLabel().toLowerCase().contains(q)))
+            .collect(Collectors.toList());
+    }
+
     public String getAdminMasterTab() { return adminMasterTab; }
+
+    public String getMonitoringCategory() {
+        return monitoringCategoryTab == null ? "ALL" : monitoringCategoryTab;
+    }
+
+    public String getMonitoringDateLabel() {
+        if ("TODAY".equals(monitoringDateFilter)) return "Hari Ini";
+        if ("7DAYS".equals(monitoringDateFilter)) return "7 Hari Terakhir";
+        return "Semua Waktu";
+    }
+
+    public String getMonitoringActionLabel() {
+        if (monitoringStatusFilter == null || "ALL".equalsIgnoreCase(monitoringStatusFilter)) return "Semua Aksi";
+        switch (monitoringStatusFilter.toUpperCase()) {
+            case "CREATE": return "Create";
+            case "UPDATE": return "Update";
+            case "APPROVE": return "Approve";
+            case "REJECT": return "Reject";
+            case "DELETE": return "Delete";
+            case "LOGIN": return "Login";
+            case "ERROR": return "Error";
+            default: return monitoringStatusFilter;
+        }
+    }
+
+    public String getSelectedLogTechInfo() {
+        if (selectedLogDetail == null) return "-";
+        String role = selectedLogDetail.getActorRole();
+        String actor = selectedLogDetail.getActorName();
+        if ((actor == null || actor.trim().isEmpty()) && (role == null || role.trim().isEmpty())) {
+            return "Sistem Otomatis";
+        }
+        return (actor == null || actor.trim().isEmpty() ? "Sistem" : actor)
+            + " · " + (role == null || role.trim().isEmpty() ? "SISTEM" : role);
+    }
+
+    @Command
+    @NotifyChange({"logDetailModalOpen", "selectedLogDetail", "selectedLogTechInfo"})
+    public void openLogDetail(@BindingParam("log") BookingLogItem log) {
+        if (log == null) return;
+        this.selectedLogDetail = log;
+        this.logDetailModalOpen = true;
+    }
+
+    @Command
+    @NotifyChange({"logDetailModalOpen", "selectedLogDetail", "selectedLogTechInfo"})
+    public void closeLogDetail() {
+        this.logDetailModalOpen = false;
+        this.selectedLogDetail = null;
+    }
+
+    @Command
+    public void noop() {}
+
+    @Command
+    @NotifyChange({"monitoringStatusFilter", "monitoringActionLabel", "filteredBookingLogs"})
+    public void selectMonitoringAction(@BindingParam("val") String val) {
+        this.monitoringStatusFilter = (val == null || val.trim().isEmpty()) ? "ALL" : val;
+    }
+
+    @Command
+    @NotifyChange({"monitoringCategoryTab", "monitoringCategory", "filteredBookingLogs"})
+    public void selectMonitoringCategory(@BindingParam("val") String val) {
+        selectMonitoringCategoryTab(val);
+    }
+
+    public int getLogCountAll() { return getMonitoringCountAll(); }
+    public int getLogCountBooking() { return getMonitoringCountBooking(); }
+    public int getLogCountMaster() { return getMonitoringCountMaster(); }
+    public int getLogCountAccess() { return getMonitoringCountAccess(); }
+    public int getLogCountSystem() { return getMonitoringCountSystem(); }
+
+    public String getLogActionLabel(BookingLogItem log) {
+        if (log == null) return "-";
+        String raw = log.getToStatusLabel() != null && !log.getToStatusLabel().isEmpty()
+            ? log.getToStatusLabel()
+            : (log.getEventLabel() != null && !log.getEventLabel().isEmpty() ? log.getEventLabel() : "-");
+        boolean isPast = log.getBookingDate() != null && log.getEndTime() != null
+            && isPastSchedule(log.getBookingDate(), log.getEndTime());
+        if (isPast && ("Terjadwal".equalsIgnoreCase(raw) || "Berlangsung".equalsIgnoreCase(raw) || "Menunggu".equalsIgnoreCase(raw))) {
+            return "Selesai";
+        }
+        if ("Menunggu".equalsIgnoreCase(raw)) {
+            return "Terjadwal";
+        }
+        return raw;
+    }
+
+    public String getLogCategoryLabel(BookingLogItem log) {
+        return resolveLogCategoryLabel(log);
+    }
+
+    public String getLogCategoryBadgeClass(BookingLogItem log) {
+        return resolveLogCategoryBadgeClass(log);
+    }
+
+    public String getLogActionBadgeClass(BookingLogItem log) {
+        return resolveLogActionBadgeClass(log);
+    }
+
+    public String getLogTargetLabel(BookingLogItem log) {
+        if (log == null) return "-";
+        if (log.getRoomName() != null && !log.getRoomName().trim().isEmpty()) return log.getRoomName();
+        if (log.getTitle() != null && !log.getTitle().trim().isEmpty()) return log.getTitle();
+        if (log.getBorrowerName() != null && !log.getBorrowerName().trim().isEmpty()) return log.getBorrowerName();
+        return "-";
+    }
 
     public List<DashboardTrendItem> getTopScheduledRoomsThisMonth() {
         YearMonth currentMonth = YearMonth.now(APP_ZONE);

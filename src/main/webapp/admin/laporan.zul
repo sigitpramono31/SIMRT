@@ -42,9 +42,9 @@
                 <n:h3 class="section-title" style="margin:0 0 10px;">Pemakaian per Ruangan</n:h3>
                 <listbox model="@load(vm.roomUsageRows)" sclass="simrs-table" emptyMessage="Belum ada data ruangan.">
                     <listhead>
-                        <listheader label="Ruangan" />
-                        <listheader label="Peminjaman" width="110px" align="right" />
-                        <listheader label="Durasi (jam)" width="120px" align="right" />
+                        <listheader label="Ruangan" width="50%" />
+                        <listheader label="Peminjaman" width="25%" align="right" />
+                        <listheader label="Durasi (jam)" width="25%" align="right" />
                     </listhead>
                     <template name="model" var="row">
                         <listitem>
@@ -59,9 +59,9 @@
                 <n:h3 class="section-title" style="margin:0 0 10px;">Pemakaian per Unit</n:h3>
                 <listbox model="@load(vm.unitUsageRows)" sclass="simrs-table" emptyMessage="Belum ada data unit.">
                     <listhead>
-                        <listheader label="Unit Peminjam" />
-                        <listheader label="Peminjaman" width="110px" align="right" />
-                        <listheader label="Durasi (jam)" width="120px" align="right" />
+                        <listheader label="Unit Peminjam" width="50%" />
+                        <listheader label="Peminjaman" width="25%" align="right" />
+                        <listheader label="Durasi (jam)" width="25%" align="right" />
                     </listhead>
                     <template name="model" var="row">
                         <listitem>

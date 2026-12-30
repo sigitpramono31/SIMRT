@@ -1093,6 +1093,20 @@ public class SimrtRoomStore {
         return units;
     }
 
+    public void logAdminActivity(String eventType, String toStatus, String description) {
+        String sql = "INSERT INTO booking_status_history (booking_id, event_type, from_status, to_status, description, actor_name, actor_nip, actor_role, changed_at) "
+            + "VALUES (NULL, ?, NULL, ?, ?, 'Administrator', NULL, 'ADMIN', CURRENT_TIMESTAMP)";
+        try (Connection conn = DatabaseHelper.getConnection();
+             PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setString(1, eventType);
+            ps.setString(2, toStatus);
+            ps.setString(3, description);
+            ps.executeUpdate();
+        } catch (SQLException e) {
+            LOGGER.log(Level.WARNING, "Unable to log admin activity", e);
+        }
+    }
+
     public synchronized void addUnit(String name) {
         if (name == null || name.trim().isEmpty()) throw new IllegalArgumentException("Nama unit wajib diisi.");
         try (Connection conn = DatabaseHelper.getConnection()) {
@@ -1101,6 +1115,7 @@ public class SimrtRoomStore {
                 ps.setString(1, name.trim());
                 ps.executeUpdate();
             }
+            logAdminActivity("UNIT", "Ditambahkan", "Menambahkan unit: " + name.trim());
         } catch (SQLException e) {
             throw new IllegalStateException("Unit sudah ada atau gagal disimpan.", e);
         }
@@ -1114,6 +1129,7 @@ public class SimrtRoomStore {
                 ps.setString(1, name.trim());
                 ps.executeUpdate();
             }
+            logAdminActivity("UNIT", "Dihapus", "Menghapus unit: " + name.trim());
         } catch (SQLException e) {
             throw new IllegalStateException("Gagal menghapus unit.", e);
         }

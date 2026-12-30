@@ -6,6 +6,52 @@
 <zk xmlns:n="native">
     <div viewModel="@id('vm') @init('com.rs.simrt.vm.MainViewModel')"
          sclass="@load(vm.currentUserRole eq 'PEMINJAM' ? 'app-shell simrt-peminjam-shell' : 'app-shell')">
+        <n:style type="text/css"><![CDATA[
+            .app-shell, .main-container {
+                max-width: 100%;
+                overflow-x: clip;
+                box-sizing: border-box;
+            }
+            .modal-backdrop {
+                padding: 12px;
+                box-sizing: border-box;
+            }
+            .modal-panel {
+                width: 100%;
+                max-height: 90vh;
+                max-height: 90dvh;
+                display: flex;
+                flex-direction: column;
+                box-sizing: border-box;
+            }
+            .simrt-session-modal-head,
+            .simrt-session-modal-foot {
+                flex-shrink: 0;
+            }
+            .modal-body,
+            .simrt-modal-scroll {
+                overflow-y: auto;
+                -webkit-overflow-scrolling: touch;
+            }
+            .mobile-bottom-nav,
+            .simrt-bottom-nav {
+                padding-bottom: max(6px, env(safe-area-inset-bottom));
+            }
+            @media (max-width: 767px) {
+                .main-container {
+                    padding-bottom: calc(82px + env(safe-area-inset-bottom));
+                }
+                .form-grid-2 {
+                    grid-template-columns: 1fr !important;
+                }
+                .simrt-session-modal-head,
+                .simrt-session-modal-foot {
+                    padding-left: 16px;
+                    padding-right: 16px;
+                }
+            }
+        ]]></n:style>
+
         <timer id="notificationsRefreshTimer" delay="60000" repeats="true" onTimer="@command('refreshNotifications')" />
 
         <!-- 1. SIDEBAR DESKTOP (>= 768px) — HANYA ADMIN -->
@@ -288,7 +334,7 @@
                     <button label="✕" onClick="@command('closeRoomUsageModal')" sclass="simrt-session-close-btn" />
                 </n:div>
 
-                <n:div style="padding:18px 20px; max-height:68vh; overflow-y:auto;">
+                <n:div class="simrt-modal-scroll" style="padding:18px 20px;">
                     <n:div class="simrt-session-meta">
                         <n:strong><label value="@load(vm.selectedRoomForModal.location)" /></n:strong>
                         <n:span>(<label value="@load(vm.selectedRoomForModal.capacity)" /> org)</n:span>
@@ -423,7 +469,7 @@
                     <n:h3 class="simrt-session-modal-title">Keluar dari SIMRT</n:h3>
                     <button label="✕" onClick="@command('closeLogoutConfirmModal')" sclass="simrt-session-close-btn" />
                 </n:div>
-                <n:div style="padding:18px 20px; font-size:14.5px; color:#3f5b69; line-height:1.5;">
+                <n:div class="simrt-modal-scroll" style="padding:18px 20px; font-size:14.5px; color:#3f5b69; line-height:1.5;">
                     Apakah Anda yakin ingin keluar dari sesi saat ini?
                 </n:div>
                 <n:div class="simrt-session-modal-foot">
@@ -441,7 +487,7 @@
                     <n:h3 class="simrt-session-modal-title"><label value="@load(vm.customConfirmTitle)" /></n:h3>
                     <button label="✕" onClick="@command('closeCustomConfirm')" sclass="simrt-session-close-btn" />
                 </n:div>
-                <n:div style="padding:18px 20px; font-size:14.5px; color:#3f5b69; line-height:1.5;">
+                <n:div class="simrt-modal-scroll" style="padding:18px 20px; font-size:14.5px; color:#3f5b69; line-height:1.5;">
                     <label value="@load(vm.customConfirmMessage)" />
                 </n:div>
                 <n:div class="simrt-session-modal-foot">
@@ -465,7 +511,7 @@
                     </n:div>
                     <button label="✕" onClick="@command('closeBookingHistory')" sclass="simrt-session-close-btn" />
                 </n:div>
-                <n:div class="modal-body" style="padding:18px 20px; max-height:65vh; overflow-y:auto;">
+                <n:div class="modal-body" style="padding:18px 20px;">
                     <div visible="@load(empty vm.selectedBookingHistory)" sclass="text-muted" style="text-align:center; padding:20px 0;">
                         Riwayat status belum tersedia.
                     </div>
@@ -507,7 +553,7 @@
                     <button label="✕" onClick="@command('closeNotificationModal')" sclass="simrt-session-close-btn" />
                 </n:div>
 
-                <n:div class="modal-body" style="padding:18px 20px; max-height:65vh; overflow-y:auto;">
+                <n:div class="modal-body" style="padding:18px 20px;">
                     <div visible="@load(empty vm.roleNotifications)" sclass="text-muted" style="text-align:center; padding:24px 0;">
                         Belum ada notifikasi dalam 30 hari terakhir.
                     </div>
